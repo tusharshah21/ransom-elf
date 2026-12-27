@@ -25,7 +25,7 @@ export function makeRoom(feed: THREE.Texture, hostage: HTMLCanvasElement) {
   const top = mesh(desk, new RoundedBoxGeometry(19, 0.5, 9, 4, 0.12), cardboard('#8a5a3a', 3), [0, -0.25, 2.3]); top.castShadow = false;
   mesh(desk, new THREE.PlaneGeometry(19, 0.42), cardEdge(8), [0, -0.27, 6.805]);
   const run = new THREE.Shape(); run.moveTo(-3.1, -2.2); for (let i = 0; i <= 24; i++) run.lineTo(-3.1 + i * 6.2 / 24, i % 2 ? 4.5 : 4.2); run.lineTo(3.1, -2.2);
-  const mat = mesh(desk, new THREE.ExtrudeGeometry(run, { depth: 0.03, bevelEnabled: false }), felt('#7c1f2b', 1), [0, 0.035, 2.3], [Math.PI / 2, 0, 0]); mat.castShadow = false;
+  const mat = mesh(desk, new THREE.ExtrudeGeometry(run, { depth: 0.03, bevelEnabled: false }), felt('#5a101c', 1), [0, 0.035, 2.3], [Math.PI / 2, 0, 0]); mat.castShadow = false;
   tinsel(desk, new THREE.CatmullRomCurve3(Array.from({ length: 15 }, (_, i) => new V(-9 + i * 1.3, i % 2 ? -0.5 : -0.06, 6.85))), 2200, 0.3, ['#c3202f', '#e0b13a', '#c9d3d6'], 0.026);
 
   // ---------- CCTV monitor ----------
@@ -68,7 +68,7 @@ export function makeRoom(feed: THREE.Texture, hostage: HTMLCanvasElement) {
   mesh(tv, new THREE.PlaneGeometry(1.9, 0.27), paper(canvas(760, 108, (g, w, h) => { g.fillStyle = '#17120f'; g.fillRect(0, 0, w, h); g.fillStyle = '#f3ead2'; g.font = '700 58px "Courier New", monospace'; g.textAlign = 'center'; g.fillText('CAM 1 : BASEMENT', w / 2, 74); })), [-0.75, 0.46, 0.43], [0, 0, -0.012]);
   const knobs = [0, 1, 2].map(i => { const k = group(tv, [0.72 + i * 0.44, 0.46, 0.43]); fuzz(mesh(k, new THREE.CylinderGeometry(0.15, 0.17, 0.14, 22), felt(['#c8402f', '#e0a325', '#2b7a78'][i], 1), [0, 0, 0.07], [Math.PI / 2, 0, 0]), 0.03, 50, LITE ? 3 : 6); mesh(k, new THREE.BoxGeometry(0.03, 0.15, 0.03), felt('#f3ead2'), [0, 0.06, 0.15]); k.rotation.z = [0.6, -0.9, 0.2][i]; return k; });
   // tangled fairy lights around the bezel
-  const bulbs: THREE.MeshStandardMaterial[] = [], wire: P3[] = [], C5 = ['#ff3a2b', '#ffb52b', '#2be08a', '#3aa0ff', '#ff4fc4'];
+  const bulbs: THREE.MeshStandardMaterial[] = [], wire: P3[] = [], C5 = ['#ff1a0c', '#ff8a08', '#08c04e', '#1560ff', '#ff1488'];
   for (let i = 0; i <= 26; i++) { const a = -0.42 + i / 26 * Math.PI * 1.28, c = Math.cos(a), s = Math.sin(a), e = 0.36; wire.push([Math.sign(c) * Math.abs(c) ** e * (W / 2 - 0.1) + range(-0.05, 0.05), 2.1 + Math.sign(s) * Math.abs(s) ** e * (H / 2 - 0.02) + range(-0.05, 0.05), 0.52 + rnd() * 0.05]); }
   yarn(tv, wire, 0.018, '#17331f', 220);
   wire.forEach((p, i) => { const m = new THREE.MeshStandardMaterial({ color: '#200c08', emissive: C5[i % 5], emissiveIntensity: 2, roughness: 0.4 }); mesh(tv, new THREE.SphereGeometry(0.062, 12, 10), m, [p[0], p[1] - 0.05, p[2] + 0.05], [0, 0, 0], [1, 1.5, 1]).castShadow = false; bulbs.push(m); });
@@ -141,7 +141,7 @@ export function makeRoom(feed: THREE.Texture, hostage: HTMLCanvasElement) {
   const curl = (w: number, h: number, k: number) => { const g = new THREE.PlaneGeometry(w, h, 12, 12), q = g.attributes.position; for (let i = 0; i < q.count; i++) { const x = q.getX(i) / w, y = q.getY(i) / h; q.setZ(i, Math.max(0, -y) ** 2 * k + Math.abs(x) ** 3 * k * 1.6); } g.computeVertexNormals(); return g; };
   const note = mesh(board, curl(2.35, 2.75, 0.42), new THREE.MeshStandardMaterial({ map: noteT, roughness: 0.95, side: THREE.DoubleSide }), [-0.72, 0.62, 0.09], [0, 0, 0.045]);
   let noteText = '';
-  function setNote(text: string) { if (text === noteText) return; noteText = text; const g = noteC.getContext('2d')!; g.fillStyle = '#e6d9b8'; g.fillRect(0, 0, 700, 820); g.strokeStyle = 'rgba(90,130,170,.35)'; g.lineWidth = 2; for (let y = 60; y < 820; y += 44) { g.beginPath(); g.moveTo(0, y); g.lineTo(700, y); g.stroke(); } g.fillStyle = 'rgba(120,70,20,.18)'; g.beginPath(); g.arc(560, 700, 70, 0, 7); g.arc(560, 700, 60, 0, 7, true); g.fill(); ransom(g, text, 40, 60, 620, text.length > 60 ? 76 : 92); noteT.needsUpdate = true; note.scale.setScalar(1.12); }
+  function setNote(text: string) { if (text === noteText) return; noteText = text; const g = noteC.getContext('2d')!; g.fillStyle = '#e6d9b8'; g.fillRect(0, 0, 700, 820); g.strokeStyle = 'rgba(90,130,170,.35)'; g.lineWidth = 2; for (let y = 60; y < 820; y += 44) { g.beginPath(); g.moveTo(0, y); g.lineTo(700, y); g.stroke(); } g.fillStyle = 'rgba(120,70,20,.18)'; g.beginPath(); g.arc(560, 700, 70, 0, 7); g.arc(560, 700, 60, 0, 7, true); g.fill(); let size = 104; const lines = (z: number) => { let n = 1, l = 0; for (const w of text.split(' ')) { if (l && (l + 1 + w.length) * z * 0.86 > 620) { n++; l = w.length; } else l += (l ? 1 : 0) + w.length; } return n; }; while (lines(size) * size * 1.38 > 690 || Math.max(...text.split(' ').map(w => w.length)) * size * 0.86 > 640) size -= 4; ransom(g, text, 40, 44, 620, size); noteT.needsUpdate = true; note.scale.setScalar(1.12); }
   const polC = canvas(300, 350, g => { g.fillStyle = '#f7f1e2'; g.fillRect(0, 0, 300, 350); g.imageSmoothingEnabled = false; g.drawImage(hostage, 20, 20, 260, 260); g.fillStyle = '#26211f'; g.font = '700 27px ' + HAND; g.textAlign = 'center'; g.fillText('the hostage', 150, 325); });
   mesh(board, curl(1.12, 1.32, 0.16), paper(polC), [1.22, 1.18, 0.1], [0, 0, -0.1]);
   const pin = (x: number, y: number, c: string) => mesh(board, new THREE.SphereGeometry(0.065, 12, 10), new THREE.MeshPhysicalMaterial({ color: c, roughness: 0.3, clearcoat: 1 }), [x, y, 0.2]);
@@ -154,7 +154,7 @@ export function makeRoom(feed: THREE.Texture, hostage: HTMLCanvasElement) {
     const g = dayC.getContext('2d')!; g.fillStyle = '#1f4a44'; g.fillRect(0, 0, 840, 380); g.strokeStyle = '#e0a325'; g.lineWidth = 9; g.setLineDash([20, 12]); g.strokeRect(12, 12, 816, 356); g.setLineDash([]);
     const n = days.length, w = 780 / n;
     days.forEach((d, i) => {
-      const x = 30 + i * w, y = 44; g.fillStyle = d === 'OPEN' ? (i === today ? '#d6362b' : '#efe2bf') : '#0f2623'; g.fillRect(x + 5, y, w - 10, 150); g.textAlign = 'center'; g.textBaseline = 'middle';
+      const x = 30 + i * w, y = 44; g.fillStyle = d === 'OPEN' ? (i === today ? '#d6362b' : '#efe2bf') : d === 'MISSED' ? '#b7a57c' : '#0f2623'; g.fillRect(x + 5, y, w - 10, 150); g.textAlign = 'center'; g.textBaseline = 'middle';
       g.fillStyle = i === today ? '#fff3d8' : '#2a1c16'; g.font = '900 62px Impact, sans-serif'; if (d === 'OPEN') g.fillText(String(i + 1), x + w / 2, y + 80);
       g.font = '82px Georgia, serif'; if (d === 'KEPT') { g.fillStyle = '#ffd24a'; star(g, x + w / 2, y + 76, 42); } if (d === 'MISSED') lump(g, x + w / 2, y + 80, 36);
       if (d === 'EXCUSED' || d === 'PENDING') { g.fillStyle = '#e88fa6'; g.font = '900 80px Georgia, serif'; g.fillText(d === 'PENDING' ? '?' : '~', x + w / 2, y + 80); }
@@ -248,7 +248,7 @@ export function makeRoom(feed: THREE.Texture, hostage: HTMLCanvasElement) {
   // ---------- where things stand, per screen shape ----------
   const parts = { tv, phone, shelf, board, fuse, typer, proof, clock, quit };
   type Name = keyof typeof parts; type Place = [P3, number, number];
-  const WIDE: Record<Name, Place> = { tv: [[-0.15, 0, 0], 0.03, 1], phone: [[3.55, 0, 2.5], -0.35, 1.05], shelf: [[-5.15, 2.6, -1.45], 0.16, 0.9], board: [[5.05, 4.2, -1.9], -0.1, 0.92], fuse: [[0, 0, 0], 0, 1], typer: [[-4.0, 0, 2.2], 0.4, 1.02], proof: [[-1.75, 0, 3.75], 0.16, 1], clock: [[0.85, 0, 3.35], -0.05, 0.95], quit: [[5.35, 0, 1.0], -0.35, 1] };
+  const WIDE: Record<Name, Place> = { tv: [[-0.15, 0, 0], 0.03, 1], phone: [[3.75, 0, 2.3], -0.35, 1.05], shelf: [[-5.15, 2.6, -1.45], 0.16, 0.9], board: [[5.05, 4.2, -1.9], -0.1, 0.92], fuse: [[0, 0, 0], 0, 1], typer: [[-4.0, 0, 2.2], 0.4, 1.02], proof: [[-1.7, 0, 3.05], 0.16, 1], clock: [[1.62, 0, 3.0], -0.12, 0.86], quit: [[5.75, 0, 1.6], -0.4, 1] };
   const TALL: Record<Name, Place> = { tv: [[0, 0, 0], 0, 1], phone: [[1.25, 0, 3.0], -0.2, 1.05], shelf: [[-1.5, 4.95, -1.4], 0.05, 0.8], board: [[1.55, 6.55, -1.7], -0.05, 0.72], fuse: [[0, 0, 0], 0, 1], typer: [[-1.45, 0, 2.7], 0.2, 0.95], proof: [[-1.75, 0, 5.2], 0.1, 0.95], clock: [[0.15, 0, 5.0], 0, 0.9], quit: [[1.85, 0, 5.2], -0.15, 0.95] };
   const FUSE_W: P3[] = [[-7.2, 5.3, -1.6], [-5.6, 6.35, -1.7], [-3.4, 5.6, -1.5], [-1.2, 6.2, -1.6], [0.8, 5.35, -1.3], [2.6, 6.25, -1.6], [4.6, 6.55, -1.5], [6.0, 6.2, -1.3]];
   const FUSE_T: P3[] = [[-2.9, 8.6, -1.6], [-1.6, 8.1, -1.4], [0, 8.65, -1.6], [1.4, 8.2, -1.4], [2.75, 7.4, -1.2], [2.8, 5.9, -1.1], [1.9, 4.95, -0.7]];
@@ -280,7 +280,7 @@ export function makeRoom(feed: THREE.Texture, hostage: HTMLCanvasElement) {
     const fl = CALM ? 1 : 0.75 + Math.sin(time * 31) * 0.13 + Math.sin(time * 47) * 0.12; sl.intensity = 15 * fl; flare.scale.setScalar(0.85 * fl);
     if (!CALM) { for (let i = 0; i < SPK; i++) { const s = spV[i]; s.l -= dt * 1.9; if (s.l < 0) { s.l = rnd(); s.v.set(range(-1, 1), range(-0.2, 1.7), range(0, 1.2)); spP.fill(0, i * 3, i * 3 + 3); } s.v.y -= dt * 4.2; spP[i * 3] += s.v.x * dt; spP[i * 3 + 1] += s.v.y * dt; spP[i * 3 + 2] += s.v.z * dt; } spG.attributes.position.needsUpdate = true; }
     // lights: a slow chase, never faster than two changes a second
-    bulbs.forEach((b, i) => { b.emissiveIntensity = CALM || (Math.floor(time * 1.6) + i) % 3 ? 2.6 : 0.12; });
+    bulbs.forEach((b, i) => { b.emissiveIntensity = CALM || (Math.floor(time * 1.6) + i) % 3 ? 1.9 : 0.08; });
     knobs[1].rotation.z = -0.9 + screenU.glitch.value * 0.8;
     crtLight.intensity = 9 * (CALM ? 1 : 0.94 + 0.06 * Math.sin(time * 17) + screenU.glitch.value * 0.5);
     note.scale.setScalar(sm(note.scale.x, 1, 9, dt));
@@ -298,7 +298,7 @@ export function makeRoom(feed: THREE.Texture, hostage: HTMLCanvasElement) {
   const smoothT = (x: number) => clamp((x - 0.75) / 0.25);
 
   return {
-    scene, parts, screen, layout, update, addTape, tapes, setNote, setDays, setTyped, setProof, osdC, osdT,
+    scene, parts, screen, knobs, layout, update, addTape, tapes, setNote, setDays, setTyped, setProof, osdC, osdT,
     phoneTip: () => handset.getWorldPosition(new V()),
     setBurn: (b: number) => { burn = clamp(b); }, lift: (v: number) => { lift.v = v; }, ring: () => { lift.ring = 2.2; },
     glitch: (g = 1) => { if (!CALM) screenU.glitch.value = g; }, spin: () => { spin = 0.9; }, stampDown: () => { stamp.userData.t = 1; },

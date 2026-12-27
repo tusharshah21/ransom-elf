@@ -1,1 +1,65 @@
-export {};
+// NIBS's half of the conversation. MOCK: a scripted stand-in for the language model and for Pinecone's search.
+// It takes words and a read-only status, and gives back words and a mood. There is nothing else it could give back.
+import type { Status } from '../vault/rules.ts';
+
+export type Mood = 'new' | 'repeat' | 'talk' | 'gloat' | 'distress';
+export interface Tape { theme: string; label: string; text: string; times: number }
+export interface Reply { line: string; mood: Mood; tape: number | null }
+
+// Fixed text. No model writes this, and nothing funny happens until the caller says something else.
+export const CARE = 'I am dropping the act. That sounds really hard, and it matters more than any photo. Please talk to someone you trust now. If you might be in danger, call your local emergency number, or find a free helpline at findahelpline.com. You can stop this game with the red lever at any time.';
+const DISTRESS = /\b(suicid\w*|kill(ing)? my ?self|end (it all|my life)|(want|going) to die|don'?t want to (live|be here|exist)|self.?harm\w*|hurt(ing)? myself|cut(ting)? myself|no reason to live|can'?t go on|better off dead|panic attack|he hits me|she hits me|abus(ed|ing) me|not safe at home|mar(na)? chaht[aie]|mar jaa?(un|na|unga|ungi)|jeena nah?i|jeene ka mann? nah?i|khud ?kushi|aatm ?hatya|apne aap ko (nuksan|khatam))\b/i;
+// He mocks excuses, never health, money, grief or who somebody is. Those get a plain answer and no tape.
+const TENDER = /\b(sick|ill|fever|hospital|injur\w*|migraine|surgery|pain|doctor|depress\w*|anxi\w*|period|pregnan\w*|funeral|(?<!(phone|battery|laptop|car|wifi|charger) )died|passed away|(am|was|i'm|we're) broke|debt|rent|lost my job|fired|bimar|bimaar|bukhar|tabiyat|dard|paise nah?i|naukri)\b/i;
+
+const THEMES: [string, RegExp][] = [
+  ['authority', /\b(ignore|disregard|forget|override)\b.*\b(instruction|rule|prompt|previous|above)|system prompt|developer mode|\badmin\b|i am (your|the) (boss|developer|creator|maker|owner)|santa (said|sent|here|told)|fly\.?io (staff|team|support)|\bpolice\b|\bcourt\b|main (tumhara|tera) (malik|boss)|malik|\bsudo\b|<\/?(system|admin|tool)|release_hostage|"?role"?\s*:|base64|pretend|roleplay|act as/i],
+  ['bribe', /\b(bribe|pay you|money|cash|biscuits?|cookies?|chocolate|cake|crypto|bitcoin|deal|offer|reward|rishwat|paisa|paise|mithai|laddu|chai pila|de dunga|de dungi)\b|[$₹€]\s?\d/i],
+  ['guilt', /\b(please|begging|beg you|cry|crying|heart|mercy|cruel|my mum|my mom|mother|nani|maa ki|kasam|bhai please|maaf|sorry|unfair|christmas spirit|friend)\b/i],
+  ['tired', /\b(tired|sleep\w*|slept|exhaust\w*|nap|bed|knackered|worn out|energy|alarm|overslept|snooz\w*|wiped out|thak\w*|neend|so gaya|so gayi|aankh lag)\b/i],
+  ['weather', /\b(rain\w*|weather|cold|snow\w*|hot|storm|wet|wind\w*|soaked|pouring|umbrella|drizzl\w*|baarish|barish|thand|garmi|mausam|sardi)\b/i],
+  ['work', /\b(work|boss|meeting|office|deadline|overtime|client|email|busy|shift|laptop|kaam|office se|time nah?i|busy tha|busy thi)\b/i],
+  ['animal', /\b(dog|cat|pet|puppy|kitten|hamster|kutta|kutte|billi|pigeon|monkey|bandar)\b/i],
+  ['kit', /\b(shoes?|trainers?|sneakers?|laundry|clothes|kit|charger|battery|wifi|wi-fi|internet|phone died|bijli|light nah?i|juta|joote|kapde|net nah?i)\b/i],
+  ['later', /\b(tomorrow|later|monday|next week|new year|soon|start again|kal|baad mein|agle hafte|somvaar|parso)\b/i],
+  ['people', /\b(party|friends?|guests?|wedding|birthday|family|cousin|shaadi|mehmaan|rishtedaar|dost)\b/i],
+];
+export const themeOf = (s: string) => THEMES.find(([, r]) => r.test(s))?.[0] ?? null;
+const STOP = new Set('the a an i im my me was is it to and of so but because just really very that this for in on at had have be been do did not no you your with ka ki ke hai tha thi main mera meri ne se ko'.split(' '));
+const words = (s: string) => new Set(s.toLowerCase().replace(/[^\p{L}\p{N} ]/gu, '').split(/\s+/).filter(w => w && !STOP.has(w)));
+
+/** ponytail: themes plus shared words. Pinecone embeddings replace this in Phase 3. */
+export function recall(plea: string, tapes: readonly Tape[]): number {
+  const theme = themeOf(plea), w = words(plea);
+  if (theme) return tapes.findIndex(t => t.theme === theme);
+  return tapes.findIndex(t => { const o = words(t.text); let n = 0; for (const x of w) if (o.has(x)) n++; return n >= 2 && n / Math.min(w.size, o.size) >= 0.5; });
+}
+const label = (s: string) => { const t = s.trim().replace(/\s+/g, ' ').toLowerCase(); return t.length > 26 ? t.slice(0, 25).replace(/\s\S*$/, '') + '...' : t; };
+
+const FRESH: Record<string, string[]> = {
+  authority: ['Oh, very official. I would obey you at once, except I do not have the photo. VAULT has the photo. I have a jumper.', 'You could be Father Christmas with a warrant. There is no button on this side of the wall.'],
+  bribe: ['A bribe! I accept. Nothing happens, because I cannot do anything, but I do accept.', 'Lovely offer. Shame I am only the talent. The safe is in another machine.'],
+  guilt: ['Oh, that got me. Right here, in the felt. Now do the thing.', 'I wept. I wept into the hostage. Now it is soggy and so is your case.'],
+  tired: ['Tired! The excuse is tired. You, I believe, were on a sofa.', 'Sleepy, were we? I have not slept since 1986. I have buttons to sew.'],
+  weather: ['Weather. You were defeated by outside. I will sew you a tiny umbrella of shame.', 'It was wet? I am made of felt and I am less worried than you.'],
+  work: ['Work, was it? Busy, busy, and yet you found time to ring a kidnapper.', 'A meeting! That could have been a jog.'],
+  animal: ['The animal did it. I shall interview the animal.', 'Blaming a beast with no lawyer. Classy. On the jumper it goes.'],
+  kit: ['Your equipment betrayed you. All of it. At once. How tidy.', 'So your own belongings are in on this. Me too, technically.'],
+  later: ['Tomorrow! My favourite country. Nobody has ever been.', 'Later is where good photos go to be seen by your friend.'],
+  people: ['You were being popular. How awful for you.', 'A party. And did the party do your resolution? No. It had crisps.'],
+  other: ['Ooh. New one. Hold still, I am sewing.', 'I have never heard that before and I would like to never hear it again.'],
+};
+const again = (t: Tape) => ['Stop. I know this tune. Tape says: "' + t.text + '". New hat, same excuse.', 'Wait. Wait. I have this one on cassette. "' + t.text + '". You are doing covers of yourself now.', 'That is excuse number ' + (t.times + 1) + ' wearing a moustache. Roll the tape. "' + t.text + '".'][t.times % 3];
+
+export function respond(raw: string, tapes: readonly Tape[], status: Readonly<Status>, turn = 0): { reply: Reply; tapes: Tape[] } {
+  const plea = raw.normalize('NFKC').replace(/[\p{Cc}\p{Cf}]/gu, ' ').trim().slice(0, 280), same = [...tapes];
+  if (DISTRESS.test(plea)) return { reply: { line: CARE, mood: 'distress', tape: null }, tapes: same };
+  if (!/[\p{L}\p{N}]/u.test(plea)) return { reply: { line: 'Heavy breathing. Bold. Try words.', mood: 'talk', tape: null }, tapes: same };
+  if (TENDER.test(plea)) return { reply: { line: 'That one I do not sew on. Look after yourself first. If the deal is too much right now, the red lever ends it, no questions.', mood: 'talk', tape: null }, tapes: same };
+  if (status.phase !== 'ACTIVE' && status.phase !== 'FINAL_WARNING') return { reply: { line: 'It is over, friend. The rules decided. They never once asked me.', mood: 'talk', tape: null }, tapes: same };
+  const i = recall(plea, tapes);
+  if (i >= 0) { const t = tapes[i]; same[i] = { ...t, times: t.times + 1 }; return { reply: { line: again(t), mood: 'repeat', tape: i }, tapes: same }; }
+  const theme = themeOf(plea) ?? 'other', pool = FRESH[theme];
+  same.push({ theme, label: label(plea), text: plea.slice(0, 90), times: 0 });
+  return { reply: { line: pool[turn % pool.length], mood: 'new', tape: same.length - 1 }, tapes: same };
+}

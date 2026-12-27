@@ -1,7 +1,7 @@
 // NIBS: a felt puppet with spring-driven joints and IK limbs, in his own basement scene filmed by CAM 1.
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { CALM, HAND, LITE, canvas, cardboard, clamp, felt, fuzz, group, knit, knitMat, mesh, paper, pick, range, rnd, smooth, tex, tinsel, yarn } from './felt.ts';
+import { CALM, HAND, LITE, canvas, cardboard, clamp, felt, fuzz, group, knit, knitMat, mesh, paper, range, rnd, smooth, tex, tinsel, yarn } from './felt.ts';
 
 const V = THREE.Vector3;
 type V = THREE.Vector3;
@@ -125,11 +125,11 @@ export function makeNibs(hostage: HTMLCanvasElement) {
   fuzz(mesh(head, hg, skinV), 0.035, 85);
   const skin = felt(SKIN, 2), blush = felt(BLUSH, 2);
   // nib nose: long, split at the tip like the pen he signs his notes with
-  const nose = group(head, [0, 0.36, 0.47], [0.24, 0, 0]);
-  const ng = new THREE.ConeGeometry(0.115, 0.56, 22, 10); ng.rotateX(Math.PI / 2); ng.translate(0, 0, 0.24);
-  const np = ng.attributes.position; for (let i = 0; i < np.count; i++) { const z = np.getZ(i); np.setY(i, np.getY(i) - z * z * 0.34); } ng.computeVertexNormals();
+  const nose = group(head, [0, 0.42, 0.45], [0.06, 0, 0]);
+  const ng = new THREE.ConeGeometry(0.105, 0.46, 22, 10); ng.rotateX(Math.PI / 2); ng.translate(0, 0, 0.2);
+  const np = ng.attributes.position; for (let i = 0; i < np.count; i++) { const z = np.getZ(i); np.setY(i, np.getY(i) + z * z * 0.12); } ng.computeVertexNormals();
   fuzz(mesh(nose, ng, blush), 0.028, 90);
-  yarn(nose, [[0, 0.035, 0.3], [0, -0.012, 0.42], [0, -0.075, 0.51]], 0.009, INK, 10);
+  yarn(nose, [[0, 0.062, 0.24], [0, 0.042, 0.34], [0, 0.03, 0.43]], 0.009, INK, 10);
   // eyes
   const eyeTex = (iris: string) => tex(canvas(512, 256, (g) => {
     g.fillStyle = '#f4ead0'; g.fillRect(0, 0, 512, 256);
@@ -151,9 +151,9 @@ export function makeNibs(hostage: HTMLCanvasElement) {
   const eL = eye(-0.2, 0.57, 0.175, '#d08a12'), eR = eye(0.2, 0.555, 0.138, '#c97a10');
   // one long eyebrow, two opinions
   const browM = felt('#241a1e', 3);
-  const brow = [-1, 1].map(s => { const g = group(head, [0, 0.77, 0.45]); fuzz(mesh(g, new THREE.CapsuleGeometry(0.042, 0.3, 6, 12).rotateZ(Math.PI / 2).translate(s * 0.17, 0, -0.03), browM), 0.05, 60, LITE ? 4 : 9); return g; });
+  const brow = [-1, 1].map(s => { const g = group(head, [0, 0.77, 0.56]); fuzz(mesh(g, new THREE.CapsuleGeometry(0.046, 0.32, 6, 12).rotateZ(Math.PI / 2).translate(s * 0.185, 0, -0.03), browM), 0.05, 60, LITE ? 4 : 9); return g; });
   // mouth
-  const mouth = group(head, [0, 0.15, 0.515], [-0.12, 0, 0]);
+  const mouth = group(head, [0, 0.17, 0.545], [-0.1, 0, 0]);
   const hole = mesh(mouth, new THREE.SphereGeometry(0.2, 24, 14), new THREE.MeshStandardMaterial({ color: '#2a0709', roughness: 0.8 }), [0, 0, -0.03], [0, 0, 0], [1, 0.1, 0.3]);
   const tongue = mesh(mouth, new THREE.SphereGeometry(0.11, 14, 10), felt('#c8505a', 1), [0, -0.04, 0], [0, 0, 0], [1, 0.3, 0.4]);
   const lipPts = Array.from({ length: 15 }, () => new V()), lip = mesh(mouth, new THREE.BufferGeometry(), felt('#7c3350', 5));
@@ -166,13 +166,13 @@ export function makeNibs(hostage: HTMLCanvasElement) {
     const m = mesh(g, eg, felt(SKIN, 4), [0, 0, 0], [0, s > 0 ? -0.35 : Math.PI + 0.35, 0]); if (s < 0) m.position.z = 0.04;
     fuzz(m, 0.03, 80, LITE ? 3 : 7);
     const inner = new THREE.Shape(); inner.moveTo(0.05, -0.07); inner.quadraticCurveTo(0.3, -0.09, 0.47, 0.07); inner.quadraticCurveTo(0.25, 0.15, 0.05, 0.09);
-    mesh(m, new THREE.ExtrudeGeometry(inner, { depth: 0.01, bevelEnabled: false }), blush, [0, 0, s > 0 ? 0.066 : -0.034]);
+    mesh(m, new THREE.ExtrudeGeometry(inner, { depth: 0.01, bevelEnabled: false }), blush, [0, 0, s > 0 ? 0.088 : -0.056]);
     if (s > 0) mesh(m, new THREE.TorusGeometry(0.045, 0.008, 6, 18), new THREE.MeshStandardMaterial({ color: '#e8c46a', metalness: 0.9, roughness: 0.3 }), [0.5, 0.14, 0.05]);
     return g;
   });
   // hat: a rolled-up ski mask, eyeholes still showing, bell taped so he can sneak
   const cap = knit(12, 8, 24, (c, r) => r === 5 ? '#d9a21f' : (c + r) % 6 === 0 ? '#4d5668' : '#2c3442'), capM = knitMat(cap, 4, 2);
-  const hat = group(head, [0, 0.66, -0.04], [-0.16, 0, 0]);
+  const hat = group(head, [0, 0.69, -0.11], [-0.33, 0, 0]);
   mesh(hat, new THREE.SphereGeometry(0.475, 36, 16, 0, Math.PI * 2, 0, Math.PI / 2), capM, [0, 0.02, 0], [0, 0, 0], [1.02, 0.8, 0.98]);
   mesh(hat, new THREE.TorusGeometry(0.47, 0.085, 14, 48), capM, [0, 0.03, 0], [Math.PI / 2, 0, 0], [1.02, 0.98, 1]);
   for (const s of [-1, 1]) { const h = mesh(hat, new THREE.TorusGeometry(0.072, 0.02, 8, 20), felt('#c8402f', 3), [s * 0.15, 0.27, 0.355], [-0.75, s * 0.32, 0], [1.15, 0.8, 1]); mesh(h, new THREE.CircleGeometry(0.07, 18), felt('#0c0a0c'), [0, 0, 0.004]); }
@@ -336,14 +336,13 @@ export function makeNibs(hostage: HTMLCanvasElement) {
     tooth.position.y = 0.006 + hgt * 0.75 - 0.03;
     ears[0].rotation.set(0, -vel.headYaw * 0.03, -0.12 - c.earL * 0.45 - vel.headPitch * 0.03 + Math.sin(time * 2.3) * 0.02); ears[1].rotation.set(0, -vel.headYaw * 0.03, 0.12 + c.earR * 0.45 + vel.headPitch * 0.03);
     tail.forEach((g, i) => { g.rotation.z = -0.36 - i * 0.05 - vel.headRoll * 0.05 - vel.x * 0.09 + Math.sin(time * 1.7 - i * 0.6) * 0.03; g.rotation.x = -vel.headPitch * 0.045 - vel.z * 0.05 + (i ? 0.12 : 0); });
-    nose.rotation.x = 0.24 + Math.max(0, Math.sin(time * 0.9) - 0.93) * Math.sin(time * 40) * 1.2;
+    nose.rotation.x = 0.06 + Math.max(0, Math.sin(time * 0.9) - 0.93) * Math.sin(time * 40) * 1.2;
     for (const p of patches) { const a = time - p.born, s = a < 0.9 ? 1 + Math.exp(-a * 5) * Math.cos(a * 19) * 0.75 : 1; p.g.scale.setScalar(Math.max(0.05, s)); p.bulbs.forEach((b, i) => { b.emissiveIntensity = CALM || Math.sin(time * 4 + i * 1.6 + p.id) > 0 ? 3.2 : 0.15; }); }
     bulb.rotation.z = CALM ? 0 : Math.sin(time * 0.9) * 0.045; bulb.rotation.x = CALM ? 0 : Math.cos(time * 0.73) * 0.03;
     lamp.intensity = 42 * (stress && !CALM && Math.sin(time * 23) * Math.sin(time * 7.1) > 0.75 ? 0.55 : 1);
   }
 
-  function frame(tight: number) { cam.position.set(0, 1.72, 3.9 - tight * 0.75); cam.lookAt(0, 1.2 + tight * 0.16, 0.3); cam.updateMatrixWorld(); }
+  function frame(tight: number) { cam.position.set(0, 1.74, 3.5 - tight * 0.3); cam.lookAt(0, 1.27 + tight * 0.1, 0.2); cam.updateMatrixWorld(); }
   frame(0);
-  return { scene, cam, update, play, addPatch, shamePatch, patches, setDate, setTape, frame, setMood: (m: number) => { mood = m; }, setStress: (s: number) => { stress = s; }, busy: () => !!done, get act() { return act; }, spot: (id: number) => patches.find(p => p.id === id) };
+  return { scene, cam, update, play, skip: (s: number) => { t0 -= s; dur += s; }, clearPatches() { for (const p of patches) torso.remove(p.g); patches.length = 0; }, addPatch, shamePatch, patches, setDate, setTape, frame, setMood: (m: number) => { mood = m; }, setStress: (s: number) => { stress = s; }, busy: () => !!done, get act() { return act; }, spot: (id: number) => patches.find(p => p.id === id) };
 }
-export const idleLines = () => pick(['Tick. Tock. Felt hands, real deadline.', 'I can hear you not doing it.', 'The hostage says hello. The hostage also says hurry.', 'I have knitted a small chair for the hostage. You are welcome.']);

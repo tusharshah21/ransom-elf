@@ -55,7 +55,7 @@ export let tall = false;
 function resize() {
   const w = innerWidth, h = innerHeight, a = w / h; tall = a < 0.85;
   camera.aspect = a; camera.fov = tall ? 38 : 34;
-  if (tall) { base.set(0, 7.6, 17.6 * Math.max(1, 0.5 / a)); look.set(0, 3.35, 0.6); } else { base.set(0, 3.7, 14.3 * Math.max(1, 1.72 / a)); look.set(0, 2.72, 0); }
+  if (tall) { base.set(0, 7.6, 17.6 * Math.max(1, 0.5 / a)); look.set(0, 3.35, 0.6); } else { base.set(0, 3.7, 14.3 * Math.max(1, 1.72 / a)); look.set(0, 2.38, 0); }
   camera.updateProjectionMatrix(); renderer.setPixelRatio(dpr); renderer.setSize(w, h, false); composer?.setPixelRatio(dpr); composer?.setSize(w, h); room.layout(tall); dirty = true;
 }
 let dirty = true;
@@ -104,7 +104,7 @@ export function run(tick: (dt: number, now: number) => number) {
     const before = push + px + py;
     push += (pushT - push) * (1 - Math.exp(-(CALM ? 30 : 2.6) * dt)); px += ((CALM || tall ? 0 : mx) - px) * (1 - Math.exp(-3 * dt)); py += ((CALM || tall ? 0 : my) - py) * (1 - Math.exp(-3 * dt));
     trauma = Math.max(0, trauma - raw * 1.3); const k = trauma * trauma;
-    aim.set(-0.15, tall ? 2.3 : 2.3, 0); eye.copy(base).lerp(new THREE.Vector3(-0.15, 2.7, tall ? 12 : 8.6), push);
+    aim.set(-0.15, tall ? 2.3 : 2.3, 0); eye.copy(base).lerp(new THREE.Vector3(-0.15, 2.7, tall ? 12 : 8.4), push);
     camera.position.set(eye.x + px * 0.9 + Math.sin(now * 51) * k * 0.13, eye.y - py * 0.5 + Math.sin(now * 67) * k * 0.13, eye.z);
     eye.copy(look).lerp(aim, push); camera.lookAt(eye); camera.rotateZ(Math.sin(now * 43) * k * 0.012); camera.updateMatrixWorld();
     const mv = Math.abs(push + px + py - before) > 1e-5 || k > 0; if (mv) still = 0; else still++;

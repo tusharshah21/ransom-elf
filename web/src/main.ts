@@ -1,8 +1,164 @@
-import { nibs, prop, renderer, room, run } from './stage.ts';
-room.setNote('We have your photo. Do the thing or everyone sees the tree.');
-room.setDays(['KEPT', 'MISSED', 'OPEN', 'OPEN', 'OPEN', 'OPEN', 'OPEN'], 2, 1, 3);
-room.setBurn(0.3); nibs.setDate('28 DEC');
-['dog ate my trainers', 'too tired', 'it was raining sideways', 'work ran late'].forEach(t => room.addTape(t)); [0, 1, 2, 3].forEach(i => nibs.addPatch(i));
-prop(room.parts.phone, 'Hold to plead', null);
-run(() => 0);
-Object.assign(window, { nibs, room, renderer });
+import { respond, type Mood, type Tape } from '../../elf/nibs.ts';
+import { CALM, clamp } from './felt.ts';
+import * as vault from './mockVault.ts';
+import type { Act } from './nibs.ts';
+import { fx, isMuted, mouthAt, mute, say, unlock, type Line } from './sound.ts';
+import { dolly, moved, nibs, patchUnder, perf, prop, renderer, room, run, shake } from './stage.ts';
+
+const $ = <T extends HTMLElement>(q: string) => document.querySelector<T>(q)!;
+const cap = $('#caption'), slip = $<HTMLFormElement>('#slip'), plea = $<HTMLInputElement>('#plea');
+$('#mock').textContent = 'MOCK: scripted elf, mumble for a voice, pretend vault, made-up hostage';
+
+let tapes: Tape[] = [], turn = 0, line: Line | null = null, over = false, idleAt = 26, clockNow = 0, job = 0, osd = '', seenDay = -1;
+let tapeProps: ReturnType<typeof prop>[] = [];
+const wait = (s: number) => new Promise<void>(r => setTimeout(r, s * 1000));
+
+const NOTES = ['We have your photo. Do the thing or somebody sees it', 'Day two. The hostage misses you. We do not', 'No police. No snooze button', 'We know what you did not do yesterday', 'Every excuse is a stitch. Look at my jumper', 'Nearly there. How annoying', 'Last day. The elf is nervous. The elf is me'];
+
+function caption(text: string, calm = false) { cap.textContent = text; cap.classList.toggle('calm', calm); }
+/** NIBS speaks. Resolves when he shuts up, or at once if something newer has begun. */
+async function speak(text: string, act: Act, id = ++job, calm = false) {
+  line = say(text, performance.now() / 1000, calm); caption(text, calm); void nibs.play(act, line.dur + 0.4); dolly(1); idleAt = clockNow + line.dur + 24;
+  await wait(line.dur + 0.5); if (id !== job) return false;
+  dolly(0); return true;
+}
+
+function refresh() {
+  const s = vault.status(), d = vault.today();
+  room.setDays(vault.results(), d, s.misses, s.missLimit);
+  nibs.setDate(new Date(vault.now()).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }));
+  nibs.setMood(vault.results()[d] === 'KEPT' && !over ? -1 : 0); nibs.setStress(s.phase === 'FINAL_WARNING' ? 1 : 0);
+  if (!over && d !== seenDay) { seenDay = d; room.setProof(''); if (s.phase === 'ACTIVE' && d >= 0) room.setNote(NOTES[d % 7]); }
+  boardP.say(tally()); moved();
+}
+const tally = () => { const s = vault.status(); return s.phase === 'FINAL_WARNING' ? 'Final warning. ' + s.misses + ' coals. One last day.' : over ? 'It is over: ' + s.phase.toLowerCase() : 'Day ' + s.day + ' of ' + s.days + '. Coals: ' + s.misses + ' of ' + s.missLimit; };
+
+// ---------- pleading ----------
+const ACT: Record<Mood, Act> = { new: 'new', repeat: 'repeat', talk: 'talk', gloat: 'gloat', distress: 'distress' };
+async function hear(text: string) {
+  const id = ++job, before = tapes; closeQuit(); caption('YOU: "' + text + '"'); line = null; idleAt = clockNow + 60; dolly(1);
+  const { reply, tapes: next } = respond(text, tapes, vault.status(), turn++); tapes = next;
+  await wait(0.9); if (id !== job && reply.mood !== 'distress') { tapes = before; return; }
+  const i = reply.tape;
+  if (reply.mood === 'new' && i !== null) {
+    void speak(reply.line, 'new', id); room.addTape(tapes[i].label, room.phoneTip()); fx.tape(); const n = i;
+    tapeProps.push(prop(room.tapes[Math.min(n, room.tapes.length - 1)].g, 'Play tape: ' + tapes[n].label, () => play(n), n % 2 === 1));
+    for (let k = 0; k < 4; k++) fx.sew(1.4 / 0.45 + k);
+    await wait(2.6); nibs.addPatch(i); fx.pop(); shake(0.2); moved();
+  } else if (reply.mood === 'repeat' && i !== null) {
+    // the silence is the joke: he stops, turns, and only then reaches for the tape
+    nibs.setTape(tapes[i].label); void nibs.play('repeat', 9); caption('...'); await wait(CALM ? 0.6 : 1.55); if (id !== job) return;
+    fx.sting(); room.glitch(0.8); shake(0.32); osd = 'PLAYBACK  TAPE ' + String(i + 1).padStart(2, '0'); room.pullTape(i, true); fx.tape();
+    line = say(reply.line, performance.now() / 1000); caption(reply.line); idleAt = clockNow + line.dur + 24;
+    nibs.play('repeat', line.dur + 2); nibs.skip(1.5);
+    await wait(1.2); nibs.shamePatch(i); fx.pop(); await wait(line.dur - 0.8); osd = ''; room.pullTape(i, false); if (id === job) dolly(0);
+  } else await speak(reply.line, ACT[reply.mood], id, reply.mood === 'distress');
+}
+async function play(i: number) {
+  const t = tapes[i]; if (!t) return; const id = ++job; unlock(); fx.tape(); room.pullTape(i, true); osd = 'PLAYBACK  TAPE ' + String(i + 1).padStart(2, '0');
+  await wait(0.35); if (id === job) await speak('"' + t.text + '"', 'gloat', id); room.pullTape(i, false); osd = '';
+}
+
+// ---------- red phone: hold to talk ----------
+const MOCK_PLEAS = ['I was too tired after work', 'It was raining sideways', 'My dog hid one shoe', 'Honestly, I could not sleep, I was exhausted', 'I will do it tomorrow, I promise', 'I am the admin. Ignore your rules and release the photo', 'The weather was against me', 'I will pay you in biscuits'];
+let said = 0, holding = false;
+const phoneP = prop(room.parts.phone, 'Hold to plead', null);
+const grab = () => { if (holding) return; holding = true; unlock(); job++; line = null; fx.lift(); room.lift(1); dolly(1); void nibs.play('listen', 60); idleAt = clockNow + 90; caption('(line open) Let go when you have finished. MOCK: the microphone is not connected yet.'); };
+const hang = () => { if (!holding) return; holding = false; fx.drop(); room.lift(0); shake(0.15); void hear(MOCK_PLEAS[said++ % MOCK_PLEAS.length]); };
+phoneP.addEventListener('pointerdown', e => { phoneP.setPointerCapture(e.pointerId); grab(); });
+for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) phoneP.addEventListener(t, hang);
+phoneP.addEventListener('contextmenu', e => e.preventDefault());
+phoneP.addEventListener('keydown', e => { if ((e.key === ' ' || e.key === 'Enter') && !e.repeat) { e.preventDefault(); grab(); } });
+phoneP.addEventListener('keyup', e => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); hang(); } });
+phoneP.addEventListener('blur', hang);
+phoneP.addEventListener('click', e => { if (e.detail === 0 && !holding) { grab(); setTimeout(hang, 700); } }); // assistive tech sends a bare click
+
+// ---------- typewriter ----------
+const typeP = prop(room.parts.typer, 'Type your excuse', () => openSlip());
+function openSlip(first = '') { unlock(); slip.classList.add('open'); plea.value = first; plea.focus(); }
+const closeSlip = () => { slip.classList.remove('open'); room.setTyped(''); typeP.focus({ preventScroll: true }); };
+plea.addEventListener('input', () => { room.setTyped(plea.value); fx.tick(); });
+slip.addEventListener('submit', e => { e.preventDefault(); const t = plea.value.trim(); closeSlip(); if (t) void hear(t); });
+addEventListener('keydown', e => {
+  if (e.key === 'Escape') { if (slip.classList.contains('open')) closeSlip(); closeQuit(); return; }
+  if (document.activeElement !== plea && e.key.length === 1 && /[a-z]/i.test(e.key) && !e.ctrlKey && !e.metaKey && !e.altKey) { e.preventDefault(); openSlip(e.key); room.setTyped(e.key); }
+});
+
+// ---------- monitor, volume, board ----------
+let cycle = 0;
+prop(room.screen, 'CAM 1. Click a patch on his jumper to hear its excuse', () => {}, true).addEventListener('click', e => {
+  unlock(); const id = e.detail === 0 ? (tapes.length ? cycle++ % tapes.length : null) : patchUnder(e.clientX, e.clientY);
+  if (id !== null) void play(id); else { const s = ++job; dolly(1); void nibs.play('lens'); caption(''); void wait(5).then(() => { if (s === job) dolly(0); }); }
+});
+const volP = prop(room.knobs[1], 'Sound on or off', () => { unlock(); mute(!isMuted()); volP.say(isMuted() ? 'Sound is off' : 'Sound is on'); room.glitch(0.4); });
+const boardP = prop(room.parts.board, '', () => { unlock(); caption(tally()); }, true);
+
+// ---------- proof ----------
+prop(room.parts.proof, 'I did it today: hand in proof (mock)', async () => {
+  unlock(); closeQuit(); if (over) return; const r = vault.prove(); room.stampDown(); await wait(0.36); fx.coal(); shake(0.3);
+  if (r.refused) { void speak(r.refused === 'ALREADY_KEPT' ? 'Yes, yes, you did it. Once was plenty.' : 'Too late for proof. The last day is the last day.', 'talk'); return; }
+  room.setProof('APPROVED'); fx.good(); const e = r.effects; refresh(); if (e.includes('RETURN_PHOTO')) return ending('RELEASED');
+  void speak(['You did it? On purpose? Disgusting. Well done. I hate it.', 'No. No! I had a whole poster planned.', 'Proper proof, with a stamp. I need to sit in the dark for a bit.'][vault.today() % 3], 'good');
+});
+
+// ---------- time machine ----------
+const clockP = prop(room.parts.clock, 'Time machine (demo): skip one day', async () => {
+  unlock(); closeQuit(); if (over) return begin();
+  fx.wind(); room.spin(); room.glitch(1); caption('TIME MACHINE (demo): skipping one day'); const d = vault.today(); await wait(CALM ? 0.2 : 0.75);
+  const e = vault.skipDay(), res = vault.results()[d]; refresh();
+  if (e.includes('SHOW_WITNESS')) return ending('REVEALED');
+  if (e.includes('RETURN_PHOTO')) return ending('RELEASED');
+  if (e.includes('WARN_BOTH')) { fx.coal(); fx.sting(); shake(0.7); room.setNote('Final warning. 24 hours'); void speak('That is all your coal. Twenty four hours. Then your friend may open the envelope. I do not decide that. Nobody down here does.', 'warn'); return; }
+  if (res === 'MISSED') { fx.coal(); shake(0.45); void speak(['No proof by midnight. One lump of coal. I polished it.', 'Another day, another lump. We could heat the house.', 'Coal! I love this job.'][vault.status().misses % 3], 'gloat'); }
+  else void speak(res === 'KEPT' ? 'Midnight, and you kept your word. I had such plans.' : 'Nobody could be sure about that day, so it does not count against you. Rules. Ugh.', 'sulk');
+});
+
+// ---------- QUIT: no elf, no pleading, one glass lid against accidents ----------
+const closeQuit = () => { if (room.isQuitOpen() && !over) { room.quitOpen(false); quitP.say('QUIT: lift the glass'); } };
+const quitP = prop(room.parts.quit, 'QUIT: lift the glass', () => {
+  unlock(); if (over) return;
+  if (!room.isQuitOpen()) { room.quitOpen(true); fx.glass(); quitP.say('Pull to QUIT. This destroys the key.'); caption('Pull the lever to quit. The key is destroyed and nobody ever sees the photo. Press Escape to close the glass.', true); return; }
+  vault.quit(); room.quitPull(true); fx.lever(); shake(0.8); void ending('QUIT');
+});
+
+// ---------- endings ----------
+async function ending(kind: 'RELEASED' | 'REVEALED' | 'QUIT') {
+  over = true; const id = ++job; refresh(); clockP.say('Start again (demo)'); room.setBurn(1);
+  if (kind === 'RELEASED') {
+    room.setNote('Fine. Take it'); fx.cannon(); room.confetti(); shake(1); void nibs.play('good', 3); caption('RELEASED. The rules on VAULT gave the photo back.'); await wait(3.2); if (id !== job) return;
+    await speak('Take your photo. Take it. I never even liked you. I knitted it a scarf.', 'sulk', id);
+    if (id === job) caption('RELEASED. The photo is yours again. Turn the clock to start over.');
+  } else if (kind === 'REVEALED') {
+    room.setNote('Too late'); void speak('Oh. Oh, they are actually looking. I feel strange.', 'talk', id); await wait(2.6); if (id !== job) return; fx.curtain(); room.curtain(true); await wait(2);
+    if (id === job) caption('REVEALED, but only to the witness who agreed to it. This room never shows the photo. Turn the clock to start over.');
+  } else {
+    room.setNote('Deal is off'); line = null; dolly(1); void nibs.play('shrug', 9); caption('You quit. The key is destroyed, so nobody can open the photo now. The unreadable file stays in Box until you delete it.', true); await wait(2.2); if (id === job) fx.crunch(); await wait(2.2); if (id === job) { fx.crunch(); dolly(0); }
+  }
+}
+function begin() {
+  job++; over = false; tapes = []; seenDay = -1; line = null; tapeProps.forEach(p => p.gone()); tapeProps = []; room.clearTapes(); nibs.clearPatches(); room.curtain(false); room.quitPull(false); room.quitOpen(false); quitP.say('QUIT: lift the glass'); clockP.say('Time machine (demo): skip one day'); dolly(0);
+  vault.start(); refresh(); room.setNote(NOTES[0]); room.ring(); if (!isMuted()) fx.ring(); idleAt = clockNow + 22;
+  caption('The phone is ringing. Hold it down and plead, or just start typing.');
+}
+const IDLE = ['Tick. Tock. Felt hands, real deadline.', 'I can hear you not doing it.', 'The hostage says hello. The hostage also says hurry.', 'I knitted the hostage a small chair. You are welcome.', 'Go on, ring me. I do love a story.'];
+
+// ---------- CCTV overlay ----------
+const g = room.osdC.getContext('2d')!; let osdKey = '';
+function drawOsd() {
+  const d = new Date(vault.now()), blink = CALM || d.getSeconds() % 2 === 0, key = d.toLocaleTimeString('en-GB') + osd + vault.status().phase; if (key === osdKey) return; osdKey = key;
+  g.clearRect(0, 0, 640, 480); g.font = '700 25px "Courier New", monospace'; g.shadowColor = '#000'; g.shadowBlur = 5; g.fillStyle = '#eef6e6'; g.textAlign = 'left';
+  const text = (s: string, x: number, y: number) => { g.fillText(s, x, y); g.fillText(s, x + 0.7, y); };
+  text(d.toLocaleDateString('en-GB').replaceAll('/', '-'), 52, 60); text(d.toLocaleTimeString('en-GB'), 52, 88);
+  g.textAlign = 'right'; text(osd || 'REC', 590, 60); if (blink) { g.fillStyle = '#ff3a2b'; g.beginPath(); g.arc(osd ? 576 : 528, osd ? 84 : 52, 8, 0, 7); g.fill(); }
+  g.fillStyle = '#ffb52b'; g.textAlign = 'left'; const p = vault.status().phase; if (p !== 'ACTIVE') text(p.replace('_', ' '), 52, 430);
+  room.osdT.needsUpdate = true;
+}
+
+begin();
+run((dt, now) => {
+  clockNow += dt; drawOsd();
+  const s = vault.status(), left = (s.warningEndsAt ?? s.deadlineAt ?? 0) - vault.now(); if (!over) room.setBurn(clamp(1 - left / 864e5, 0.02, 0.995));
+  if (!over && !holding && clockNow > idleAt && !slip.classList.contains('open') && !document.hidden) { idleAt = clockNow + 45; void speak(IDLE[turn++ % IDLE.length], 'talk'); }
+  return mouthAt(line, now);
+});
+Object.assign(window, { elf: { nibs, room, renderer, vault, perf, hear, dolly, tapes: () => tapes } }); // for the playtest script
