@@ -1,0 +1,118 @@
+// Camera, film look, and the invisible buttons that sit on top of the props.
+import * as THREE from 'three';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { CALM, LITE, canvas, clamp } from './felt.ts';
+import { makeNibs } from './nibs.ts';
+import { makeRoom } from './room.ts';
+
+// FICTIONAL HOSTAGE: a school-play tree with stage fright, drawn here and crushed to 18 pixels.
+const hostage = canvas(18, 18, (g) => {
+  const big = canvas(180, 180, b => {
+    b.fillStyle = '#6a2f6b'; b.fillRect(0, 0, 180, 180); b.fillStyle = '#d9a441'; b.fillRect(0, 138, 180, 42);
+    b.fillStyle = '#6b4022'; b.fillRect(70, 96, 40, 70); b.fillStyle = '#3f9a4a'; for (const [x, y, r] of [[90, 62, 48], [52, 78, 28], [128, 78, 28], [90, 30, 26]]) { b.beginPath(); b.arc(x, y, r, 0, 7); b.fill(); }
+    b.fillStyle = '#ffd9b0'; b.beginPath(); b.arc(90, 74, 27, 0, 7); b.fill(); b.fillStyle = '#20120c'; b.fillRect(74, 64, 11, 11); b.fillRect(96, 64, 11, 11); b.fillStyle = '#c2303a'; b.fillRect(78, 86, 24, 9);
+    b.fillStyle = '#ff5a4a'; b.fillRect(48, 50, 12, 12); b.fillRect(122, 46, 12, 12);
+  });
+  g.imageSmoothingQuality = 'high'; g.drawImage(big, 0, 0, 18, 18);
+});
+
+const el = document.querySelector<HTMLCanvasElement>('#c')!;
+export const renderer = new THREE.WebGLRenderer({ canvas: el, antialias: LITE, powerPreference: 'high-performance' });
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.08;
+document.documentElement.classList.toggle('lite', LITE);
+
+const feed = new THREE.WebGLRenderTarget(LITE ? 512 : 960, LITE ? 384 : 720, { type: THREE.HalfFloatType, samples: LITE ? 0 : 4 });
+export const nibs = makeNibs(hostage), room = makeRoom(feed.texture, hostage);
+const env = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
+room.scene.environment = nibs.scene.environment = env; room.scene.environmentIntensity = 0.1; nibs.scene.environmentIntensity = 0.12;
+
+export const camera = new THREE.PerspectiveCamera(34, 1, 0.1, 60);
+let composer: EffectComposer | null = null, film: ShaderPass | null = null;
+if (!LITE) {
+  composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4 }));
+  composer.addPass(new RenderPass(room.scene, camera));
+  composer.addPass(new UnrealBloomPass(new THREE.Vector2(256, 256), 0.38, 0.7, 1.0));
+  composer.addPass(new OutputPass());
+  film = new ShaderPass({
+    uniforms: { tDiffuse: { value: null }, time: { value: 0 } }, vertexShader: 'varying vec2 u; void main(){u=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+    fragmentShader: `uniform sampler2D tDiffuse; uniform float time; varying vec2 u; float h(vec2 p){p=fract(p*vec2(443.897,441.423));p+=dot(p,p.yx+19.19);return fract((p.x+p.y)*p.x);}
+      void main(){ vec2 c=u-.5; float r=dot(c,c); vec3 v; v.r=texture2D(tDiffuse,u+c*r*.006).r; v.g=texture2D(tDiffuse,u).g; v.b=texture2D(tDiffuse,u-c*r*.006).b;
+        float y=dot(v,vec3(.3,.59,.11)); v=mix(v,v*vec3(.86,1.02,1.08),(1.-smoothstep(0.,.35,y))*.6); v=mix(v,v*vec3(1.06,1.,.9),smoothstep(.4,1.,y)*.7);
+        float g=h(floor(gl_FragCoord.xy/1.5)+fract(time)*91.7)-.5; v+=g*.085*(1.-y*.6); v*=1.-smoothstep(.16,.62,r)*.85; gl_FragColor=vec4(v,1.); }`,
+  });
+  composer.addPass(film);
+}
+
+const look = new THREE.Vector3(), base = new THREE.Vector3(), aim = new THREE.Vector3(), eye = new THREE.Vector3();
+let push = 0, pushT = 0, trauma = 0, mx = 0, my = 0, px = 0, py = 0, dpr = Math.min(devicePixelRatio, LITE ? 1.25 : 1.5);
+export let tall = false;
+function resize() {
+  const w = innerWidth, h = innerHeight, a = w / h; tall = a < 0.85;
+  camera.aspect = a; camera.fov = tall ? 38 : 34;
+  if (tall) { base.set(0, 7.6, 17.6 * Math.max(1, 0.5 / a)); look.set(0, 3.35, 0.6); } else { base.set(0, 3.7, 14.3 * Math.max(1, 1.72 / a)); look.set(0, 2.72, 0); }
+  camera.updateProjectionMatrix(); renderer.setPixelRatio(dpr); renderer.setSize(w, h, false); composer?.setPixelRatio(dpr); composer?.setSize(w, h); room.layout(tall); dirty = true;
+}
+let dirty = true;
+addEventListener('resize', resize);
+addEventListener('pointermove', e => { if (e.pointerType === 'mouse') { mx = e.clientX / innerWidth - 0.5; my = e.clientY / innerHeight - 0.5; } });
+export const dolly = (v: number) => { pushT = v; };
+export const shake = (v: number) => { if (!CALM) trauma = Math.min(1, trauma + v); };
+
+// ---------- props as buttons ----------
+interface Prop { b: HTMLButtonElement; o: THREE.Object3D; box: THREE.Box3 }
+const props: Prop[] = [], holder = document.querySelector('#props')!;
+export function prop(o: THREE.Object3D, label: string, act: (() => void) | null, under = false) {
+  const b = document.createElement('button'); b.type = 'button'; const s = document.createElement('span'); s.textContent = label; b.append(s); if (under) b.className = 'under';
+  if (act) b.addEventListener('click', act); holder.append(b); props.push({ b, o, box: new THREE.Box3() }); dirty = true;
+  return Object.assign(b, { say: (t: string) => { s.textContent = t; }, gone: () => { b.remove(); props.splice(props.findIndex(p => p.b === b), 1); } });
+}
+const v = new THREE.Vector3();
+function place() {
+  for (const p of props) {
+    let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; const { min, max } = p.box.setFromObject(p.o);
+    for (let i = 0; i < 8; i++) { v.set(i & 1 ? max.x : min.x, i & 2 ? max.y : min.y, i & 4 ? max.z : min.z).project(camera); const x = (v.x + 1) / 2 * innerWidth, y = (1 - v.y) / 2 * innerHeight; x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+    const w = Math.max(44, x1 - x0), h = Math.max(24, y1 - y0); Object.assign(p.b.style, { left: x0 + 'px', top: y0 + 'px', width: w + 'px', height: h + 'px' });
+  }
+}
+export const moved = () => { dirty = true; };
+
+// A click on the monitor goes through the glass and into the basement.
+const ray = new THREE.Raycaster(), ptr = new THREE.Vector2();
+export function patchUnder(cx: number, cy: number): number | null {
+  ptr.set(cx / innerWidth * 2 - 1, 1 - cy / innerHeight * 2); ray.setFromCamera(ptr, camera);
+  const hit = ray.intersectObject(room.screen)[0]; if (!hit?.uv) return null;
+  const c = hit.uv.clone().subScalar(0.5), q = c.multiplyScalar(1 + c.lengthSq() * 0.16); ptr.set(q.x * 2, q.y * 2); ray.setFromCamera(ptr, nibs.cam);
+  for (const h of ray.intersectObjects(nibs.patches.map(p => p.g), true)) if (h.object.userData.patch !== undefined) return h.object.userData.patch as number;
+  return null;
+}
+
+// ---------- frame ----------
+const timer = new THREE.Timer(); timer.connect(document);
+let slow = 0, still = 0; export const perf = { ms: 0, frames: 0, dpr: () => dpr };
+export function run(tick: (dt: number, now: number) => number) {
+  resize();
+  renderer.setAnimationLoop(() => {
+    timer.update(); const raw = timer.getDelta(), dt = clamp(raw, 0, 0.05), now = performance.now() / 1000;
+    const mouth = tick(dt, now);
+    nibs.update(dt, mouth); room.update(dt);
+    const before = push + px + py;
+    push += (pushT - push) * (1 - Math.exp(-(CALM ? 30 : 2.6) * dt)); px += ((CALM || tall ? 0 : mx) - px) * (1 - Math.exp(-3 * dt)); py += ((CALM || tall ? 0 : my) - py) * (1 - Math.exp(-3 * dt));
+    trauma = Math.max(0, trauma - raw * 1.3); const k = trauma * trauma;
+    aim.set(-0.15, tall ? 2.3 : 2.3, 0); eye.copy(base).lerp(new THREE.Vector3(-0.15, 2.7, tall ? 12 : 8.6), push);
+    camera.position.set(eye.x + px * 0.9 + Math.sin(now * 51) * k * 0.13, eye.y - py * 0.5 + Math.sin(now * 67) * k * 0.13, eye.z);
+    eye.copy(look).lerp(aim, push); camera.lookAt(eye); camera.rotateZ(Math.sin(now * 43) * k * 0.012); camera.updateMatrixWorld();
+    const mv = Math.abs(push + px + py - before) > 1e-5 || k > 0; if (mv) still = 0; else still++;
+    if (dirty || (mv && perf.frames % 6 === 0) || still === 2) { place(); dirty = false; }
+    renderer.toneMapping = THREE.NoToneMapping; renderer.setRenderTarget(feed); renderer.render(nibs.scene, nibs.cam); renderer.setRenderTarget(null); renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    if (composer) { film!.uniforms.time.value = CALM ? 0.5 : now % 10; composer.render(raw); } else renderer.render(room.scene, camera);
+    // drop resolution when the machine cannot keep up
+    perf.ms = perf.ms * 0.95 + raw * 50; perf.frames++; slow = raw > 0.024 && raw < 0.2 ? slow + 1 : Math.max(0, slow - 1);
+    if (slow > 90 && dpr > 0.75) { dpr = Math.max(0.75, dpr - 0.25); slow = 0; resize(); }
+  });
+}

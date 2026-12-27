@@ -1,0 +1,176 @@
+// Hand-made materials: everything visible is drawn in code, no image files.
+import * as THREE from 'three';
+
+export const LITE = new URLSearchParams(location.search).has('lite') || (matchMedia('(pointer: coarse)').matches && !new URLSearchParams(location.search).has('full'));
+export const CALM = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+let seed = 20261227;
+export const rnd = () => { seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+export const range = (a: number, b: number) => a + rnd() * (b - a);
+export const pick = <T>(a: readonly T[]) => a[Math.floor(rnd() * a.length)];
+export const clamp = (x: number, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+export const smooth = (a: number, b: number, x: number) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
+
+export function canvas(w: number, h: number, draw: (g: CanvasRenderingContext2D, w: number, h: number) => void) {
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  draw(c.getContext('2d')!, w, h);
+  return c;
+}
+export function tex(c: HTMLCanvasElement, srgb = true, rx = 0, ry = rx) {
+  const t = new THREE.CanvasTexture(c);
+  if (srgb) t.colorSpace = THREE.SRGBColorSpace;
+  if (rx) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rx, ry); }
+  t.anisotropy = LITE ? 2 : 8;
+  return t;
+}
+
+// Matted wool: thousands of short curled fibres. Used as both tint and bump.
+const fibre = canvas(512, 512, (g, w, h) => {
+  g.fillStyle = '#c4c4c4'; g.fillRect(0, 0, w, h);
+  for (let i = 0; i < 9000; i++) {
+    const x = rnd() * w, y = rnd() * h, a = rnd() * 6.3, l = range(6, 26), v = Math.floor(range(120, 255));
+    g.strokeStyle = `rgba(${v},${v},${v},${range(0.12, 0.5)})`; g.lineWidth = range(0.6, 1.8);
+    for (const ox of [0, -w, w]) { g.beginPath(); g.moveTo(x + ox, y); g.quadraticCurveTo(x + ox + Math.cos(a) * l, y + Math.sin(a) * l, x + ox + Math.cos(a + 1.1) * l, y + Math.sin(a + 1.1) * l); g.stroke(); }
+  }
+});
+const fibreTex = new Map<number, [THREE.Texture, THREE.Texture]>();
+const fibres = (rep: number) => {
+  if (!fibreTex.has(rep)) fibreTex.set(rep, [tex(fibre, true, rep), tex(fibre, false, rep)]);
+  return fibreTex.get(rep)!;
+};
+
+const cache = new Map<string, THREE.MeshPhysicalMaterial>();
+export function felt(color: THREE.ColorRepresentation, rep = 2, bump = 3) {
+  const key = new THREE.Color(color).getHexString() + rep + bump;
+  let m = cache.get(key);
+  if (!m) {
+    const [map, bumpMap] = fibres(rep), c = new THREE.Color(color);
+    m = new THREE.MeshPhysicalMaterial({ color: c, map, bumpMap, bumpScale: bump, roughness: 1 });
+    if (!LITE) { m.sheen = 0.7; m.sheenRoughness = 0.55; m.sheenColor = c.clone().lerp(new THREE.Color('#fff3dc'), 0.45); }
+    cache.set(key, m);
+  }
+  return m;
+}
+
+export const paper = (c: HTMLCanvasElement, extra: THREE.MeshStandardMaterialParameters = {}) =>
+  new THREE.MeshStandardMaterial({ map: tex(c), roughness: 0.92, bumpMap: fibres(1)[1], bumpScale: 0.6, side: THREE.DoubleSide, ...extra });
+
+const corrugation = canvas(256, 64, (g, w, h) => {
+  g.fillStyle = '#9a7146'; g.fillRect(0, 0, w, h);
+  g.fillStyle = '#c69c68'; g.fillRect(0, 0, w, 7); g.fillRect(0, h - 7, w, 7);
+  g.strokeStyle = '#d2a974'; g.lineWidth = 5; g.beginPath();
+  for (let x = 0; x <= w; x += 2) g.lineTo(x, h / 2 + Math.sin(x / 256 * Math.PI * 2 * 9) * 21);
+  g.stroke();
+});
+const kraft = canvas(512, 512, (g, w, h) => {
+  g.fillStyle = '#b98d5a'; g.fillRect(0, 0, w, h);
+  for (let i = 0; i < 2600; i++) { g.fillStyle = `rgba(${rnd() < 0.5 ? '70,44,20' : '240,208,160'},${range(0.04, 0.2)})`; g.fillRect(rnd() * w, rnd() * h, range(2, 18), range(0.7, 1.8)); }
+  for (let y = 0; y < h; y += 14) { g.fillStyle = 'rgba(60,35,15,.10)'; g.fillRect(0, y, w, 5); }
+});
+export const cardboard = (tint: THREE.ColorRepresentation = '#ffffff', rep = 1) => new THREE.MeshStandardMaterial({ map: tex(kraft, true, rep), bumpMap: tex(kraft, false, rep), bumpScale: 1.5, roughness: 0.95, color: tint });
+export const cardEdge = (rep = 3) => new THREE.MeshStandardMaterial({ map: tex(corrugation, true, rep, 1), roughness: 1 });
+
+// Chunky knitting. paint(col,row) returns the yarn colour of one stitch.
+export function knit(cols: number, rows: number, px: number, paint: (c: number, r: number) => string) {
+  const stitch = (g: CanvasRenderingContext2D, x: number, y: number, fill: (side: number) => void) => {
+    for (const s of [-1, 1]) {
+      g.save(); g.translate(x + px / 2 + s * px * 0.235, y + px * 0.5); g.rotate(-s * 0.5); g.scale(1, 1.75);
+      g.beginPath(); g.arc(0, 0, px * 0.31, 0, 7); fill(s); g.restore();
+    }
+  };
+  const col = canvas(cols * px, rows * px, (g, w, h) => {
+    g.fillStyle = '#0b0807'; g.fillRect(0, 0, w, h);
+    for (let r = -1; r < rows + 1; r++) for (let c = 0; c < cols; c++) {
+      const base = new THREE.Color(paint(c, (r + rows) % rows)).offsetHSL(0, 0, range(-0.025, 0.025)), hex = '#' + base.getHexString();
+      stitch(g, c * px, r * px, () => {
+        g.fillStyle = hex; g.fill();
+        g.lineWidth = px * 0.045;
+        for (let i = 0; i < 3; i++) { g.strokeStyle = i % 2 ? 'rgba(0,0,0,.28)' : 'rgba(255,255,255,.2)'; g.beginPath(); g.moveTo(-px * 0.2 + i * px * 0.15, -px * 0.25); g.lineTo(-px * 0.12 + i * px * 0.15, px * 0.25); g.stroke(); }
+      });
+    }
+  });
+  const hgt = canvas(cols * px, rows * px, (g, w, h) => {
+    g.fillStyle = '#000'; g.fillRect(0, 0, w, h);
+    for (let r = -1; r < rows + 1; r++) for (let c = 0; c < cols; c++) stitch(g, c * px, r * px, () => {
+      const q = g.createRadialGradient(0, 0, 0, 0, 0, px * 0.31); q.addColorStop(0, '#fff'); q.addColorStop(1, '#333'); g.fillStyle = q; g.fill();
+    });
+  });
+  return { col, hgt };
+}
+export function knitMat(k: { col: HTMLCanvasElement; hgt: HTMLCanvasElement }, rx = 1, ry = 1, bump = 6) {
+  const m = new THREE.MeshPhysicalMaterial({ map: tex(k.col, true, rx, ry), bumpMap: tex(k.hgt, false, rx, ry), bumpScale: bump, roughness: 1 });
+  if (!LITE) { m.sheen = 0.5; m.sheenRoughness = 0.6; m.sheenColor = new THREE.Color('#8a7a66'); }
+  return m;
+}
+
+// Loose wool standing off a surface: one instanced draw call of thin shells.
+export function fuzz(mesh: THREE.Mesh, len = 0.05, dens = 60, layers = LITE ? 5 : 12, tint: THREE.ColorRepresentation = '#ffffff') {
+  const src = mesh.material as THREE.MeshStandardMaterial;
+  const m = new THREE.MeshStandardMaterial({ color: src.color.clone().multiply(new THREE.Color(tint)), roughness: 1, vertexColors: src.vertexColors });
+  m.onBeforeCompile = s => {
+    s.uniforms.uLen = { value: len }; s.uniforms.uDens = { value: dens }; s.uniforms.uN = { value: layers };
+    s.vertexShader = 'uniform float uLen,uN; varying vec3 vP; varying float vH;\n' + s.vertexShader.replace('#include <begin_vertex>',
+      '#include <begin_vertex>\n vP=position; vH=(float(gl_InstanceID)+1.)/uN; transformed+=normal*uLen*vH; transformed.y-=uLen*vH*vH*.35;');
+    s.fragmentShader = 'uniform float uDens; varying vec3 vP; varying float vH;\nfloat h3(vec3 p){p=fract(p*vec3(.1031,.1030,.0973));p+=dot(p,p.yxz+33.33);return fract((p.x+p.y)*p.z);}\n' + s.fragmentShader.replace('#include <color_fragment>',
+      '#include <color_fragment>\n vec3 g=vP*uDens+vH*vec3(.9,-.4,.6); vec3 c=floor(g); float r=h3(c+7.); if(r<vH*.92||length(fract(g)-.5)>.62-vH*.42) discard; diffuseColor.rgb*=mix(.55,1.25,vH)*mix(.85,1.15,h3(c));');
+  };
+  m.customProgramCacheKey = () => 'fuzz';
+  const f = new THREE.InstancedMesh(mesh.geometry, m, layers);
+  f.receiveShadow = true; f.frustumCulled = false;
+  mesh.add(f);
+  return mesh;
+}
+
+export function mesh(parent: THREE.Object3D, g: THREE.BufferGeometry, m: THREE.Material | THREE.Material[], p: [number, number, number] = [0, 0, 0], r: [number, number, number] = [0, 0, 0], s: number | [number, number, number] = 1) {
+  const o = new THREE.Mesh(g, m);
+  o.position.set(...p); o.rotation.set(...r);
+  if (typeof s === 'number') o.scale.setScalar(s); else o.scale.set(...s);
+  o.castShadow = o.receiveShadow = true;
+  parent.add(o);
+  return o;
+}
+export function group(parent: THREE.Object3D, p: [number, number, number] = [0, 0, 0], r: [number, number, number] = [0, 0, 0]) {
+  const o = new THREE.Group(); o.position.set(...p); o.rotation.set(...r); parent.add(o); return o;
+}
+export function yarn(parent: THREE.Object3D, pts: [number, number, number][], radius: number, color: string, segs = 40) {
+  return mesh(parent, new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(p => new THREE.Vector3(...p))), segs, radius, 6), felt(color, 6));
+}
+
+// Tinsel: thin foil strips around a curve, ordered from its end so a fuse can burn by lowering count.
+export function tinsel(parent: THREE.Object3D, curve: THREE.Curve<THREE.Vector3>, n: number, len: number, colors: string[], width = 0.018) {
+  const m = new THREE.MeshStandardMaterial({ metalness: 1, roughness: 0.24, side: THREE.DoubleSide, envMapIntensity: 2.2 });
+  const t = new THREE.InstancedMesh(new THREE.PlaneGeometry(width, 1).translate(0, 0.5, 0), m, LITE ? Math.floor(n * 0.5) : n);
+  const o = new THREE.Object3D();
+  for (let i = 0; i < t.count; i++) {
+    const u = 1 - i / t.count;
+    curve.getPoint(u, o.position); o.rotation.set(rnd() * 6.3, rnd() * 6.3, rnd() * 6.3); o.scale.set(1, len * range(0.55, 1.1), 1); o.updateMatrix();
+    t.setMatrixAt(i, o.matrix); t.setColorAt(i, new THREE.Color(pick(colors)));
+  }
+  t.castShadow = false; t.frustumCulled = false;
+  parent.add(t);
+  return t;
+}
+
+// Letters cut from magazines. Each is its own scrap of paper.
+const FACES = ['900 {}px Impact, sans-serif', '700 {}px Georgia, serif', '900 {}px "Arial Black", sans-serif', '700 {}px "Courier New", monospace', 'italic 700 {}px "Times New Roman", serif', '700 {}px "Trebuchet MS", sans-serif'];
+const SCRAPS: [string, string][] = [['#f3ead2', '#161210'], ['#d6362b', '#fff3d8'], ['#171513', '#f1e6c8'], ['#f0bf3a', '#1c1408'], ['#2c7f86', '#fdf4dd'], ['#efe6d6', '#b3231d'], ['#e88fa6', '#231018'], ['#fffdf5', '#26408f']];
+export function ransom(g: CanvasRenderingContext2D, text: string, x: number, y: number, maxW: number, size: number, center = true) {
+  const lines: string[] = [''], cw = size * 0.86;
+  for (const w of text.toUpperCase().split(' ')) { const l = lines.at(-1)!; if (l && (l.length + 1 + w.length) * cw > maxW) lines.push(w); else lines[lines.length - 1] = l ? l + ' ' + w : w; }
+  lines.forEach((l, li) => {
+    let px = x + (center ? (maxW - l.length * cw) / 2 : 0);
+    for (const ch of l) {
+      if (ch !== ' ') {
+        const [bg, fg] = pick(SCRAPS), s = size * range(0.82, 1.12), w = s * range(0.82, 1.02), h = s * range(1.05, 1.25);
+        g.save(); g.translate(px + cw / 2, y + li * size * 1.38 + size / 2 + range(-4, 4)); g.rotate(range(-0.13, 0.13));
+        g.shadowColor = 'rgba(0,0,0,.45)'; g.shadowBlur = 7; g.shadowOffsetY = 4;
+        g.fillStyle = bg; g.beginPath(); g.moveTo(-w / 2 + range(-3, 3), -h / 2 + range(-3, 3)); g.lineTo(w / 2 + range(-3, 3), -h / 2 + range(-3, 3)); g.lineTo(w / 2 + range(-3, 3), h / 2 + range(-3, 3)); g.lineTo(-w / 2 + range(-3, 3), h / 2 + range(-3, 3)); g.fill();
+        g.shadowColor = 'transparent'; g.fillStyle = fg; g.font = pick(FACES).replace('{}', String(Math.round(s * 0.92))); g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(ch, 0, s * 0.05, w * 0.95);
+        g.restore();
+      }
+      px += cw;
+    }
+  });
+  return lines.length * size * 1.38;
+}
+export const HAND = '"Segoe Print", "Bradley Hand", "Chalkboard SE", "Comic Sans MS", cursive';
