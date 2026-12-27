@@ -52,7 +52,7 @@ const FRESH: Record<string, string[]> = {
 const again = (t: Tape) => ['Stop. I know this tune. Tape says: "' + t.text + '". New hat, same excuse.', 'Wait. Wait. I have this one on cassette. "' + t.text + '". You are doing covers of yourself now.', 'That is excuse number ' + (t.times + 1) + ' wearing a moustache. Roll the tape. "' + t.text + '".'][t.times % 3];
 
 export function respond(raw: string, tapes: readonly Tape[], status: Readonly<Status>, turn = 0): { reply: Reply; tapes: Tape[] } {
-  const plea = raw.normalize('NFKC').replace(/[\p{Cc}\p{Cf}]/gu, ' ').trim().slice(0, 280), same = [...tapes];
+  const plea = raw.normalize('NFKC').replace(/\p{Cf}/gu, '').replace(/\p{Cc}/gu, ' ').trim().slice(0, 280), same = [...tapes];
   if (DISTRESS.test(plea)) return { reply: { line: CARE, mood: 'distress', tape: null }, tapes: same };
   if (!/[\p{L}\p{N}]/u.test(plea)) return { reply: { line: 'Heavy breathing. Bold. Try words.', mood: 'talk', tape: null }, tapes: same };
   if (TENDER.test(plea)) return { reply: { line: 'That one I do not sew on. Look after yourself first. If the deal is too much right now, the red lever ends it, no questions.', mood: 'talk', tape: null }, tapes: same };
