@@ -53,15 +53,18 @@ export function makeRoom(feed: THREE.Texture, hostage: HTMLCanvasElement) {
         vec3 a=texture2D(feed,q).rgb, l=texture2D(feed,q+vec2(-.005,0.)).rgb, r=texture2D(feed,q+vec2(.006,.001)).rgb;
         vec3 v=vec3(l.r*.6+a.r*.4,a.g,r.b*.6+a.b*.4);
         float y=dot(v,vec3(.3,.59,.11)); v=mix(vec3(y),v,1.18); v=pow(max(v,0.),vec3(.92))*vec3(1.02,1.04,.97)+vec3(.004,.016,.017);
-        float g=h(q*vec2(640.,480.)+floor(t*30.)*7.3); v+=(g-.5)*(.05+band*.5+glitch*.6)*(.25+y);
+        v=v*1.22/(1.+v*.42); float g=h(q*vec2(640.,480.)+floor(t*30.)*7.3); v+=(g-.5)*(.05+band*.22+glitch*.6)*(.25+y);
         v+=band*vec3(.05,.07,.07);
         vec4 o=texture2D(osd,q+vec2(tear*.5,0.)); v=mix(v,o.rgb*1.15,o.a);
-        v*=.80+.20*sin(q.y*480.*3.14159); v*=.93+.07*sin(u.x*1900.);
+        float sl=q.y*170.; v*=1.-.34*(.5+.5*sin(sl*6.28318))*smoothstep(.62,.22,fwidth(sl)); float gx=u.x*420.; v*=1.-.12*(.5+.5*sin(gx*6.28318))*smoothstep(.5,.2,fwidth(gx));
         v*=1.-smoothstep(.28,.78,length(c*vec2(1.05,1.12)))*.75;
         float edge=smoothstep(0.,.012,q.x)*smoothstep(1.,.988,q.x)*smoothstep(0.,.014,q.y)*smoothstep(1.,.986,q.y);
         float f=pow(1.-max(dot(normalize(n),normalize(e)),0.),3.);
         vec2 w=u-vec2(.17,.84); float win=smoothstep(.11,.0,abs(w.x+w.y*.4))*smoothstep(.1,.0,abs(w.y));
-        gl_FragColor=vec4(v*edge*gain+vec3(.55,.5,.4)*(win*.09+f*.12),1.); }`,
+        gl_FragColor=vec4(v*edge*gain+vec3(.55,.5,.4)*(win*.09+f*.12),1.);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }`,
   }), [0, sy, 0.24]); screen.castShadow = false;
   // furniture on the monitor
   for (const [x, y, r, l] of [[-2.02, 3.9, 0.7, 0.9], [2.0, 3.88, -0.6, 1.0], [2.12, 0.42, 0.5, 0.8]] as const) mesh(tv, new THREE.PlaneGeometry(l, 0.24), new THREE.MeshStandardMaterial({ color: '#8d9294', roughness: 0.45, metalness: 0.35, bumpMap: (felt('#fff', 2) as THREE.MeshPhysicalMaterial).bumpMap, bumpScale: 1, side: THREE.DoubleSide }), [x, y, 0.428], [0, 0, r]);
@@ -118,6 +121,13 @@ export function makeRoom(feed: THREE.Texture, hostage: HTMLCanvasElement) {
   for (const s of [-1, 1]) mesh(shelf, new RoundedBoxGeometry(0.12, 3.2, 0.9, 2, 0.03), cardboard('#a9764a', 1), [s * 1.62, 1.5, 0]);
   mesh(shelf, new THREE.PlaneGeometry(2.7, 0.46), paper(canvas(1080, 184, (g, w, h) => { g.fillStyle = '#c69c68'; g.fillRect(0, 0, w, h); ransom(g, 'excuses', 0, 34, w, 116); })), [0, 3.28, 0.3], [0, 0, 0.03]);
   tinsel(shelf, new THREE.CatmullRomCurve3([new V(-1.7, 3.06, 0.35), new V(-0.8, 2.86, 0.5), new V(0, 3.02, 0.5), new V(0.8, 2.84, 0.5), new V(1.7, 3.06, 0.35)]), 420, 0.17, ['#2a8f86', '#d9e6e0']);
+  // his haberdashery, until the tapes need the room
+  const odds = group(shelf, [0, 0.07, 0.05]);
+  for (const [x, r, c] of [[-1.05, 0.36, '#d8567c'], [-0.42, 0.27, '#e0a325']] as const) { const b = group(odds, [x, r, 0.05]); mesh(b, new THREE.SphereGeometry(r * 0.93, 24, 18), felt(c, 2)); for (let i = 0; i < 16; i++) mesh(b, new THREE.TorusGeometry(r * 0.94, 0.024, 6, 34), felt(c, 4), [0, 0, 0], [rnd() * 3.1, rnd() * 3.1, rnd() * 3.1]); }
+  for (const s of [-1, 1]) mesh(odds, new THREE.CylinderGeometry(0.025, 0.025, 1.3, 8), felt('#c98f45', 1), [-1.05 + s * 0.2, 0.75, 0], [0, 0, -s * 0.42]);
+  const jar = mesh(odds, new THREE.CylinderGeometry(0.33, 0.33, 0.8, 24, 1, true), new THREE.MeshPhysicalMaterial({ color: '#cfe8e2', transparent: true, opacity: 0.2, roughness: 0.08, clearcoat: 1, side: THREE.DoubleSide, depthWrite: false }), [0.85, 0.42, 0]); jar.castShadow = false;
+  mesh(odds, new THREE.CylinderGeometry(0.36, 0.36, 0.1, 24), felt('#b3231d', 1), [0.85, 0.86, 0]);
+  for (let i = 0; i < 34; i++) mesh(odds, new THREE.CylinderGeometry(0.075, 0.075, 0.03, 12), felt(pick(['#ff4fa0', '#ffb81f', '#19c2b0', '#ff5b2e', '#f3ead2', '#c8e03a']), 1), [0.85 + range(-0.22, 0.22), 0.06 + i * 0.017, range(-0.2, 0.22)], [rnd() * 3, rnd() * 3, 0]);
   const tapes: { g: THREE.Group; label: string; home: THREE.Vector3; t: number; from: THREE.Vector3; out: number }[] = [];
   const TAPE_HUES = ['#c8402f', '#e0a325', '#2b7a78', '#d8567c', '#6b4fa0', '#4d8a3a'];
   function tapeMesh(label: string, i: number) {
@@ -129,7 +139,7 @@ export function makeRoom(feed: THREE.Texture, hostage: HTMLCanvasElement) {
   const tapeHome = (i: number) => new V(i % 2 ? 0.76 : -0.76, 1.55 + 0.19 + Math.floor(i / 2) * 0.245 - (i >= 10 ? 1.55 + 1.225 : 0), 0.05);
   function addTape(label: string, from?: THREE.Vector3) {
     const i = tapes.length; if (i >= 20) return; // ponytail: the shelf holds 20; memory itself is not limited by it
-    const g = tapeMesh(label, i); shelf.add(g); g.rotation.y = range(-0.09, 0.09); const home = tapeHome(i);
+    odds.visible = i < 10; const g = tapeMesh(label, i); shelf.add(g); g.rotation.y = range(-0.09, 0.09); const home = tapeHome(i);
     const f = from ? shelf.worldToLocal(from.clone()) : home.clone(); g.position.copy(f); tapes.push({ g, label, home, t: from ? 0 : 1, from: f, out: 0 });
   }
   // ---------- cork board: ransom note, evidence, string ----------
@@ -200,7 +210,7 @@ export function makeRoom(feed: THREE.Texture, hostage: HTMLCanvasElement) {
   // ---------- proof stamp ----------
   const proof = group(scene);
   mesh(proof, new RoundedBoxGeometry(1.35, 0.1, 0.95, 2, 0.03), cardboard('#caa06c', 0.5), [0, 0.09, 0]);
-  const prC = canvas(540, 380, () => {}), prT = tex(prC); mesh(proof, new THREE.PlaneGeometry(1.2, 0.82), new THREE.MeshStandardMaterial({ map: prT, roughness: 0.95 }), [0, 0.146, 0], [-Math.PI / 2, 0, 0.04]).castShadow = false;
+  const prC = canvas(540, 380, () => {}), prT = tex(prC); mesh(proof, new THREE.PlaneGeometry(1.2, 0.82), new THREE.MeshStandardMaterial({ map: prT, roughness: 0.95, color: '#b9ad93' }), [0, 0.146, 0], [-Math.PI / 2, 0, 0.04]).castShadow = false;
   function setProof(done: string) { const g = prC.getContext('2d')!; g.fillStyle = '#f3ead2'; g.fillRect(0, 0, 540, 380); g.fillStyle = '#17110f'; g.textAlign = 'center'; g.font = '900 78px Impact, sans-serif'; g.fillText('I DID IT', 270, 118); g.font = '700 28px "Courier New", monospace'; g.fillText('proof of resolution', 270, 162); g.strokeStyle = '#17110f'; g.lineWidth = 3; g.setLineDash([12, 9]); g.strokeRect(70, 200, 400, 140); g.setLineDash([]); if (done) { g.save(); g.translate(270, 270); g.rotate(-0.12); g.strokeStyle = g.fillStyle = '#b3231d'; g.lineWidth = 9; g.strokeRect(-185, -56, 370, 108); g.font = '900 70px Impact, sans-serif'; g.fillText(done, 0, 26, 340); g.restore(); } prT.needsUpdate = true; }
   setProof('');
   const stamp = group(proof, [0.95, 0.05, 0.15]);
@@ -240,7 +250,9 @@ export function makeRoom(feed: THREE.Texture, hostage: HTMLCanvasElement) {
   scene.add(new THREE.Points(dg, new THREE.PointsMaterial({ map: spotT, size: 0.035, color: '#ffe2b0', transparent: true, opacity: 0.5, blending: THREE.AdditiveBlending, depthWrite: false })));
 
   // ---------- light: one hard key, then ruin it ----------
-  const key = new THREE.SpotLight('#ffd9a0', 520, 30, 0.5, 0.42, 1.9); key.position.set(-6.2, 11, 9.5); key.target.position.set(0.5, 1.3, 0.4); key.castShadow = true; key.shadow.mapSize.setScalar(LITE ? 1024 : 2048); key.shadow.bias = -0.0006; key.shadow.normalBias = 0.03; key.shadow.radius = 2.5; scene.add(key, key.target);
+  const key = new THREE.SpotLight('#ffd9a0', 780, 30, 0.5, 0.42, 1.9); key.position.set(-6.2, 11, 9.5); key.target.position.set(0.5, 1.3, 0.4); key.castShadow = true; key.shadow.mapSize.setScalar(LITE ? 1024 : 2048); key.shadow.bias = -0.0006; key.shadow.normalBias = 0.03; key.shadow.radius = 2.5; scene.add(key, key.target);
+  // the light comes through somebody else's venetian blinds
+  key.map = tex(canvas(512, 512, (g, w, h) => { g.fillStyle = '#fff'; g.fillRect(0, 0, w, h); g.filter = 'blur(3px)'; g.translate(w / 2, h / 2); g.rotate(0.1); for (let i = -14; i < 15; i++) { g.fillStyle = 'rgba(14,6,4,.86)'; g.fillRect(-w, i * 27, w * 2, 11.5); } g.fillRect(-30, -h, 5, h * 2); g.fillRect(118, -h, 5, h * 2); }), false);
   scene.add(new THREE.HemisphereLight('#4a6a78', '#2a120c', 0.42));
   const beam = new THREE.Mesh(new THREE.ConeGeometry(4.6, 15, 40, 1, true).translate(0, -7.5, 0), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, vertexShader: 'varying vec3 n,e; varying float y; void main(){y=uv.y; vec4 p=modelViewMatrix*vec4(position,1.); n=normalize(normalMatrix*normal); e=normalize(-p.xyz); gl_Position=projectionMatrix*p;}', fragmentShader: 'varying vec3 n,e; varying float y; void main(){float f=pow(abs(dot(normalize(n),normalize(e))),2.2); gl_FragColor=vec4(vec3(1.,.82,.55)*f*y*.05,1.);}' }));
   beam.position.copy(key.position); beam.quaternion.setFromUnitVectors(new V(0, -1, 0), key.target.position.clone().sub(key.position).normalize()); scene.add(beam);
@@ -248,10 +260,10 @@ export function makeRoom(feed: THREE.Texture, hostage: HTMLCanvasElement) {
   // ---------- where things stand, per screen shape ----------
   const parts = { tv, phone, shelf, board, fuse, typer, proof, clock, quit };
   type Name = keyof typeof parts; type Place = [P3, number, number];
-  const WIDE: Record<Name, Place> = { tv: [[-0.15, 0, 0], 0.03, 1], phone: [[3.75, 0, 2.3], -0.35, 1.05], shelf: [[-5.15, 2.6, -1.45], 0.16, 0.9], board: [[5.05, 4.2, -1.9], -0.1, 0.92], fuse: [[0, 0, 0], 0, 1], typer: [[-4.0, 0, 2.2], 0.4, 1.02], proof: [[-1.7, 0, 3.05], 0.16, 1], clock: [[1.62, 0, 3.0], -0.12, 0.86], quit: [[5.75, 0, 1.6], -0.4, 1] };
-  const TALL: Record<Name, Place> = { tv: [[0, 0, 0], 0, 1], phone: [[1.25, 0, 3.0], -0.2, 1.05], shelf: [[-1.5, 4.95, -1.4], 0.05, 0.8], board: [[1.55, 6.55, -1.7], -0.05, 0.72], fuse: [[0, 0, 0], 0, 1], typer: [[-1.45, 0, 2.7], 0.2, 0.95], proof: [[-1.75, 0, 5.2], 0.1, 0.95], clock: [[0.15, 0, 5.0], 0, 0.9], quit: [[1.85, 0, 5.2], -0.15, 0.95] };
+  const WIDE: Record<Name, Place> = { tv: [[-0.15, 0, 0], 0.03, 1], phone: [[4.1, 0, 2.2], -0.32, 1.16], shelf: [[-5.15, 2.6, -1.45], 0.16, 0.9], board: [[5.05, 4.2, -1.9], -0.1, 0.92], fuse: [[0, 0, 0], 0, 1], typer: [[-4.6, 0, 2.2], 0.42, 0.96], proof: [[-1.7, 0, 3.05], 0.16, 1], clock: [[1.62, 0, 3.0], -0.12, 0.86], quit: [[-3.2, 0, 0.55], 0.12, 0.84] };
+  const TALL: Record<Name, Place> = { tv: [[0, 0, 0], 0, 1], phone: [[1.15, 0, 1.85], -0.2, 1], shelf: [[-1.5, 5.25, -1.4], 0.05, 0.78], board: [[1.55, 6.55, -1.7], -0.05, 0.72], fuse: [[0, 0, 0], 0, 1], typer: [[-1.4, 0, 2.1], 0.2, 0.9], proof: [[-1.78, 0, 4.7], 0.1, 0.78], clock: [[-0.02, 0, 4.9], 0, 0.74], quit: [[1.32, 0, 5.05], -0.1, 0.74] };
   const FUSE_W: P3[] = [[-7.2, 5.3, -1.6], [-5.6, 6.35, -1.7], [-3.4, 5.6, -1.5], [-1.2, 6.2, -1.6], [0.8, 5.35, -1.3], [2.6, 6.25, -1.6], [4.6, 6.55, -1.5], [6.0, 6.2, -1.3]];
-  const FUSE_T: P3[] = [[-2.9, 8.6, -1.6], [-1.6, 8.1, -1.4], [0, 8.65, -1.6], [1.4, 8.2, -1.4], [2.75, 7.4, -1.2], [2.8, 5.9, -1.1], [1.9, 4.95, -0.7]];
+  const FUSE_T: P3[] = [[-2.9, 8.6, -1.6], [-1.6, 8.1, -1.4], [0, 8.65, -1.6], [1.4, 8.2, -1.4], [2.7, 7.6, -1.2], [2.75, 5.9, -1.1], [1.75, 5.0, -0.7]];
   let shape = '';
   function layout(tall: boolean) {
     const s = tall ? 'tall' : 'wide'; if (s === shape) return; shape = s;
@@ -259,10 +271,11 @@ export function makeRoom(feed: THREE.Texture, hostage: HTMLCanvasElement) {
     layFuse(tall ? FUSE_T : FUSE_W); coil();
   }
 
-  let time = 0;
+  key.shadow.autoUpdate = false;
+  let time = 0, tickNo = 0;
   const o3 = new THREE.Object3D(), sm = (a: number, b: number, k: number, dt: number) => a + (b - a) * (1 - Math.exp(-k * dt));
   function update(dt: number) {
-    time += dt; screenU.time.value = time; screenU.glitch.value = Math.max(0, screenU.glitch.value - dt * 1.9);
+    time += dt; if (tickNo++ % 3 === 0) key.shadow.needsUpdate = true; screenU.time.value = time; screenU.glitch.value = Math.max(0, screenU.glitch.value - dt * 1.9);
     // handset spring and cord swing
     const ringing = lift.ring > 0 && !CALM; lift.ring = Math.max(0, lift.ring - dt);
     const f = (lift.v - lift.x) * 60; lift.vv = (lift.vv + f * dt) * Math.exp(-11 * dt); lift.x += lift.vv * dt;
@@ -304,7 +317,7 @@ export function makeRoom(feed: THREE.Texture, hostage: HTMLCanvasElement) {
     glitch: (g = 1) => { if (!CALM) screenU.glitch.value = g; }, spin: () => { spin = 0.9; }, stampDown: () => { stamp.userData.t = 1; },
     quitOpen: (o: boolean) => { q.open = o ? 1 : 0; }, quitPull: (p: boolean) => { q.pull = p ? 1 : 0; }, isQuitOpen: () => q.open > 0,
     confetti() { conf.visible = true; cf.forEach(c => { c.p.set(range(-0.4, 0.4), 0.8, 4.2); c.v.set(range(-6, 6), range(7, 16), range(-6, 1.5)); }); },
-    curtain: (on: boolean) => { drapeT = on ? 1 : 0; if (CALM) drape = drapeT; }, pullTape: (i: number, on: boolean) => { if (tapes[i]) tapes[i].out = on ? 1 : 0; },
-    clearTapes() { for (const t of tapes) shelf.remove(t.g); tapes.length = 0; conf.visible = false; },
+    curtain: (on: boolean) => { drapeT = on ? 1 : 0; clock.position.z = on ? 6.25 : (shape === 'tall' ? TALL : WIDE).clock[0][2]; if (CALM) drape = drapeT; }, pullTape: (i: number, on: boolean) => { if (tapes[i]) tapes[i].out = on ? 1 : 0; },
+    clearTapes() { odds.visible = true; for (const t of tapes) shelf.remove(t.g); tapes.length = 0; conf.visible = false; },
   };
 }

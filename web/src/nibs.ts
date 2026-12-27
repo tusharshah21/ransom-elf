@@ -14,13 +14,13 @@ const REST = {
   browL: 0, browR: 0, browY: 0, lidL: 0.34, lidR: 0.26, squint: 0.25, lookX: 0, lookY: 0,
   smirk: 0.5, frown: 0, earL: 0, earR: 0,
   lhx: -0.62, lhy: -0.05, lhz: 0.2, rhx: 0.62, rhy: -0.05, rhz: 0.2,
-  lhr: 0, rhr: 0, lht: 0, rht: 0, curl: 0.5, point: 0, prop: 0, card: 0, tape: 0,
+  lhr: 0, rhr: 0, lht: 0, rht: 0, curl: 0.5, point: 0, prop: 0, card: 0, tape: 0, needle: 0, biscuit: 0,
 };
 type Ch = keyof typeof REST;
 type Pose = Partial<Record<Ch, number>>;
 const SOFT: Partial<Record<Ch, [number, number]>> = {
   x: [40, 11], z: [46, 10], yaw: [60, 10], lean: [70, 9], roll: [60, 7], crouch: [120, 11], headYaw: [130, 13], headPitch: [120, 11], headRoll: [90, 8],
-  earL: [150, 7], earR: [130, 6], lidL: [500, 40], lidR: [500, 40], lookX: [600, 45], lookY: [600, 45], prop: [160, 15], card: [160, 15], tape: [160, 15],
+  earL: [150, 7], earR: [130, 6], lidL: [500, 40], lidR: [500, 40], lookX: [600, 45], lookY: [600, 45], prop: [160, 15], card: [160, 15], tape: [160, 15], needle: [200, 18], biscuit: [200, 18],
 };
 
 export type Act = 'pace' | 'watch' | 'lens' | 'hostage' | 'knit' | 'listen' | 'new' | 'repeat' | 'good' | 'distress' | 'sulk' | 'shrug' | 'gloat' | 'talk' | 'warn';
@@ -71,15 +71,15 @@ export function makeNibs(hostage: HTMLCanvasElement) {
   // tinsel along the back wall because he "decorated"
   tinsel(scene, new THREE.CatmullRomCurve3([[-4, 2.9, -2.2], [-2.6, 2.3, -2.2], [-1, 2.85, -2.2], [0.6, 2.25, -2.2], [2.2, 2.8, -2.2], [4, 2.4, -2.2]].map(p => new V(...p as [number, number, number]))), 1100, 0.14, ['#c3202f', '#d9a21f', '#2a8f86']);
   // hanging bulb
-  const bulb = group(scene, [0.35, 4.3, 0.55]);
+  const bulb = group(scene, [0.45, 4.95, 1.0]);
   mesh(bulb, new THREE.CylinderGeometry(0.012, 0.012, 1.1, 6), felt(INK), [0, -0.55, 0]);
   const shade = mesh(bulb, new THREE.ConeGeometry(0.42, 0.3, 24, 1, true), new THREE.MeshStandardMaterial({ color: '#2a5b4a', side: THREE.DoubleSide, roughness: 0.6 }), [0, -1.12, 0]); shade.castShadow = false;
   mesh(bulb, new THREE.SphereGeometry(0.09, 14, 10), new THREE.MeshBasicMaterial({ color: new THREE.Color(6, 4.4, 2.4) }), [0, -1.2, 0]).castShadow = false;
-  const lamp = new THREE.SpotLight('#ffdca3', 42, 9, 0.98, 0.5, 1.7); lamp.position.set(0, -1.12, 0); lamp.castShadow = true;
+  const lamp = new THREE.SpotLight('#ffdca3', 19, 10, 0.98, 0.5, 1); lamp.position.set(0, -1.12, 0); lamp.castShadow = true;
   lamp.shadow.mapSize.setScalar(LITE ? 512 : 1024); lamp.shadow.bias = -0.002; lamp.shadow.normalBias = 0.03;
   bulb.add(lamp); lamp.target.position.set(0, -4, 0.3); bulb.add(lamp.target);
   const rim = new THREE.DirectionalLight('#4fd0c4', 2.4); rim.position.set(-3, 2.5, -2.5); scene.add(rim);
-  const ir = new THREE.PointLight('#ffe9cf', 3.4, 6, 1.6); ir.position.set(-0.5, 1.7, 3.1); scene.add(ir);
+  const ir = new THREE.PointLight('#ffe9cf', 4.4, 6, 1.6); ir.position.set(-0.5, 1.7, 3.1); scene.add(ir);
   scene.add(new THREE.HemisphereLight('#6fa7a0', '#40281c', 0.5));
 
   // ---------- puppet ----------
@@ -150,7 +150,7 @@ export function makeNibs(hostage: HTMLCanvasElement) {
   };
   const eL = eye(-0.2, 0.57, 0.175, '#d08a12'), eR = eye(0.2, 0.555, 0.138, '#c97a10');
   // one long eyebrow, two opinions
-  const browM = felt('#241a1e', 3);
+  const browM = felt('#5e2716', 3);
   const brow = [-1, 1].map(s => { const g = group(head, [0, 0.77, 0.56]); fuzz(mesh(g, new THREE.CapsuleGeometry(0.046, 0.32, 6, 12).rotateZ(Math.PI / 2).translate(s * 0.185, 0, -0.03), browM), 0.05, 60, LITE ? 4 : 9); return g; });
   // mouth
   const mouth = group(head, [0, 0.17, 0.545], [-0.1, 0, 0]);
@@ -219,7 +219,7 @@ export function makeNibs(hostage: HTMLCanvasElement) {
   mesh(watch, new THREE.CircleGeometry(0.062, 20), new THREE.MeshStandardMaterial({ map: tex(canvas(64, 64, g => { g.fillStyle = '#fff6da'; g.fillRect(0, 0, 64, 64); g.strokeStyle = '#111'; g.lineWidth = 5; g.beginPath(); g.moveTo(32, 32); g.lineTo(32, 10); g.moveTo(32, 32); g.lineTo(20, 24); g.stroke(); })), emissive: '#554422' }), [0, 0, 0.14]);
   // props
   const photoC = canvas(300, 360, (g) => { g.fillStyle = '#f6f0df'; g.fillRect(0, 0, 300, 360); g.imageSmoothingEnabled = false; g.drawImage(hostage, 22, 22, 256, 256); g.fillStyle = '#a3211c'; g.font = '700 30px ' + HAND; g.textAlign = 'center'; g.fillText('proof of life', 150, 326); });
-  const photo = mesh(HR.g, new THREE.PlaneGeometry(0.52, 0.62), paper(photoC, { emissive: '#ffffff', emissiveMap: tex(photoC), emissiveIntensity: 0.18 }), [0, -0.36, 0.07], [0, 0, Math.PI]);
+  const photo = mesh(HR.g, new THREE.PlaneGeometry(0.52, 0.62), paper(photoC, { emissive: '#ffffff', emissiveMap: tex(photoC), emissiveIntensity: 0.04 }), [0, -0.36, 0.07], [0, 0, Math.PI]);
   const seat = mesh(chair, new THREE.PlaneGeometry(0.5, 0.6), photo.material as THREE.Material, [0, 0.86, -0.1], [-0.12, 0, 0.03]);
   for (const y of [0.72, 0.86, 1.0]) mesh(chair, new THREE.TorusGeometry(0.29, 0.014, 6, 30), felt('#c8402f', 5), [0, y, -0.12], [Math.PI / 2 + range(-0.12, 0.12), range(-0.12, 0.12), 0], [1, 0.42, 1]);
   const cardC = canvas(320, 200, () => {}), cardT = tex(cardC);
@@ -229,6 +229,11 @@ export function makeNibs(hostage: HTMLCanvasElement) {
   const tapeC = canvas(256, 160, () => {}), tapeT = tex(tapeC);
   const heldTape = mesh(HR.g, new RoundedBoxGeometry(0.42, 0.27, 0.05, 2, 0.02), [new THREE.MeshStandardMaterial({ color: '#1b1716', roughness: 0.5 })], [0, -0.26, 0.09], [0, 0, Math.PI]);
   mesh(heldTape, new THREE.PlaneGeometry(0.38, 0.235), new THREE.MeshStandardMaterial({ map: tapeT, roughness: 0.7 }), [0, 0, 0.027]);
+  const needle = group(HR.g, [-0.02, -0.24, 0.08], [0.5, 0, 1.2]);
+  mesh(needle, new THREE.CylinderGeometry(0.012, 0.004, 0.5, 8), new THREE.MeshStandardMaterial({ color: '#e8ebe6', metalness: 0.9, roughness: 0.2, emissive: '#556', emissiveIntensity: 0.4 }), [0, -0.12, 0]);
+  yarn(needle, [[0, 0.13, 0], [0.12, 0.26, 0.05], [0.02, 0.4, 0.1], [0.2, 0.52, 0.02]], 0.012, '#ff4fa0', 20);
+  const bs = new THREE.Shape(); for (let i = 0; i <= 40; i++) { const a = i / 40 * 6.283, r = a > 0.9 && a < 1.9 ? 0.1 + Math.abs(Math.sin(a * 9)) * 0.02 : 0.17 + Math.cos(a * 18) * 0.008; bs[i ? 'lineTo' : 'moveTo'](Math.cos(a) * r, Math.sin(a) * r); }
+  const biscuit = group(HR.g, [0, -0.3, 0.06]); mesh(biscuit, new THREE.ExtrudeGeometry(bs, { depth: 0.035, bevelSize: 0.01, bevelThickness: 0.01 }), felt('#c98f45', 2)); for (const [x, y] of [[-0.08, -0.05], [0.03, -0.1], [-0.02, 0.03], [-0.1, 0.06]]) mesh(biscuit, new THREE.SphereGeometry(0.016, 8, 6), felt('#4a2a14'), [x, y, 0.045]);
   const setTape = (label: string) => { const g = tapeC.getContext('2d')!; g.fillStyle = '#f1e4bd'; g.fillRect(0, 0, 256, 160); g.fillStyle = '#c8402f'; g.fillRect(0, 0, 256, 16); g.fillStyle = '#1a1313'; g.font = '700 27px ' + HAND; g.textAlign = 'center'; g.fillText(label, 128, 56, 240); g.fillStyle = '#17120f'; g.fillRect(48, 80, 160, 56); g.fillStyle = '#f1e4bd'; for (const x of [84, 172]) { g.beginPath(); g.arc(x, 108, 18, 0, 7); g.fill(); } tapeT.needsUpdate = true; };
 
   // ---------- patches sewn on by excuses ----------
@@ -272,28 +277,28 @@ export function makeNibs(hostage: HTMLCanvasElement) {
   const ACTS: Record<Act, (t: number) => Pose> = {
     pace: t => { const u = t * 0.62, x = Math.sin(u) * 1.02, dir = Math.cos(u); return { x, z: -0.1, yaw: Math.sign(dir) * smooth(0, 0.35, Math.abs(dir)) * 1.05, lean: 0.16, headYaw: -Math.sign(dir) * 0.35 + (t % 3.4 > 2.5 ? -Math.sign(dir) * 0.5 : 0), headPitch: 0.1, lookX: -Math.sign(dir) * 0.3, lhx: -0.3, lhy: 0.12, lhz: -0.55, rhx: 0.3, rhy: 0.12, rhz: -0.55, curl: 0.9 }; },
     watch: t => { const tap = pulse(t, 0.9, 3.3); return { z: 0.6, lean: 0.05, headPitch: t < 1.7 ? 0.42 : -0.02, headRoll: t < 1.7 ? 0 : 0.16, lookY: t < 1.7 ? -0.5 : 0.1, browL: 0.35, browR: -0.1, browY: t < 1.7 ? 0 : 0.05, lhx: 0.12, lhy: 0.86, lhz: 0.66, lhr: 1.75, rhx: 0.3, rhy: 0.95 + tap * Math.abs(Math.sin(t * 8.5)) * 0.1, rhz: 0.72, rhr: 0.7, point: 1, curl: 1.3, smirk: 0.2, lidL: 0.48, lidR: 0.4 }; },
-    lens: t => { const i = pulse(t, 0.2, 4.6, 0.7); return { z: 1.72 * i, crouch: -0.05 * i, lean: 0.34 * i, headPitch: -0.3 * i, headRoll: 0.2 * i * Math.sin(t * 0.9), lookX: Math.sin(t * 2.3) * 0.35, lookY: 0.12, browL: 0.3 * i, browR: 0.5 * i, lidL: t > 2.4 ? 0.12 : 0.55, lidR: t > 2.4 ? 0.7 : 0.45, squint: 0.7, smirk: 0.9, ...WAIST_L, ...WAIST_R }; },
+    lens: t => { const i = pulse(t, 0.2, 4.6, 0.7); return { z: 1.5 * i, crouch: 0.3 * i, lean: 0.2 * i, headPitch: -0.1 * i, headRoll: 0.2 * i * Math.sin(t * 0.9), lookX: Math.sin(t * 2.3) * 0.35, lookY: 0.12, browL: 0.3 * i, browR: 0.5 * i, lidL: t > 2.4 ? 0.12 : 0.55, lidR: t > 2.4 ? 0.7 : 0.45, squint: 0.7, smirk: 0.9, ...WAIST_L, ...WAIST_R }; },
     hostage: t => { const i = smooth(0.6, 1.2, t); return { z: 0.95, lean: 0.02, prop: i, card: i, ...(t < 0.5 ? { rhx: 0.8, rhy: 0.3, rhz: -0.3 } : PRESENT), headRoll: Math.sin(t * 1.4) * 0.14, headYaw: t > 2.6 && t < 4 ? 0.4 : 0, lookX: t > 2.6 && t < 4 ? 0.6 : 0, lookY: t > 2.6 && t < 4 ? -0.3 : 0, smirk: 1, browL: 0.3, browR: 0.3, browY: 0.05, curl: 1.2 }; },
-    knit: t => ({ z: 0.35, x: 0.45, yaw: -0.25, lean: 0.12, headPitch: 0.4, lookY: -0.45, lhx: -0.13 + Math.sin(t * 9) * 0.06, lhy: 0.55, lhz: 0.72, rhx: 0.13 + Math.cos(t * 9) * 0.06, rhy: 0.55 + Math.sin(t * 9) * 0.05, rhz: 0.72, lhr: 0.6, rhr: 0.6, curl: 1.3, lidL: 0.5, lidR: 0.45, smirk: 0.4 }),
+    knit: t => ({ z: 0.35, x: 0.45, yaw: -0.25, lean: 0.12, headPitch: 0.4, lookY: -0.45, lhx: -0.13 + Math.sin(t * 9) * 0.06, lhy: 0.55, lhz: 0.72, rhx: 0.13 + Math.cos(t * 9) * 0.06, rhy: 0.55 + Math.sin(t * 9) * 0.05, rhz: 0.72, needle: 1, lhr: 0.6, rhr: 0.6, curl: 1.3, lidL: 0.5, lidR: 0.45, smirk: 0.4 }),
     listen: t => ({ z: 0.8, x: 0.05, lean: 0.12, headYaw: 0.42, headRoll: -0.3 + Math.sin(t * 1.7) * 0.04, headPitch: 0.02, earR: 0.5, lookX: -0.55, rhx: 0.62, rhy: 1.3, rhz: 0.2, rhr: 2.7, curl: 0.35, browL: 0.35, browR: -0.12, browY: 0.04, lidL: 0.3, lidR: 0.55, smirk: 0.3, ...WAIST_L }),
     // delight, then needlework
     new: t => t < 1.3 ? { z: 1.0, lean: -0.12, headPitch: -0.12, browY: 0.13, browL: -0.15, browR: -0.15, lidL: 0, lidR: 0, squint: 0, earL: 0.7, earR: 0.7, smirk: 1, crouch: t < 0.3 ? 0.09 : -0.03, lhx: -0.5, lhy: 0.95, lhz: 0.5, rhx: 0.5, rhy: 0.95, rhz: 0.5, lhr: 2.6, rhr: 2.6, curl: 0.1 }
-      : t < 3.7 ? { z: 1.05, lean: 0.1, headPitch: 0.5, lookY: -0.6, browL: 0.32, browR: 0.32, smirk: 0.7, lidL: 0.35, lidR: 0.3, lhx: -0.3, lhy: 0.5, lhz: 0.78, lhr: 1, rhx: 0.12 + Math.sin(t * 7) * 0.2, rhy: 0.62 + Math.max(0, Math.sin(t * 7 + 1)) * 0.34, rhz: 0.86, rhr: 1, curl: 1.3 }
+      : t < 3.7 ? { z: 1.05, lean: 0.1, headPitch: 0.5, lookY: -0.6, browL: 0.32, browR: 0.32, smirk: 0.7, lidL: 0.35, lidR: 0.3, lhx: -0.3, lhy: 0.5, lhz: 0.78, lhr: 1, rhx: 0.12 + Math.sin(t * 7) * 0.2, rhy: 0.62 + Math.max(0, Math.sin(t * 7 + 1)) * 0.34, rhz: 0.86, rhr: 1, curl: 1.3, needle: 1 }
         : { z: 1.05, lean: -0.14, headPitch: -0.08, headRoll: 0.18, smirk: 1, browY: 0.07, lhx: -0.52, lhy: 0.2, lhz: 0.38, rhx: 0.52, rhy: 0.2, rhz: 0.38, lidL: 0.4, lidR: 0.62 },
     // stops dead. waits. turns only his head. then produces the tape.
     repeat: t => t < 1.5 ? { z: 0.7, yaw: 0.75, headYaw: t < 0.75 ? 0 : -0.75, headPitch: 0.06, headRoll: 0, lidL: t < 0.75 ? 0.3 : 0.62, lidR: t < 0.75 ? 0.3 : 0.62, browL: 0.05, browR: 0.05, browY: -0.03, smirk: 0, squint: 0.6, lookX: 0, earL: -0.35, earR: -0.35 }
       : t < 2.4 ? { z: 0.8, yaw: 0.2, headRoll: -0.2, rhx: 0.55, rhy: 0.1, rhz: -0.42, browL: 0.55, browR: -0.35, browY: 0.05, lidL: 0.55, lidR: 0.2, smirk: 0.6 }
-        : { z: 1.42, lean: 0.12, tape: 1, rhx: 0.3, rhy: 0.98 + (t < 2.7 ? 0.08 : 0), rhz: 0.76, rhr: Math.PI + Math.sin(t * 9) * 0.07 * pulse(t, 3, 5), headRoll: 0.24 * Math.sin(t * 2.4), headPitch: -0.04, browL: 0.55, browR: -0.2, browY: 0.07, lidL: 0.5, lidR: 0.12, smirk: 1, lookX: t < 3.2 ? 0.4 : 0, ...WAIST_L, curl: 1.2 },
+        : { z: 1.3, crouch: 0.12, lean: 0.08, tape: 1, rhx: 0.3, rhy: 0.98 + (t < 2.7 ? 0.08 : 0), rhz: 0.76, rhr: Math.PI + Math.sin(t * 9) * 0.07 * pulse(t, 3, 5), headRoll: 0.24 * Math.sin(t * 2.4), headPitch: -0.04, browL: 0.55, browR: -0.2, browY: 0.07, lidL: 0.5, lidR: 0.12, smirk: 1, lookX: t < 3.2 ? 0.4 : 0, ...WAIST_L, curl: 1.2 },
     // physically pained by your competence
     good: t => t < 0.9 ? { z: 0.5, lean: -0.3, headPitch: -0.2, lidL: 0, lidR: 0, squint: 0, browY: 0.15, browL: -0.3, browR: -0.3, earL: 0.9, earR: 0.9, frown: 1, smirk: 0, lhx: -0.5, lhy: 1.0, lhz: 0.45, rhx: 0.5, rhy: 1.0, rhz: 0.45, curl: 0 }
       : t < 3.1 ? { z: 0.5, crouch: 0.13, lean: 0.44, headPitch: 0.42, headRoll: 0.12, earL: -1.0, earR: -1.0, lidL: 0.75, lidR: 0.75, browL: -0.5, browR: -0.5, frown: 1, smirk: 0, lhx: -0.42, lhy: -0.12, lhz: 0.36, rhx: 0.42, rhy: -0.12, rhz: 0.36, curl: 0.2, lookY: -0.6 }
         : { z: 0.35, yaw: -0.85, headYaw: t > 4 ? 0.7 : -0.1, headPitch: 0.1, frown: 1, smirk: 0, lidL: 0.6, lidR: 0.5, browL: 0.45, browR: 0.45, browY: -0.05, earL: -0.6, earR: -0.6, lhx: 0.2, lhy: 0.5, lhz: 0.68, rhx: -0.2, rhy: 0.58, rhz: 0.72, lhr: 1.5, rhr: 1.5, curl: 1 },
     distress: t => ({ z: 0.95, crouch: 0.05, lean: 0.08, headRoll: 0.09, headPitch: 0.05, browL: -0.36, browR: -0.36, browY: 0.02, lidL: 0.24, lidR: 0.24, squint: 0.05, smirk: 0.15, earL: -0.45, earR: -0.45, lhx: -0.14, lhy: 0.36, lhz: 0.66, rhx: 0.14, rhy: 0.36, rhz: 0.66, lhr: 0.5, rhr: 0.5, curl: 0.9, lookX: Math.sin(t * 0.5) * 0.08 }),
     sulk: t => ({ z: -0.35, x: 0.4, yaw: 2.5, crouch: 0.16, lean: 0.42, headPitch: 0.35, headYaw: t % 4 > 3 ? 0.85 : 0, earL: -1.1, earR: -1.1, frown: 1, smirk: 0, lidL: 0.6, lidR: 0.6 }),
-    shrug: t => { const s = pulse(t, 0.3, 1.7), b = t > 2.1; return { z: 0.95, headRoll: s * 0.32, crouch: -0.03 * s, lhx: -0.62, lhy: 0.3 + s * 0.5, lhz: 0.42, lhr: s * 1.5, rhx: b ? 0.06 : 0.62, rhy: b ? 1.18 + Math.sin(t * 9) * 0.03 : 0.3 + s * 0.5, rhz: b ? 0.74 : 0.42, rhr: b ? 2.4 : -s * 1.5, browY: s * 0.12, browL: 0, browR: 0, smirk: 0.3, lidL: 0.4, lidR: 0.4, curl: b ? 1.1 : 0.1 }; },
+    shrug: t => { const s = pulse(t, 0.3, 1.7), b = t > 2.1; return { z: 0.95, headRoll: s * 0.32, crouch: -0.03 * s, lhx: -0.62, lhy: 0.3 + s * 0.5, lhz: 0.42, lhr: s * 1.5, rhx: b ? 0.06 : 0.62, rhy: b ? 1.18 + Math.sin(t * 9) * 0.03 : 0.3 + s * 0.5, rhz: b ? 0.74 : 0.42, rhr: b ? 2.4 : -s * 1.5, biscuit: b ? 1 : 0, browY: s * 0.12, browL: 0, browR: 0, smirk: 0.3, lidL: 0.4, lidR: 0.4, curl: b ? 1.1 : 0.1 }; },
     gloat: t => ({ z: 1.1, lean: -0.18, headPitch: -0.22, headRoll: Math.sin(t * 6) * 0.07, crouch: Math.abs(Math.sin(t * 6)) * 0.05, smirk: 1, browL: 0.4, browR: 0.4, browY: 0.06, lidL: 0.4, lidR: 0.4, lhx: -0.12, lhy: 0.6 + Math.sin(t * 8) * 0.04, lhz: 0.68, rhx: 0.12, rhy: 0.6 - Math.sin(t * 8) * 0.04, rhz: 0.68, curl: 1.1 }),
     talk: t => ({ z: 0.95, x: Math.sin(t * 0.7) * 0.12, lean: 0.06 + Math.sin(t * 2.1) * 0.05, headYaw: Math.sin(t * 1.3) * 0.22, headRoll: Math.sin(t * 1.9) * 0.12, browL: 0.25 + Math.sin(t * 2.7) * 0.25, browR: 0.1 + Math.sin(t * 2.2 + 1) * 0.3, browY: 0.04, lhx: -0.5, lhy: 0.55 + Math.sin(t * 2.6) * 0.16, lhz: 0.55, lhr: 1.6, rhx: 0.5, rhy: 0.6 + Math.sin(t * 2.6 + 1.7) * 0.2, rhz: 0.6, rhr: 1.8, curl: 0.35, smirk: 0.7 }),
-    warn: t => ({ z: 1.5 * smooth(0, 1.4, t), lean: 0.2, headPitch: -0.1, headRoll: 0, browL: 0.62, browR: 0.62, browY: -0.05, lidL: 0.42, lidR: 0.42, squint: 0.7, smirk: 0.2, prop: smooth(1.4, 1.9, t), rhx: 0.34, rhy: 0.9, rhz: 0.74, rhr: Math.PI, lhx: -0.3, lhy: 1.0 + Math.sin(t * 5) * 0.03, lhz: 0.75, lhr: 2.9, point: 1, curl: 1.3 }),
+    warn: t => ({ z: 1.35 * smooth(0, 1.4, t), crouch: 0.2 * smooth(0, 1.4, t), lean: 0.12, headPitch: 0.02, headRoll: 0, browL: 0.62, browR: 0.62, browY: -0.05, lidL: 0.42, lidR: 0.42, squint: 0.7, smirk: 0.2, prop: smooth(1.4, 1.9, t), rhx: 0.34, rhy: 0.9, rhz: 0.74, rhr: Math.PI, lhx: -0.3, lhy: 1.0 + Math.sin(t * 5) * 0.03, lhz: 0.75, lhr: 2.9, point: 1, curl: 1.3 }),
   };
   const IDLE: Act[] = ['pace', 'watch', 'hostage', 'pace', 'lens', 'knit', 'pace'];
   let idleAt = 0;
@@ -323,12 +328,12 @@ export function makeNibs(hostage: HTMLCanvasElement) {
     const place = (H: typeof HL, arm: typeof armL, x: number, y: number, z: number, r: number, s: number) => { tmp.set(x, y, z); arm(tmp); H.g.position.copy(tmp); q.setFromAxisAngle(new V(0, 0, 1), r * -s); H.g.quaternion.slerp(q, 0.5); };
     place(HL, armL, c.lhx, c.lhy, c.lhz, c.lhr, 1); place(HR, armR, c.rhx, c.rhy, c.rhz, c.rhr, -1);
     HL.fingers.forEach((f, i) => { f.rotation.x = -c.curl * (1 + i * 0.08); }); HR.fingers.forEach((f, i) => { f.rotation.x = -(i === 0 ? c.curl * (1 - c.point) : c.curl) * (1 + i * 0.08); });
-    photo.visible = c.prop > 0.05; photo.scale.setScalar(clamp(c.prop, 0.01, 1.2)); seat.visible = !photo.visible; card.visible = c.card > 0.05; card.scale.setScalar(clamp(c.card, 0.01, 1.2)); heldTape.visible = c.tape > 0.05; heldTape.scale.setScalar(clamp(c.tape, 0.01, 1.2));
+    biscuit.visible = c.biscuit > 0.05; biscuit.scale.setScalar(clamp(c.biscuit, 0.01, 1.2)); needle.visible = c.needle > 0.05; needle.scale.setScalar(clamp(c.needle, 0.01, 1.2)); photo.visible = c.prop > 0.05; photo.scale.setScalar(clamp(c.prop, 0.01, 1.2)); seat.visible = !photo.visible; card.visible = c.card > 0.05; card.scale.setScalar(clamp(c.card, 0.01, 1.2)); heldTape.visible = c.tape > 0.05; heldTape.scale.setScalar(clamp(c.tape, 0.01, 1.2));
     // face
     head.rotation.set(c.headPitch - c.lean * 0.6, c.headYaw, c.headRoll);
     const j = CALM ? 0 : Math.sin(time * 13) * 0.012 * (Math.sin(time * 0.7) > 0.6 ? 1 : 0);
     for (const [e, lid, k] of [[eL, c.lidL, 1], [eR, c.lidR, 0.85]] as const) { e.ball.rotation.set(-c.lookY * 0.55 + j, c.lookX * 0.55 + j, 0); const cl = Math.max(lid, blink * k); e.up.rotation.x = -0.75 + cl * 1.75; e.lo.rotation.x = 0.85 - Math.max(c.squint * 0.75, blink * 0.5); }
-    brow[0].position.y = 0.765 + c.browY + Math.max(0, -c.browL) * 0.05; brow[1].position.y = 0.76 + c.browY + Math.max(0, -c.browR) * 0.05; brow[0].rotation.z = c.browL * 0.8 + 0.08; brow[1].rotation.z = -c.browR * 0.8 - 0.08;
+    const by = 0.755 + Math.min(c.browY, 0.055); brow[0].position.y = by + 0.005; brow[1].position.y = by; brow[0].rotation.z = c.browL * 0.8 + 0.08; brow[1].rotation.z = -c.browR * 0.8 - 0.08;
     const o = clamp(mouthOpen), w = 0.24 - o * 0.05 + c.smirk * 0.03, hgt = 0.012 + o * 0.12, curve = c.smirk * 0.085 - c.frown * 0.08;
     hole.scale.set(w * 4.4, hgt * 6.4, 0.22); hole.position.y = -o * 0.05 + curve * 0.12; tongue.visible = o > 0.12; tongue.position.set(0, -o * 0.11, 0.015);
     for (let i = 0; i < 15; i++) { const a = i / 14 * 2 - 1, side = a > 0 ? 1 + c.smirk * 0.55 : 1; lipPts[i].set(a * w, a * a * curve * side + 0.006 + (1 - a * a) * hgt * 0.75, 0.045 - a * a * 0.12); }
@@ -339,10 +344,10 @@ export function makeNibs(hostage: HTMLCanvasElement) {
     nose.rotation.x = 0.06 + Math.max(0, Math.sin(time * 0.9) - 0.93) * Math.sin(time * 40) * 1.2;
     for (const p of patches) { const a = time - p.born, s = a < 0.9 ? 1 + Math.exp(-a * 5) * Math.cos(a * 19) * 0.75 : 1; p.g.scale.setScalar(Math.max(0.05, s)); p.bulbs.forEach((b, i) => { b.emissiveIntensity = CALM || Math.sin(time * 4 + i * 1.6 + p.id) > 0 ? 3.2 : 0.15; }); }
     bulb.rotation.z = CALM ? 0 : Math.sin(time * 0.9) * 0.045; bulb.rotation.x = CALM ? 0 : Math.cos(time * 0.73) * 0.03;
-    lamp.intensity = 42 * (stress && !CALM && Math.sin(time * 23) * Math.sin(time * 7.1) > 0.75 ? 0.55 : 1);
+    lamp.intensity = 19 * (stress && !CALM && Math.sin(time * 23) * Math.sin(time * 7.1) > 0.75 ? 0.55 : 1);
   }
 
-  function frame(tight: number) { cam.position.set(0, 1.74, 3.5 - tight * 0.3); cam.lookAt(0, 1.27 + tight * 0.1, 0.2); cam.updateMatrixWorld(); }
+  function frame(tight: number) { cam.position.set(0, 1.85, 3.45 - tight * 0.3); cam.lookAt(0, 1.4 + tight * 0.1, 0.2); cam.updateMatrixWorld(); }
   frame(0);
   return { scene, cam, update, play, skip: (s: number) => { t0 -= s; dur += s; }, clearPatches() { for (const p of patches) torso.remove(p.g); patches.length = 0; }, addPatch, shamePatch, patches, setDate, setTape, frame, setMood: (m: number) => { mood = m; }, setStress: (s: number) => { stress = s; }, busy: () => !!done, get act() { return act; }, spot: (id: number) => patches.find(p => p.id === id) };
 }

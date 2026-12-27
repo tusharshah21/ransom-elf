@@ -7,7 +7,7 @@ import { dolly, moved, nibs, patchUnder, perf, prop, renderer, room, run, shake 
 
 const $ = <T extends HTMLElement>(q: string) => document.querySelector<T>(q)!;
 const cap = $('#caption'), slip = $<HTMLFormElement>('#slip'), plea = $<HTMLInputElement>('#plea');
-$('#mock').textContent = 'MOCK: scripted elf, mumble for a voice, pretend vault, made-up hostage';
+$('#mock').textContent = 'MOCK elf, voice, vault and hostage';
 
 let tapes: Tape[] = [], turn = 0, line: Line | null = null, over = false, idleAt = 26, clockNow = 0, job = 0, osd = '', seenDay = -1;
 let tapeProps: ReturnType<typeof prop>[] = [];
@@ -87,7 +87,7 @@ addEventListener('keydown', e => {
 // ---------- monitor, volume, board ----------
 let cycle = 0;
 prop(room.screen, 'CAM 1. Click a patch on his jumper to hear its excuse', () => {}, true).addEventListener('click', e => {
-  unlock(); const id = e.detail === 0 ? (tapes.length ? cycle++ % tapes.length : null) : patchUnder(e.clientX, e.clientY);
+  unlock(); const id = e.detail === 0 ? (tapes.length ? cycle++ % tapes.length : null) : [[0, 0], [14, 0], [-14, 0], [0, 14], [0, -14]].map(([x, y]) => patchUnder(e.clientX + x, e.clientY + y)).find(n => n !== null) ?? null; // he fidgets, so be generous
   if (id !== null) void play(id); else { const s = ++job; dolly(1); void nibs.play('lens'); caption(''); void wait(5).then(() => { if (s === job) dolly(0); }); }
 });
 const volP = prop(room.knobs[1], 'Sound on or off', () => { unlock(); mute(!isMuted()); volP.say(isMuted() ? 'Sound is off' : 'Sound is on'); room.glitch(0.4); });
@@ -129,7 +129,7 @@ async function ending(kind: 'RELEASED' | 'REVEALED' | 'QUIT') {
     await speak('Take your photo. Take it. I never even liked you. I knitted it a scarf.', 'sulk', id);
     if (id === job) caption('RELEASED. The photo is yours again. Turn the clock to start over.');
   } else if (kind === 'REVEALED') {
-    room.setNote('Too late'); void speak('Oh. Oh, they are actually looking. I feel strange.', 'talk', id); await wait(2.6); if (id !== job) return; fx.curtain(); room.curtain(true); await wait(2);
+    room.setNote('Too late'); void speak('Oh. Oh, they are actually looking. I feel strange.', 'talk', id); await wait(2.6); if (id !== job) return; fx.curtain(); room.curtain(true); await wait(2); dolly(0); moved();
     if (id === job) caption('REVEALED, but only to the witness who agreed to it. This room never shows the photo. Turn the clock to start over.');
   } else {
     room.setNote('Deal is off'); line = null; dolly(1); void nibs.play('shrug', 9); caption('You quit. The key is destroyed, so nobody can open the photo now. The unreadable file stays in Box until you delete it.', true); await wait(2.2); if (id === job) fx.crunch(); await wait(2.2); if (id === job) { fx.crunch(); dolly(0); }
@@ -161,4 +161,4 @@ run((dt, now) => {
   if (!over && !holding && clockNow > idleAt && !slip.classList.contains('open') && !document.hidden) { idleAt = clockNow + 45; void speak(IDLE[turn++ % IDLE.length], 'talk'); }
   return mouthAt(line, now);
 });
-Object.assign(window, { elf: { nibs, room, renderer, vault, perf, hear, dolly, tapes: () => tapes } }); // for the playtest script
+Object.assign(window, { elf: { patchUnder, nibs, room, renderer, vault, perf, hear, dolly, tapes: () => tapes } }); // for the playtest script

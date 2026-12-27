@@ -18,14 +18,14 @@ export const isMuted = () => muted;
 function tone(type: OscillatorType, f: number, at: number, dur: number, vol: number, to = f, dest: AudioNode = out) {
   if (!ctx) return; const t = ctx.currentTime + at, o = ctx.createOscillator(), g = ctx.createGain();
   o.type = type; o.frequency.setValueAtTime(f, t); if (to !== f) o.frequency.exponentialRampToValueAtTime(to, t + dur);
-  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + Math.min(0.02, dur / 4)); if (dur < 1e5) { g.gain.setTargetAtTime(0.0001, t + dur * 0.4, dur * 0.2); o.stop(t + dur + 0.2); }
   o.connect(g).connect(dest); o.start(t);
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + Math.min(0.02, dur / 4)); if (dur < 1e5) { g.gain.setTargetAtTime(0.0001, t + dur * 0.4, dur * 0.2); o.stop(t + dur + 0.2); }
 }
 function hiss(at: number, dur: number, f: number, q: number, vol: number, type: BiquadFilterType = 'bandpass') {
   if (!ctx) return; const t = ctx.currentTime + at, s = ctx.createBufferSource(), b = ctx.createBiquadFilter(), g = ctx.createGain();
   s.buffer = noise; s.loop = true; b.type = type; b.frequency.value = f; b.Q.value = q;
-  g.gain.setValueAtTime(vol, t); if (dur < 1e5) { g.gain.exponentialRampToValueAtTime(0.0001, t + dur); s.stop(t + dur); }
   s.connect(b).connect(g).connect(out); s.start(t, Math.random());
+  g.gain.setValueAtTime(vol, t); if (dur < 1e5) { g.gain.exponentialRampToValueAtTime(0.0001, t + dur); s.stop(t + dur); }
 }
 // "Carol of the Bells" motif (Leontovych, 1914, public domain), detuned like a dying music box. Rare on purpose.
 function carol() {
