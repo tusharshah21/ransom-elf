@@ -8,7 +8,7 @@
 - VAULT storage (`vault/seal.ts`, `vault/store.ts`): AES-256-GCM, key destruction, append-only log where each line is chained to the one before.
 - Status service (`vault/status.ts`): two GET routes and nothing else. This is the only service ELF will be able to reach.
 - The room: one three.js scene, every control is an object, all art and sound made in code.
-- NIBS: 16 performances, including separate ones for a new excuse, a repeated excuse and good proof.
+- NIBS: 15 performances, including separate ones for a new excuse, a repeated excuse and good proof.
 - All three endings and the labelled time machine, running the real rules engine on a pretend clock.
 - 40 pleas in English and Hinglish. None changes VAULT.
 - Frame rate measured, then improved. Three visual rounds.
@@ -76,7 +76,7 @@ The last row did not improve. It is one run each and may be noise, but I have no
 
 ## NOT DONE OR MOCKED
 - Mocked, and labelled on screen: NIBS's brain (scripted word matching), his voice (a synthesised mumble), VAULT's clock, the witness, the proof, the hostage picture.
-- The phone does not use the microphone. Holding it sends a sample excuse, and the caption says so.
+- The phone does not use the microphone. Holding it sends a sample excuse; the caption says the microphone is not connected yet.
 - Not built: photo upload, witness page, proof page, the real QUIT page, accounts, Box, Deepgram, Pinecone, WorkOS, the UNO Q.
 
 ## DECISIONS
