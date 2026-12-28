@@ -6,6 +6,7 @@ import { C, on } from './look.ts';
 import { snow } from './hostage.ts';
 import { CARDS, PROMISES } from '../../elf/phrases.ts';
 import { CALM, HAND, LITE, bake, canvas, cardEdge, cardboard, clamp, felt, fuzz, group, knit, knitMat, mesh, paper, pick, ransom, range, rnd, tex, tinsel, wood, brass, relief, yarn } from './felt.ts';
+const INK = on('colour') ? '#8a0a0c' : '#b3231d'; // red letters on the signs, dark enough to stay 4.5 to 1 after the lamps and the film
 
 const V = THREE.Vector3;
 type P3 = [number, number, number];
@@ -101,7 +102,7 @@ export function makeRoom(feed: THREE.Texture, hostage: HTMLCanvasElement, photo:
   mesh(dial, new THREE.CylinderGeometry(0.47, 0.5, 0.07, 40), Object.assign(felt('#f3ead2', 1).clone(), lamp), [0, 0, 0], [Math.PI / 2, 0, 0]);
   const wheel = group(dial, [0, 0, 0.05]); mesh(wheel, new THREE.TorusGeometry(0.33, 0.125, 10, 40), red, [0, 0, 0], [0, 0, 0], [1, 1, 0.24]);
   const holes = group(wheel); for (let i = 0; i < 10; i++) { const a = i / 10 * 5.3 + 0.8; mesh(holes, new THREE.CylinderGeometry(0.066, 0.066, 0.03, 14), felt('#1b1413'), [Math.cos(a) * 0.33, Math.sin(a) * 0.33, 0.03], [Math.PI / 2, 0, 0]); } bake(holes, felt('#ffffff', 2).clone());
-  mesh(dial, new THREE.CircleGeometry(0.19, 24), paper(canvas(160, 160, g => { g.fillStyle = '#f3ead2'; g.fillRect(0, 0, 160, 160); g.fillStyle = '#b3231d'; g.textAlign = 'center'; g.font = '900 70px Impact, sans-serif'; g.fillText('HOLD', 80, 106, 146); }), { color: '#ffffff' }), [0, 0, 0.09]);
+  mesh(dial, new THREE.CircleGeometry(0.19, 24), paper(canvas(160, 160, g => { g.fillStyle = '#f3ead2'; g.fillRect(0, 0, 160, 160); g.fillStyle = INK; g.textAlign = 'center'; g.font = '900 70px Impact, sans-serif'; g.fillText('HOLD', 80, 106, 146); }), { color: '#ffffff' }), [0, 0, 0.09]);
   for (const s of [-1, 1]) mesh(phone, new RoundedBoxGeometry(0.16, 0.24, 0.4, 3, 0.06), red, [s * 0.42, 0.95, -0.16]);
   const handset = group(phone, [0, 1.15, -0.14]);
   mesh(handset, new THREE.TubeGeometry(new THREE.CatmullRomCurve3([new V(-0.78, 0, 0), new V(-0.45, 0.17, 0), new V(0.45, 0.17, 0), new V(0.78, 0, 0)]), 30, 0.125, 14), red);
@@ -232,7 +233,7 @@ export function makeRoom(feed: THREE.Texture, hostage: HTMLCanvasElement, photo:
     const a = group(lying, [0.62, s * 0.035, 0]); mesh(a, new THREE.CapsuleGeometry(0.052, 1.25, 4, 12), steel, [-0.72, 0, s * 0.03], [0, 0, Math.PI / 2]); mesh(a, new THREE.CapsuleGeometry(0.1, 0.72, 5, 14), felt(C.red, 1), [-1.15, 0, s * 0.03], [0, 0, Math.PI / 2]);
     const j = new THREE.Shape(); j.moveTo(-0.08, 0); j.lineTo(-0.06, 0.2); j.quadraticCurveTo(0.2, 0.26, 0.44, 0.03); j.lineTo(0.4, 0); j.closePath(); const jaw = mesh(a, new THREE.ExtrudeGeometry(j, { depth: 0.08, bevelEnabled: true, bevelSize: 0.012, bevelThickness: 0.012, bevelSegments: 2 }), steel, [0, -0.04, 0]); jaw.rotation.x = s > 0 ? Math.PI / 2 : -Math.PI / 2; return a; });
   mesh(lying, new THREE.CylinderGeometry(0.09, 0.09, 0.2, 18), felt('#26211f'), [0.62, 0, 0]);
-  const tag = mesh(cutters, new THREE.PlaneGeometry(1.5, 0.4), paper(canvas(660, 176, (g, w, h) => { g.fillStyle = C.card; g.fillRect(0, 0, w, h); g.strokeStyle = '#b3231d'; g.lineWidth = 8; g.strokeRect(8, 8, w - 16, h - 16); g.fillStyle = '#17110f'; g.textAlign = 'center'; g.font = '900 104px Impact, sans-serif'; g.fillText('BREAK HIM OUT', w / 2, 126, w - 44); })), [-0.15, 0.42, -0.34], [-0.16, 0, 0.02]); tag.castShadow = false;
+  const tag = mesh(cutters, new THREE.PlaneGeometry(1.5, 0.4), paper(canvas(660, 176, (g, w, h) => { g.fillStyle = C.card; g.fillRect(0, 0, w, h); g.strokeStyle = '#b3231d'; g.lineWidth = 8; g.strokeRect(8, 8, w - 16, h - 16); g.fillStyle = '#17110f'; g.textAlign = 'center'; g.font = '900 104px Impact, sans-serif'; g.fillText('BREAK HIM OUT', w / 2, 126, w - 44); }), { color: '#ffffff' }), [-0.15, 0.42, -0.34], [-0.16, 0, 0.02]); tag.castShadow = false;
 
   // ---------- time machine: an alarm clock with ideas ----------
   const clock = group(scene), body = group(clock, [0, 0.36, -0.05]);
@@ -241,14 +242,14 @@ export function makeRoom(feed: THREE.Texture, hostage: HTMLCanvasElement, photo:
   const hh2 = group(body, [0, 0.68, 0.25]), mh = group(body, [0, 0.68, 0.27]); mesh(hh2, new THREE.BoxGeometry(0.05, 0.24, 0.02), felt('#17110f'), [0, 0.1, 0]); mesh(mh, new THREE.BoxGeometry(0.035, 0.36, 0.02), felt('#b3231d'), [0, 0.16, 0]);
   for (const s of [-1, 1]) { mesh(body, new THREE.SphereGeometry(0.22, 20, 12, 0, 6.3, 0, 1.5), brass(C.bell, 0.9, 0.25), [s * 0.33, 1.2, 0], [0, 0, -s * 0.5]); mesh(body, new THREE.CapsuleGeometry(0.05, 0.16, 4, 8), felt('#7d4f2b'), [s * 0.33, 0.1, 0.02], [0, 0, s * 0.35]); }
   mesh(clock, new RoundedBoxGeometry(1.5, 0.46, 0.6, 3, 0.04), wood(C.sign, 1), [0, 0.23, 0]); // it stands on its own sign, so the sign never hides it
-  mesh(clock, new THREE.PlaneGeometry(1.44, 0.42), paper(canvas(600, 176, (g, w, h) => { g.fillStyle = C.card; g.fillRect(0, 0, w, h); g.fillStyle = '#17110f'; g.textAlign = 'center'; g.font = '900 78px Impact, sans-serif'; g.fillText('TIME MACHINE', w / 2, 82, w - 30); g.fillStyle = '#b3231d'; g.font = '900 54px Impact, sans-serif'; g.fillText('DEMO: SKIP ONE DAY', w / 2, 150, w - 40); })), [0, 0.23, 0.306]);
+  mesh(clock, new THREE.PlaneGeometry(1.44, 0.42), paper(canvas(600, 176, (g, w, h) => { g.fillStyle = C.card; g.fillRect(0, 0, w, h); g.fillStyle = '#17110f'; g.textAlign = 'center'; g.font = '900 78px Impact, sans-serif'; g.fillText('TIME MACHINE', w / 2, 82, w - 30); g.fillStyle = INK; g.font = '900 54px Impact, sans-serif'; g.fillText('DEMO: SKIP ONE DAY', w / 2, 150, w - 40); }), { color: '#ffffff' }), [0, 0.23, 0.306]);
   let spin = 0;
 
   // ---------- QUIT ----------
   const quit = group(scene);
   const haz = canvas(256, 64, (g) => { g.fillStyle = C.hazard; g.fillRect(0, 0, 256, 64); g.fillStyle = '#17110f'; for (let x = -64; x < 256; x += 64) { g.beginPath(); g.moveTo(x, 64); g.lineTo(x + 32, 64); g.lineTo(x + 96, 0); g.lineTo(x + 64, 0); g.fill(); } });
   mesh(quit, new RoundedBoxGeometry(1.4, 0.42, 1.15, 3, 0.05), new THREE.MeshStandardMaterial({ map: tex(haz, true, 2, 1), roughness: 0.85 }), [0, 0.22, 0]);
-  mesh(quit, new THREE.PlaneGeometry(1.3, 0.4), paper(canvas(520, 160, (g, w, h) => { g.fillStyle = '#f3ead2'; g.fillRect(0, 0, w, h); g.fillStyle = '#b3231d'; g.textAlign = 'center'; g.font = '900 150px Impact, sans-serif'; g.fillText('QUIT', w / 2, 137); }), { color: '#ffffff' }), [0, 0.23, 0.585]);
+  mesh(quit, new THREE.PlaneGeometry(1.3, 0.4), paper(canvas(520, 160, (g, w, h) => { g.fillStyle = '#f3ead2'; g.fillRect(0, 0, w, h); g.fillStyle = INK; g.textAlign = 'center'; g.font = '900 150px Impact, sans-serif'; g.fillText('QUIT', w / 2, 137); }), { color: '#ffffff' }), [0, 0.23, 0.585]);
   const arm = group(quit, [0, 0.42, -0.1], [-0.42, 0, 0]);
   mesh(arm, new THREE.CylinderGeometry(0.055, 0.065, 0.86, 14), new THREE.MeshStandardMaterial({ color: '#c9c4b8', metalness: 0.85, roughness: 0.3 }), [0, 0.42, 0]); mesh(arm, new THREE.SphereGeometry(0.2, 24, 18), quitRed, [0, 0.92, 0]);
   const domeG = group(quit, [0, 0.43, -0.5]);
