@@ -21,7 +21,7 @@ export const findElf = () => probe ??= fetch('/api/nibs', { signal: AbortSignal.
 export const kept = () => !elf.file ? 'Nothing you say is stored.' : LIVE ? 'Stored: your words and the time, at Pinecone, under a random number, until your contract ends.' : 'Stored: your words and the time, at Pinecone, under a random number. Deleted when you leave, after 24 hours at most.';
 
 /** The bolt cutters: ELF asks for the hostage's connector. Nothing is sent along. */
-export const breakOut = () => fetch('/api/breakout', { method: 'POST', signal: AbortSignal.timeout(12e3) }).then(async r => await r.json() as Answered['body']).catch((): Answered['body'] => ({ kind: 'none', line: 'There is no lock here to cut. The cutters only work on the real site.' }));
+export const breakOut = () => fetch('/api/breakout', { method: 'POST', signal: AbortSignal.timeout(12e3) }).then(async r => { const a = await r.json() as Answered['body']; if (typeof (a.kind === 'refused' ? a.says : a.line) !== 'string') throw new Error('nonsense'); return a; }).catch((): Answered['body'] => elf.cutters ? { kind: 'silent', line: 'ELF did not answer, so nothing was tried and nothing is claimed.' } : { kind: 'none', line: 'There is no lock here to cut. The cutters only work on the real site.' });
 
 const to64 = async (b: Blob) => { const u = new Uint8Array(await b.arrayBuffer()); let s = ''; for (let i = 0; i < u.length; i += 8192) s += String.fromCharCode(...u.subarray(i, i + 8192)); return btoa(s); };
 export interface Scene { tapes: Tape[]; status: Status; turn: number; now: number; promise: PromiseId; /** The message before this one was distress. */ after: boolean }
