@@ -25,7 +25,7 @@ const SOFT: Partial<Record<Ch, [number, number]>> = {
 
 /** Beats of the repeated excuse, in seconds. */
 export const REPEAT = { lean: 2.2, tape: 4.6, press: 6 };
-export type Act = 'stare' | 'steeple' | 'point' | 'count' | 'cocoa' | 'threat' | 'watch' | 'lens' | 'hostage' | 'knit' | 'listen' | 'new' | 'repeat' | 'good' | 'distress' | 'sulk' | 'shrug' | 'gloat' | 'talk' | 'warn';
+export type Act = 'stare' | 'steeple' | 'point' | 'count' | 'cocoa' | 'threat' | 'preen' | 'watch' | 'lens' | 'hostage' | 'knit' | 'listen' | 'new' | 'repeat' | 'good' | 'distress' | 'sulk' | 'shrug' | 'gloat' | 'talk' | 'warn';
 
 export function makeNibs(hostage: HTMLCanvasElement) {
   const scene = new THREE.Scene();
@@ -259,38 +259,42 @@ export function makeNibs(hostage: HTMLCanvasElement) {
   const setTape = (label: string) => { const g = tapeC.getContext('2d')!; g.fillStyle = '#f1e4bd'; g.fillRect(0, 0, 256, 160); g.fillStyle = '#c8402f'; g.fillRect(0, 0, 256, 16); g.fillStyle = '#1a1313'; g.font = '700 27px ' + HAND; g.textAlign = 'center'; g.fillText(label, 128, 56, 240); g.fillStyle = '#17120f'; g.fillRect(48, 80, 160, 56); g.fillStyle = '#f1e4bd'; for (const x of [84, 172]) { g.beginPath(); g.arc(x, 108, 18, 0, 7); g.fill(); } tapeT.needsUpdate = true; };
 
   // ---------- patches sewn on by excuses ----------
-  const SPOTS: [number, number][] = [[-0.52, 0.72], [0.55, 0.36], [-0.62, 0.3], [0.5, 0.78], [0.02, 0.2], [-0.05, 0.84], [-1.02, 0.55], [1.0, 0.58], [-0.98, 0.18], [0.98, 0.2], [0.3, 0.56], [-0.27, 0.52]];
-  const YARNS = ['#ff4fa0', '#ffb81f', '#19c2b0', '#ff5b2e', '#9b5cff', '#c8e03a', '#ff2f3f', '#3aa0ff'];
-  const patches: { g: THREE.Group; id: number; born: number; bulbs: THREE.MeshStandardMaterial[]; pops: number; at: [number, number] }[] = [];
+  // Each one is bigger and ruder than the last. The fifth goes on top of the others.
+  const SPOTS: [number, number, number][] = [[-0.5, 0.68, 0.5], [0.52, 0.36, 0.55], [0.6, 0.86, 0.46], [-0.56, 0.24, 0.5], [0.0, 0.54, 0.56], [-1.2, 0.5, 0.5], [1.2, 0.55, 0.5], [0.05, 0.16, 0.42], [-1.1, 0.85, 0.4], [1.1, 0.2, 0.44]];
+  const YARNS = ['#ff4fa0', '#ffe14d', '#19c2b0', '#ff5b2e', '#c8e03a', '#9b5cff', '#ff2f3f', '#fff3d8', '#3aa0ff', '#ffb81f'];
+  interface Patch { g: THREE.Group; id: number; born: number; lights: THREE.MeshBasicMaterial[]; pops: number; at: [number, number]; sz: number; more: THREE.Object3D[] }
+  const patches: Patch[] = [], handL = HL.fingers[0].parent!;
+  /** Fairy lights as two sets that take turns, so a string costs two draws. */
+  const fairy = (parent: THREE.Object3D, at: THREE.Vector3[]) => [0, 1].map(k => { const own = at.filter((_, i) => i % 2 === k), m = new THREE.MeshBasicMaterial(), im = new THREE.InstancedMesh(new THREE.SphereGeometry(0.036, 10, 8), m, own.length), o = new THREE.Object3D(); own.forEach((p, i) => { o.position.copy(p); o.updateMatrix(); im.setMatrixAt(i, o.matrix); im.setColorAt(i, new THREE.Color(['#ff3a2a', '#ffc21a', '#2affa0', '#4a9bff', '#ff4fd0'][(i * 2 + k) % 5])); }); im.frustumCulled = false; parent.add(im); return m; });
   function addPatch(id: number) {
-    const i = patches.length, [a0, h0] = i < SPOTS.length ? SPOTS[i] : [range(-1.2, 1.2), range(0.15, 0.85)];
-    const g = group(torso), c1 = YARNS[(id * 3 + 1) % 8], c2 = YARNS[(id * 5 + 4) % 8], c3 = YARNS[(id + 2) % 8], kind = id % 4, sz = 0.33;
-    const at = onBelly(a0, h0); g.position.copy(at);
-    const conform = (w: number, h: number, out: number) => { const pg = new THREE.PlaneGeometry(w, h, 8, 8), q = pg.attributes.position; for (let j = 0; j < q.count; j++) { const x = q.getX(j), y = q.getY(j), wob = 1 + Math.sin(j * 2.3 + id) * 0.02, p = onBelly(a0 + x * wob / R(h0), clamp(h0 + y * wob, 0.02, TH), out).sub(at); q.setXYZ(j, p.x, p.y, p.z); } pg.computeVertexNormals(); return pg; };
-    const km = knitMat(knit(12, 12, 16, (c, r) => kind === 0 ? ((c + r) % 4 < 2 ? c1 : c2) : kind === 1 ? (r % 4 < 2 ? c1 : c2) : kind === 2 ? ((c >> 1) + (r >> 1)) % 2 ? c1 : c3 : (Math.hypot(c - 5.5, r - 5.5) | 0) % 2 ? c1 : c2)); km.side = THREE.DoubleSide;
-    mesh(g, conform(sz, sz, 0.02), km);
-    // blanket stitch in a colour that hates the patch
-    for (let k = 0; k < 20; k++) { const e = k % 5, s = Math.floor(k / 5), t = (e + 0.5) / 5 - 0.5, [x, y] = [[t, 0.5], [0.5, t], [t, -0.5], [-0.5, t]][s], n = s % 2 ? [0.05, 0] : [0, 0.05]; const p = (k1: number) => { const v = onBelly(a0 + (x * sz + n[0] * k1) / R(h0), clamp(h0 + y * sz + n[1] * k1, 0.02, TH), 0.032).sub(at); return [v.x, v.y, v.z] as [number, number, number]; }; yarn(g, [p(-0.7), p(0.8)], 0.009, c3, 2); }
-    const bulbs: THREE.MeshStandardMaterial[] = [], nrm = new V(Math.sin(a0), 0.1, Math.cos(a0));
-    if (kind === 0 || kind === 3) fuzz(mesh(g, new THREE.SphereGeometry(0.075, 14, 10), felt(c3, 1), nrm.clone().multiplyScalar(0.07).toArray()), 0.06, 42, LITE ? 4 : 9);
-    if (kind === 1 || kind === 3) for (let k = 0; k < 4; k++) { const v = onBelly(a0 + (k % 2 ? 0.12 : -0.12) / R(h0), clamp(h0 + (k < 2 ? 0.12 : -0.12), 0.02, TH), 0.05).sub(at), m = new THREE.MeshStandardMaterial({ color: '#331111', emissive: YARNS[(k * 3 + id) % 8], emissiveIntensity: 0 }); mesh(g, new THREE.SphereGeometry(0.034, 10, 8), m, v.toArray()).castShadow = false; bulbs.push(m); }
-    if (kind === 2) { const b = mesh(g, new THREE.CylinderGeometry(0.07, 0.07, 0.025, 18), new THREE.MeshPhysicalMaterial({ color: c2, clearcoat: 1, roughness: 0.3 }), nrm.clone().multiplyScalar(0.045).toArray()); b.quaternion.setFromUnitVectors(new V(0, 1, 0), nrm.normalize()); }
-    g.traverse(o => { o.userData.patch = id; });
-    patches.push({ g, id, born: time, bulbs, pops: 0, at: [a0, h0] });
+    const i = patches.length, [a0, h0, sz] = SPOTS[i] ?? [range(-1.2, 1.2), range(0.15, 0.85), 0.4], g = group(torso), c1 = YARNS[i * 2 % 10], c2 = YARNS[(i * 2 + 1) % 10], c3 = YARNS[(i * 2 + 4) % 10], lift = 0.02 + i * 0.012, more: THREE.Object3D[] = [];
+    const at = onBelly(a0, h0); g.position.copy(at); const on = (x: number, y: number, out: number) => onBelly(a0 + x / R(h0), clamp(h0 + y, 0.02, TH), out).sub(at);
+    const pg = new THREE.PlaneGeometry(sz, sz, 10, 10), pq = pg.attributes.position; for (let j = 0; j < pq.count; j++) { const w = 1 + Math.sin(j * 2.3 + id) * 0.02, p = on(pq.getX(j) * w, pq.getY(j) * w, lift); pq.setXYZ(j, p.x, p.y, p.z); } pg.computeVertexNormals();
+    const km = knitMat(knit(12, 12, 16, (c, r) => i % 4 === 0 ? ((c + r) % 6 < 3 ? c1 : c2) : i % 4 === 1 ? (r % 4 < 2 ? c1 : c2) : i % 4 === 2 ? (((c / 3) | 0) + ((r / 3) | 0)) % 2 ? c1 : c2 : (Math.hypot(c - 5.5, r - 5.5) / 1.6 | 0) % 2 ? c1 : c2)); km.side = THREE.DoubleSide; km.emissive.set('#ffffff'); km.emissiveMap = km.map; km.emissiveIntensity = 0.16; mesh(g, pg, km);
+    for (let k = 0; k < 24; k++) { const s = Math.floor(k / 6), t = ((k % 6) + 0.5) / 6 - 0.5, [x, y] = [[t, 0.5], [0.5, t], [t, -0.5], [-0.5, t]][s], n = s % 2 ? [0.06, 0] : [0, 0.06], p = (e: number) => on(x * sz + n[0] * e, y * sz + n[1] * e, lift + 0.014).toArray(); yarn(g, [p(-0.7), p(0.8)], 0.013, c3, 2); } // blanket stitch in a colour that hates the patch
+    const pom = (x: number, y: number, r: number, c: string) => fuzz(mesh(g, new THREE.SphereGeometry(r, 16, 12), felt(c, 1), on(x, y, lift + r * 0.7).toArray()), r * 0.6, 42, LITE ? 4 : 9), edge = (n: number) => Array.from({ length: n }, (_, k) => { const a = k / n * 6.283, m = Math.max(Math.abs(Math.cos(a)), Math.abs(Math.sin(a))); return on(Math.cos(a) / m * sz * 0.42, Math.sin(a) / m * sz * 0.42, lift + 0.04); });
+    const lights = i % 3 === 1 ? fairy(g, edge(12)) : [];
+    if (i === 0) pom(0, 0, 0.12, c3);
+    if (i === 2) { const b = mesh(g, new THREE.CylinderGeometry(0.12, 0.12, 0.035, 22), new THREE.MeshPhysicalMaterial({ color: c3, clearcoat: 1, roughness: 0.3 }), on(0, 0, lift + 0.03).toArray()); b.quaternion.setFromUnitVectors(new V(0, 1, 0), new V(Math.sin(a0), 0.1, Math.cos(a0)).normalize()); for (const [x, y] of [[-0.18, 0.18], [0.18, 0.18], [-0.18, -0.18]]) pom(x, y, 0.05, c1); }
+    if (i === 3) { // one sleeve is now far too long
+      const s = group(HL.g, [0, -0.02, 0]), sm = knitMat(knit(10, 12, 20, (_, r) => r % 4 < 2 ? c1 : c2), 2, 1); mesh(s, new THREE.CylinderGeometry(0.17, 0.225, 0.62, 20, 1, true), Object.assign(sm, { side: THREE.DoubleSide }), [0, -0.31, 0]); mesh(s, new THREE.TorusGeometry(0.215, 0.05, 10, 24), felt(c3, 3), [0, -0.62, 0], [Math.PI / 2, 0, 0]); fuzz(mesh(s, new THREE.SphereGeometry(0.1, 14, 10), felt('#19c2b0', 1), [0, -0.72, 0]), 0.06, 42, LITE ? 4 : 8); more.push(s); handL.visible = false; pom(0, 0, 0.09, '#19c2b0');
+    }
+    if (i === 4) { for (const [x, y, c] of [[-0.24, 0.24, '#ff4fa0'], [0.24, 0.24, '#c8e03a'], [-0.24, -0.24, '#ff5b2e'], [0.24, -0.24, '#9b5cff']] as const) pom(x, y, 0.1, c); const neck = group(torso, [0, TH + 0.03, 0]); more.push(neck); lights.push(...fairy(neck, Array.from({ length: 16 }, (_, k) => new V(Math.sin(k / 16 * 6.283) * 0.37, Math.sin(k * 1.9) * 0.03, Math.cos(k / 16 * 6.283) * 0.37)))); }
+    for (const o of [g, ...more]) o.traverse(x => { x.userData.patch = id; }); patches.push({ g, id, born: time, lights, pops: 0, at: [a0, h0], sz, more });
   }
   // Repeating an excuse does not earn a new patch. It earns the old one a pom-pom.
   function shamePatch(id: number) {
     const p = patches.find(q => q.id === id); if (!p) return;
     p.born = time; if (p.pops > 4) return;
-    const a = p.pops * 1.26, v = onBelly(p.at[0] + Math.sin(a) * 0.17 / R(p.at[1]), clamp(p.at[1] + Math.cos(a) * 0.17, 0.05, TH - 0.05), 0.05).sub(p.g.position);
-    const m = fuzz(mesh(p.g, new THREE.SphereGeometry(0.055, 12, 10), felt(YARNS[(id + p.pops + 5) % 8], 1), v.toArray()), 0.05, 46, LITE ? 4 : 8); m.userData.patch = id; p.pops++;
+    const a = p.pops * 1.26, v = onBelly(p.at[0] + Math.sin(a) * p.sz / 2 / R(p.at[1]), clamp(p.at[1] + Math.cos(a) * p.sz / 2, 0.05, TH - 0.05), 0.1).sub(p.g.position);
+    const m = fuzz(mesh(p.g, new THREE.SphereGeometry(0.075, 12, 10), felt(YARNS[(id + p.pops + 5) % 10], 1), v.toArray()), 0.05, 46, LITE ? 4 : 8); m.userData.patch = id; p.pops++;
   }
 
   // ---------- acting ----------
   const cur: Record<string, number> = { ...REST }, vel: Record<string, number> = {}, tgt: Record<string, number> = { ...REST };
   for (const k in REST) vel[k] = 0;
   let time = 0, act: Act = 'stare', t0 = 0, dur = 6, queue: Act[] = [], mood = 0, blinkAt = 2, blink = 0, walk = 0, wasX = 0, stress = 0, done: (() => void) | null = null;
-  const LEN: Record<Act, number> = { stare: 6, steeple: 5.5, point: 4, count: 5, cocoa: 6.5, threat: 6.5, watch: 4.2, lens: 5, hostage: 6, knit: 6, listen: 9, new: 5.2, repeat: 9, good: 5.6, distress: 9, sulk: 7, shrug: 4.6, gloat: 6, talk: 5, warn: 7 };
+  const LEN: Record<Act, number> = { stare: 6, steeple: 5.5, point: 4, count: 5, cocoa: 6.5, threat: 6.5, watch: 4.2, lens: 5, hostage: 6, knit: 6, listen: 9, new: 6.8, preen: 5.5, repeat: 9, good: 5.6, distress: 9, sulk: 7, shrug: 4.6, gloat: 6, talk: 5, warn: 7 };
   const pulse = (t: number, a: number, b: number, s = 0.25) => smooth(a, a + s, t) * (1 - smooth(b - s, b, t));
   const WAIST_L: Pose = { lhx: -0.6, lhy: 0.52, lhz: 0.45 }, WAIST_R: Pose = { rhx: 0.6, rhy: 0.52, rhz: 0.45 };
   /** The face he waits with: both eyes open, brow low, nothing moving. */
@@ -313,9 +317,12 @@ export function makeNibs(hostage: HTMLCanvasElement) {
     hostage: t => { const i = smooth(0.6, 1.2, t); return { z: 0.95, lean: 0.02, prop: i, card: i, ...(t < 0.5 ? { rhx: 0.8, rhy: 0.3, rhz: -0.3 } : PRESENT), headRoll: Math.sin(t * 1.4) * 0.14, headYaw: t > 2.6 && t < 4 ? 0.4 : 0, lookX: t > 2.6 && t < 4 ? 0.6 : 0, lookY: t > 2.6 && t < 4 ? -0.3 : 0, smirk: 1, browL: 0.3, browR: 0.3, browY: 0.05, curl: 1.2 }; },
     knit: t => ({ z: 0.35, x: 0.45, yaw: -0.25, lean: 0.12, headPitch: 0.4, lookY: -0.45, lhx: -0.13 + Math.sin(t * 9) * 0.06, lhy: 0.55, lhz: 0.72, rhx: 0.13 + Math.cos(t * 9) * 0.06, rhy: 0.55 + Math.sin(t * 9) * 0.05, rhz: 0.72, needle: 1, lhr: 0.6, rhr: 0.6, curl: 1.3, lidL: 0.5, lidR: 0.45, smirk: 0.4 }),
     listen: t => ({ z: 0.8, x: 0.05, lean: 0.12, headYaw: 0.42, headRoll: -0.3 + Math.sin(t * 1.7) * 0.04, headPitch: 0.02, earR: 0.5, lookX: -0.55, rhx: 0.62, rhy: 1.3, rhz: 0.2, rhr: 2.7, curl: 0.35, browL: 0.35, browR: -0.12, browY: 0.04, lidL: 0.3, lidR: 0.55, smirk: 0.3, ...WAIST_L }),
+    // he thinks he looks wonderful
+    preen: t => t < 2.6 ? { z: 1.0, lean: -0.05, headPitch: 0.42, headRoll: 0.2 * Math.sin(t * 1.6), lookY: -0.6, smirk: 1, browL: -0.2, browR: -0.2, browY: 0.06, lidL: 0.35, lidR: 0.35, lhx: -0.5, lhy: 0.55, lhz: 0.5, rhx: 0.18 + Math.sin(t * 5) * 0.14, rhy: 0.6, rhz: 0.84, rhr: 0.5, curl: 0.2 } : { z: 1.0, lean: -0.2, headPitch: -0.12, headYaw: Math.sin(t * 1.5) * 0.3, headRoll: 0.1, smirk: 1, browY: 0.07, lidL: 0.45, lidR: 0.45, ...WAIST_L, ...WAIST_R, lhy: 0.72, rhy: 0.72, roll: Math.sin(t * 3) * 0.08 },
     // delight, then needlework
     new: t => t < 1.3 ? { z: 1.0, lean: -0.12, headPitch: -0.12, browY: 0.13, browL: -0.15, browR: -0.15, lidL: 0, lidR: 0, squint: 0, earL: 0.7, earR: 0.7, smirk: 1, crouch: t < 0.3 ? 0.09 : -0.03, lhx: -0.5, lhy: 0.95, lhz: 0.5, rhx: 0.5, rhy: 0.95, rhz: 0.5, lhr: 2.6, rhr: 2.6, curl: 0.1 }
       : t < 3.7 ? { z: 1.05, lean: 0.1, headPitch: 0.5, lookY: -0.6, browL: 0.32, browR: 0.32, smirk: 0.7, lidL: 0.35, lidR: 0.3, lhx: -0.3, lhy: 0.5, lhz: 0.78, lhr: 1, rhx: 0.12 + Math.sin(t * 7) * 0.2, rhy: 0.62 + Math.max(0, Math.sin(t * 7 + 1)) * 0.34, rhz: 0.86, rhr: 1, curl: 1.3, needle: 1 }
+      : t < 5.1 ? { z: 1.0, lean: -0.05, headPitch: 0.42, headRoll: 0.2, lookY: -0.6, lookX: 0.1, smirk: 1, browL: -0.2, browR: -0.2, browY: 0.07, lidL: 0.35, lidR: 0.35, lhx: -0.5, lhy: 0.5, lhz: 0.5, rhx: 0.18 + Math.sin(t * 5) * 0.12, rhy: 0.6, rhz: 0.84, rhr: 0.5, curl: 0.2 }
         : { z: 1.05, lean: -0.14, headPitch: -0.08, headRoll: 0.18, smirk: 1, browY: 0.07, lhx: -0.52, lhy: 0.2, lhz: 0.38, rhx: 0.52, rhy: 0.2, rhz: 0.38, lidL: 0.4, lidR: 0.62 },
     // The best joke he has. Freeze, slow turn, lean into the lens, say nothing for too long, then the tape. main.ts cuts the sound to these times.
     repeat: t => { const turn = smooth(0.9, 2.1, t), near = smooth(2.0, 3.0, t), eyes = smooth(0.7, 1.0, t);
@@ -325,14 +332,14 @@ export function makeNibs(hostage: HTMLCanvasElement) {
     good: t => t < 0.9 ? { z: 0.5, lean: -0.3, headPitch: -0.2, lidL: 0, lidR: 0, squint: 0, browY: 0.15, browL: -0.3, browR: -0.3, earL: 0.9, earR: 0.9, frown: 1, smirk: 0, lhx: -0.5, lhy: 1.0, lhz: 0.45, rhx: 0.5, rhy: 1.0, rhz: 0.45, curl: 0 }
       : t < 3.1 ? { z: 0.5, crouch: 0.13, lean: 0.44, headPitch: 0.42, headRoll: 0.12, earL: -1.0, earR: -1.0, lidL: 0.75, lidR: 0.75, browL: -0.5, browR: -0.5, grit: 1, smirk: 0, lhx: -0.5, lhy: 0.4, lhz: 0.55, rhx: 0.5, rhy: 0.4, rhz: 0.55, curl: 0.9, lookY: -0.6 }
         : { z: 0.35, yaw: -0.85, headYaw: t > 4 ? 0.7 : -0.1, headPitch: 0.1, frown: 1, smirk: 0, lidL: 0.6, lidR: 0.5, browL: 0.45, browR: 0.45, browY: -0.05, earL: -0.6, earR: -0.6, lhx: 0.2, lhy: 0.5, lhz: 0.68, rhx: -0.2, rhy: 0.58, rhz: 0.72, lhr: 1.5, rhr: 1.5, curl: 1 },
-    distress: t => ({ z: 0.95, crouch: 0.05, lean: 0.08, headRoll: 0.09, headPitch: 0.05, browL: -0.36, browR: -0.36, browY: 0.02, lidL: 0.24, lidR: 0.24, squint: 0.05, smirk: 0.15, earL: -0.45, earR: -0.45, lhx: -0.14, lhy: 0.36, lhz: 0.66, rhx: 0.14, rhy: 0.36, rhz: 0.66, lhr: 0.5, rhr: 0.5, curl: 0.9, lookX: Math.sin(t * 0.5) * 0.08 }),
+    distress: t => ({ z: 0.95, crouch: 0.05, lean: 0.08, headRoll: 0.09, headPitch: 0.05, browL: -0.36, browR: -0.36, browY: 0.02, lidL: 0.24, lidR: 0.24, squint: 0.05, smirk: 0.15, earL: -0.45, earR: -0.45, lhx: -0.14, lhy: 0.5, lhz: 0.7, rhx: 0.14, rhy: 0.5, rhz: 0.7, lhr: 0.5, rhr: 0.5, curl: 0.9, lookX: Math.sin(t * 0.5) * 0.08 }),
     sulk: t => ({ z: -0.35, x: 0.4, yaw: 2.5, crouch: 0.16, lean: 0.42, headPitch: 0.35, headYaw: t % 4 > 3 ? 0.85 : 0, earL: -1.1, earR: -1.1, frown: 1, smirk: 0, lidL: 0.6, lidR: 0.6 }),
     shrug: t => { const s = pulse(t, 0.3, 1.7), b = t > 2.1; return { z: 0.95, headRoll: s * 0.32, crouch: -0.03 * s, lhx: -0.62, lhy: 0.3 + s * 0.5, lhz: 0.42, lhr: s * 1.5, rhx: b ? 0.06 : 0.62, rhy: b ? 1.18 + Math.sin(t * 9) * 0.03 : 0.3 + s * 0.5, rhz: b ? 0.74 : 0.42, rhr: b ? 2.4 : -s * 1.5, biscuit: b ? 1 : 0, browY: s * 0.12, browL: 0, browR: 0, smirk: 0.3, lidL: 0.4, lidR: 0.4, curl: b ? 1.1 : 0.1 }; },
     gloat: t => ({ z: 1.1, lean: -0.18, headPitch: -0.22, headRoll: Math.sin(t * 6) * 0.07, crouch: Math.abs(Math.sin(t * 6)) * 0.05, smirk: 1, browL: 0.4, browR: 0.4, browY: 0.06, lidL: 0.4, lidR: 0.4, lhx: -0.12, lhy: 0.6 + Math.sin(t * 8) * 0.04, lhz: 0.68, rhx: 0.12, rhy: 0.6 - Math.sin(t * 8) * 0.04, rhz: 0.68, curl: 1.1 }),
     talk: t => ({ z: 0.95, x: Math.sin(t * 0.7) * 0.12, lean: 0.06 + Math.sin(t * 2.1) * 0.05, headYaw: Math.sin(t * 1.3) * 0.22, headRoll: Math.sin(t * 1.9) * 0.12, browL: 0.25 + Math.sin(t * 2.7) * 0.25, browR: 0.1 + Math.sin(t * 2.2 + 1) * 0.3, browY: 0.04, lhx: -0.5, lhy: 0.55 + Math.sin(t * 2.6) * 0.16, lhz: 0.55, lhr: 1.6, rhx: 0.5, rhy: 0.6 + Math.sin(t * 2.6 + 1.7) * 0.2, rhz: 0.6, rhr: 1.8, curl: 0.35, smirk: 0.7 }),
     warn: t => ({ z: 1.35 * smooth(0, 1.4, t), crouch: 0.2 * smooth(0, 1.4, t), lean: 0.12, headPitch: 0.02, headRoll: 0, browL: 0.62, browR: 0.62, browY: -0.05, lidL: 0.42, lidR: 0.42, squint: 0.7, smirk: 0.2, grit: t < 1.4 ? 1 : 0, prop: smooth(1.4, 1.9, t), rhx: 0.34, rhy: 0.9, rhz: 0.74, rhr: Math.PI, lhx: -0.3, lhy: 1.0 + Math.sin(t * 5) * 0.03, lhz: 0.75, lhr: 2.9, point: 1, curl: 1.3 }),
   };
-  const IDLE: Act[] = ['stare', 'watch', 'stare', 'cocoa', 'steeple', 'threat', 'stare', 'count', 'point', 'knit'];
+  const IDLE: Act[] = ['stare', 'watch', 'stare', 'cocoa', 'steeple', 'threat', 'stare', 'preen', 'count', 'point', 'knit'];
   let idleAt = 0;
   function play(a: Act, hold = 0) { done?.(); done = null; act = a; t0 = time; dur = Math.max(LEN[a], hold); queue = []; return new Promise<void>(r => { done = r; }); }
 
@@ -342,7 +349,7 @@ export function makeNibs(hostage: HTMLCanvasElement) {
   function update(dt: number, mouthOpen: number) {
     time += dt; const t = time - t0;
     if (act === 'threat' && t > 2.4 && !rang) { rang = true; onBell(); } else if (t < 2.4) rang = false;
-    if (t > dur) { done?.(); done = null; act = queue.shift() ?? (mood < 0 ? 'sulk' : IDLE[idleAt++ % IDLE.length]); t0 = time; dur = LEN[act]; }
+    if (t > dur) { done?.(); done = null; act = queue.shift() ?? (mood < 0 ? 'sulk' : IDLE[idleAt++ % IDLE.length]); if (act === 'preen' && !patches.length) act = 'stare'; t0 = time; dur = LEN[act]; }
     const p = ACTS[act](time - t0);
     for (const k in REST) tgt[k] = forced[k as Ch] ?? p[k as Ch] ?? REST[k as Ch]; mouthOpen = forced.open ?? mouthOpen;
     if (mouthOpen > 0.02) { tgt.headPitch -= mouthOpen * 0.12; tgt.browY += mouthOpen * 0.03; }
@@ -374,13 +381,13 @@ export function makeNibs(hostage: HTMLCanvasElement) {
     ears[0].rotation.set(0, -vel.headYaw * 0.03, -0.12 - c.earL * 0.45 - vel.headPitch * 0.03 + Math.sin(time * 2.3) * 0.02); ears[1].rotation.set(0, -vel.headYaw * 0.03, 0.12 + c.earR * 0.45 + vel.headPitch * 0.03);
     tail.forEach((g, i) => { g.rotation.z = -0.36 - i * 0.05 - vel.headRoll * 0.05 - vel.x * 0.09 + Math.sin(time * 1.7 - i * 0.6) * 0.03 + (CALM ? 0 : Math.sin(time * 27 - i * 0.9) * 0.2 * c.jingle); g.rotation.x = -vel.headPitch * 0.045 - vel.z * 0.05 + (i ? 0.12 : 0); });
     nose.rotation.x = 0.06 + Math.max(0, Math.sin(time * 0.9) - 0.93) * Math.sin(time * 40) * 1.2;
-    for (const p of patches) { const a = time - p.born, s = a < 0.9 ? 1 + Math.exp(-a * 5) * Math.cos(a * 19) * 0.75 : 1; p.g.scale.setScalar(Math.max(0.05, s)); p.bulbs.forEach((b, i) => { b.emissiveIntensity = CALM || Math.sin(time * 4 + i * 1.6 + p.id) > 0 ? 3.2 : 0.15; }); }
+    for (const p of patches) { const a = time - p.born, s = a < 0.9 ? 1 + Math.exp(-a * 5) * Math.cos(a * 19) * 0.75 : 1; p.g.scale.setScalar(Math.max(0.05, s)); p.lights.forEach((l, i) => l.color.setScalar(CALM || (Math.floor(time * 1.6) + i) % 2 ? 2.6 : 0.12)); /* under two changes a second */ }
     bulb.rotation.z = CALM ? 0 : Math.sin(time * 0.9) * 0.045; bulb.rotation.x = CALM ? 0 : Math.cos(time * 0.73) * 0.03;
     lamp.intensity = 8.5 * (stress && !CALM && Math.sin(time * 23) * Math.sin(time * 7.1) > 0.75 ? 0.55 : 1);
   }
 
-  function frame(tight: number) { cam.position.set(0, 1.66, 3.0 - tight * 0.3); cam.lookAt(0, 1.5 + tight * 0.1, 0.2); cam.updateMatrixWorld(); }
+  function frame(tight: number) { cam.position.set(0, 1.6, 3.12 - tight * 0.3); cam.lookAt(0, 1.45 + tight * 0.1, 0.2); cam.updateMatrixWorld(); }
   frame(0);
   return {
-    setHostage: (c: HTMLCanvasElement) => { drawPhoto(photoC.getContext('2d')!, c); const m = photo.material as THREE.MeshStandardMaterial; m.map!.needsUpdate = m.emissiveMap!.needsUpdate = true; }, scene, cam, update, play, bell: (f: () => void) => { onBell = f; }, pose: (p: Pose & { open?: number }) => { forced = p; }, skip: (s: number) => { t0 -= s; dur += s; }, clearPatches() { for (const p of patches) torso.remove(p.g); patches.length = 0; }, addPatch, shamePatch, patches, setDate, setTape, frame, setMood: (m: number) => { mood = m; }, setStress: (s: number) => { stress = s; }, busy: () => !!done, get act() { return act; }, spot: (id: number) => patches.find(p => p.id === id) };
+    setHostage: (c: HTMLCanvasElement) => { drawPhoto(photoC.getContext('2d')!, c); const m = photo.material as THREE.MeshStandardMaterial; m.map!.needsUpdate = m.emissiveMap!.needsUpdate = true; }, scene, cam, update, play, bell: (f: () => void) => { onBell = f; }, pose: (p: Pose & { open?: number }) => { forced = p; }, skip: (s: number) => { t0 -= s; dur += s; }, clearPatches() { for (const p of patches) for (const o of [p.g, ...p.more]) o.removeFromParent(); patches.length = 0; handL.visible = true; }, addPatch, shamePatch, patches, setDate, setTape, frame, setMood: (m: number) => { mood = m; }, setStress: (s: number) => { stress = s; }, busy: () => !!done, get act() { return act; }, spot: (id: number) => patches.find(p => p.id === id) };
 }
