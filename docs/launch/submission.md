@@ -15,7 +15,7 @@ https://ransom-elf-caoge.sprites.app
 TO FILL IN: the address of the public repository.
 
 ## Video
-TO FILL IN, optional: the final take.
+TO FILL IN, optional: the final take. A rough cut with stand-in words and voice is in docs/video/rough-cut.mp4; do not submit that one.
 
 ## Connectors
 - **Box** (VAULT only): keeps the encrypted photo and the record of every event. The elf is refused.
