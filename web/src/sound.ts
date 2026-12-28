@@ -43,6 +43,7 @@ export const fx = {
   sting() { [196, 207.6, 293.7].forEach(f => tone('sawtooth', f, 0, 1.5, 0.05, f * 0.985)); tone('sine', 55, 0, 1.4, 0.4, 38); },
   tick() { hiss(0, 0.02, 3800, 6, 0.25); },
   fizz() { hiss(0, 0.35, 6200, 1, 0.03); },
+  bell() { for (let i = 0; i < 9; i++) { tone('sine', 2650 + (i % 3) * 210, i * 0.115, 0.22, 0.05); tone('sine', 5400 + (i % 2) * 300, i * 0.115, 0.12, 0.02); } },
   good() { [392, 523, 659].forEach((f, i) => tone('triangle', f, i * 0.09, 0.35, 0.09)); },
   coal() { tone('sine', 90, 0, 0.35, 0.5, 40); hiss(0, 0.18, 320, 1, 0.5); },
   wind() { for (let i = 0; i < 12; i++) hiss(i * 0.07, 0.03, 1500 + i * 130, 5, 0.18); tone('sawtooth', 60, 0, 0.9, 0.05, 330); },

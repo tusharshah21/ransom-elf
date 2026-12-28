@@ -2,7 +2,7 @@ import { respond, type Mood, type Tape } from '../../elf/nibs.ts';
 import { CALM, canvas, clamp } from './felt.ts';
 import * as live from './liveVault.ts';
 import * as demo from './mockVault.ts';
-import type { Act } from './nibs.ts';
+import { REPEAT, type Act } from './nibs.ts';
 import { fx, isMuted, mouthAt, mute, say, unlock, type Line } from './sound.ts';
 import { dolly, moved, nibs, patchUnder, perf, prop, renderer, room, run, shake } from './stage.ts';
 
@@ -55,11 +55,11 @@ async function hear(text: string) {
     await wait(2.6); nibs.addPatch(i); fx.pop(); shake(0.2); moved();
   } else if (reply.mood === 'repeat' && i !== null) {
     // the silence is the joke: he stops, turns, and only then reaches for the tape
-    nibs.setTape(tapes[i].label); void nibs.play('repeat', 9); caption('...'); await wait(CALM ? 0.6 : 1.55); if (id !== job) return;
-    fx.sting(); room.glitch(0.8); shake(0.32); osd = 'PLAYBACK  TAPE ' + String(i + 1).padStart(2, '0'); room.pullTape(i, true); fx.tape();
+    nibs.setTape(tapes[i].label); void nibs.play('repeat', 60); caption('...'); await wait(REPEAT.lean + 0.9); if (id !== job) return; fx.tick(); await wait(0.8); if (id !== job) return; fx.tick();
+    await wait(REPEAT.tape - REPEAT.lean - 1.7); if (id !== job) return; fx.sting(); shake(0.3); caption('(He has found a tape.)');
+    await wait(REPEAT.press - REPEAT.tape); if (id !== job) return; room.glitch(0.8); osd = 'PLAYBACK  TAPE ' + String(i + 1).padStart(2, '0'); room.pullTape(i, true); fx.tape();
     line = say(reply.line, performance.now() / 1000); caption(reply.line); idleAt = clockNow + line.dur + 24;
-    nibs.play('repeat', line.dur + 2); nibs.skip(1.5);
-    await wait(1.2); nibs.shamePatch(i); fx.pop(); await wait(line.dur - 0.8); osd = ''; room.pullTape(i, false); if (id === job) dolly(0);
+    await wait(1.2); nibs.shamePatch(i); fx.pop(); await wait(line.dur - 0.8); osd = ''; room.pullTape(i, false); if (id === job) { dolly(0); void nibs.play('stare'); }
   } else await speak(reply.line, ACT[reply.mood], id, reply.mood === 'distress');
 }
 async function play(i: number) {
@@ -157,7 +157,8 @@ async function open() {
   room.ring(); if (!isMuted()) fx.ring(); caption('Your phone is ringing. Hold it down and plead with him, or just start typing.');
 }
 for (const t of ['pointerdown', 'keydown']) addEventListener(t, () => { if (opening) { opening = false; dolly(0, 5); caption('Hold the red phone and plead, or just start typing.'); } }, true);
-const IDLE = ['Tick. Tock. Felt hands, real deadline.', 'I can hear you not doing it.', 'The hostage says hello. The hostage also says hurry.', 'I knitted the hostage a small chair. You are welcome.', 'Go on, ring me. I do love a story.'];
+const IDLE: [string, Act][] = [['Tick. Tock. Felt hands, real deadline.', 'watch'], ['I can hear you not doing it.', 'point'], ['The hostage says hello. The hostage also says hurry. Cocoa is very hot.', 'cocoa'], ['One excuse. Two excuses. I am running out of fingers.', 'count'], ['Go on, ring me. I do love a story.', 'steeple']];
+nibs.bell(() => fx.bell());
 
 // ---------- CCTV overlay ----------
 const g = room.osdC.getContext('2d')!; let osdKey = '';
@@ -187,7 +188,7 @@ if (LIVE) { room.parts.clock.visible = false; clockP.hidden = true; quitP.say('Q
 run((dt, now) => {
   clockNow += dt; drawOsd();
   const s = vault.status(), left = (s.warningEndsAt ?? s.deadlineAt ?? 0) - vault.now(); if (!over) room.setBurn(clamp(1 - left / 864e5, 0.02, 0.995));
-  if (!over && !holding && clockNow > idleAt && !slip.classList.contains('open') && !document.hidden) { idleAt = clockNow + 45; void speak(IDLE[turn++ % IDLE.length], 'talk'); }
+  if (!over && !holding && clockNow > idleAt && !slip.classList.contains('open') && !document.hidden) { idleAt = clockNow + 45; void speak(...IDLE[turn++ % IDLE.length]); }
   return mouthAt(line, now);
 });
 Object.assign(window, { elf: { patchUnder, nibs, room, renderer, vault: LIVE ? live : demo, perf, hear, dolly, tapes: () => tapes } }); // for the playtest script
