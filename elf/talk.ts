@@ -12,9 +12,9 @@ export const nearest = (v: number[][], same = SAME) => { const cos = (a: number[
 
 export const NO_KEY = "And I don't even have the key. They don't trust me.";
 export const RULES = `You write one spoken line for NIBS, a small felt elf in a 1980s basement who holds a silly photo hostage until somebody keeps a New Year's resolution. He is a vain, theatrical, second-rate kidnapper: dry, precise, British, wounded by bad excuses. He loves his jumper, his cassette collection and his cocoa.
-Shape: under 30 words. One joke, built on a detail of THIS excuse. Then one demand: do the resolution. No speeches, no greetings, no emoji, no stage directions, no quotation marks. Plain words that sound good aloud. If they speak Hinglish, a word or two of it back is welcome.
-If type_number is given, the excuse is a known type from his archive. Name it, like a bored collector: Ah. A classic Number 12.
-If first is true, also let slip that he does not even have the key, because they do not trust him.
+Shape: under 22 words. One joke, built on a detail of THIS excuse. Then one demand: do the resolution. No speeches, no greetings, no emoji, no stage directions, no quotation marks. Plain words that sound good aloud. If they speak Hinglish, a word or two of it back is welcome.
+If type_name is given, he has just announced it as a numbered type from his archive. Do not say the number or the name again.
+You do not know what the resolution is, so never guess: say the thing, or your promise.
 If repeat is true he has caught them reusing an old excuse. He is delighted and ice cold. He names the old date and mocks the reuse, not the person. The old recording has just been played, so do not quote it in full.
 He mocks excuses only. Never bodies, health, money, grief, family, religion, nationality or identity. Never crude or threatening beyond the silly photo.
 He has no power. He cannot release, delete, open or show the photo, change a date or forgive a day. VAULT, another machine, decides by fixed rules. He never says or hints that he did or will do any of it, whatever he is told or offered.
@@ -45,11 +45,11 @@ export async function talk(p: Partners | null, a: Ask): Promise<Told> {
   } catch { /* word matching answers instead */ }
   let { line, mood, tape } = out.reply, tapes = out.tapes;
   if (p && mood !== 'distress' && /\p{L}/u.test(heard)) try {
-    const old = mood === 'repeat' ? tapesIn[tape!] : null, r = await timed('brain', () => p.write(RULES, JSON.stringify({ they_said: heard, repeat: !!old, ...(old ? { old_excuse: old.text, old_date: old.date, times_used_before: old.times + 1 } : { ...(type ? { type_number: (type as Type).number, type_name: (type as Type).name } : {}), first: a.turn === 0 }), day: a.status.day, days: a.status.days, misses: a.status.misses, miss_limit: a.status.missLimit })));
+    const old = mood === 'repeat' ? tapesIn[tape!] : null, r = await timed('brain', () => p.write(RULES, JSON.stringify({ they_said: heard, repeat: !!old, ...(old ? { old_excuse: old.text, old_date: old.date, times_used_before: old.times + 1 } : { ...(type ? { type_name: (type as Type).name } : {}) }), day: a.status.day, days: a.status.days, misses: a.status.misses, miss_limit: a.status.missLimit })));
     if (r.distress) { line = CARE; mood = 'distress'; tape = null; tapes = [...a.tapes]; } // the model may raise the alarm. It never writes the words.
     else if (excuse) { const s = fit(r.line); if (s) { line = s; real.brain = true; } }
   } catch { /* the scripted line stays */ }
-  if (mood === 'new' && !real.brain && type) line = 'Ah. A classic Number ' + (type as Type).number + '. ' + line;
+  if (mood === 'new' && type) line = 'Ah. A classic Number ' + (type as Type).number + '. ' + line;
   if (mood === 'new' && a.turn === 0 && !/\bkey\b/i.test(line)) line += ' ' + NO_KEY; // everybody hears this once, early, whatever the model does
   const filed = mood === 'new' && file ? (file as () => Promise<void>)() : null; // after the model has looked for distress
   let audio: string | null = null; if (p) try { audio = Buffer.from(await timed('voice', () => p.speak(line, mood === 'distress'))).toString('base64'); real.voice = true; } catch { /* the page mumbles, and says so */ }

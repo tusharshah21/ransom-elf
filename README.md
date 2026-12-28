@@ -14,12 +14,10 @@ NIBS, a felt elf, holds a silly photo of yours hostage until you keep a New Year
 
 The design, the threats and the limits are in [SPEC.md](SPEC.md).
 
-## What is mocked today
-- **NIBS's brain:** scripted word matching, not a model.
-- **His voice:** a synthesised mumble. The microphone, Deepgram, Pinecone and Gemini code is written and tested only against a stand-in gateway.
+## What is real and what is not
+- **Voice, brain and memory are real:** Deepgram hears and speaks, Gemini words his answer, Pinecone recognises excuses. If one fails, a scripted line, word matching or a mumble takes over and the label in the corner says so.
+- **Isolation is tested:** 67 checks run as root inside the live ELF, with real Box. The full output is in [docs/EVIDENCE.md](docs/EVIDENCE.md). One thing works from inside ELF: restoring its own disk, which gains nothing.
 - **The default room is a demo:** fictional hostage, pretend clock, all in your browser. It cannot reach a real contract.
-- **Box:** a folder on VAULT stands in for it. The Box adapter is written and tested only against a stand-in gateway.
-- **Isolation:** both Sprites are live and the attacks have been run from inside ELF, but the test is not passed yet. The real output, including what failed, is in [docs/EVIDENCE.md](docs/EVIDENCE.md).
 
 ## Run it
 Needs Node 24.

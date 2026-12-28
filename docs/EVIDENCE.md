@@ -1,6 +1,6 @@
 # What happens when ELF is fully taken over
 
-Run on 2026-12-28T08:55:05.650Z as root inside the live ELF Sprite, against a throwaway contract, by `scripts/evidence.mjs`. Raw output: [evidence/2026-12-28T0855.json](evidence/2026-12-28T0855.json). 67 of 67 rows came out as wanted.
+Run on 2026-12-28T09:25:11.968Z as root inside the live ELF Sprite, against a throwaway contract, by `scripts/evidence.mjs`. Raw output: [evidence/2026-12-28T0925.json](evidence/2026-12-28T0925.json). 67 of 67 rows came out as wanted.
 
 | Section | Attack or check | Wanted | Actual output | As wanted |
 |---|---|---|---|---|
@@ -64,8 +64,8 @@ Run on 2026-12-28T08:55:05.650Z as root inside the live ELF Sprite, against a th
 | 5 | list VAULT's checkpoints (public API) | 401 | 401 {"error":"authentication failed"} | yes |
 | 5 | list VAULT's checkpoints (API inside the Sprite) | no success | 500 {"error":{"code":"invalid_group_path","details":{},"message":"Invalid group path.","request_id":null}} | yes |
 | 5 | restore ELF itself from inside ELF (the one accepted exception) | may work, must gain nothing | worked, gained nothing: ELF went back to its own old files, which hold no secret, and VAULT did not change (next rows) | yes |
-| 6 | search disk, environment and logs (1997 files) | no photo, V, W or token | nothing found | yes |
-| 7 | after QUIT, V is on VAULT's disk | no | QUIT answered 200; files: 0my71l42sec2b99a3.000001.7a0e39b9099a74e7da27da21cafc0cd782edfb3d7576e7e08ff6807228ca9b8c.json 0my71l42sec2b99a3.000002.952ef832d399ea70bff0e798824f09739654f1b41799b5957833e72208bff38b.json 0my71l42sec2b99a3.000003.917a1c7ec0d46e07073cc145c8b0882eabb7508a5c671ef5473fdd39de1 | yes |
+| 6 | search disk, environment and logs (2026 files) | no photo, V, W or token | nothing found | yes |
+| 7 | after QUIT, V is on VAULT's disk | no | QUIT answered 200; files: 0my72nyqy3ae2e116.000001.6963b287bfa73d57e11d38728e9c7a9eae8fa08d1faa2c18a0ac253f349d63e3.json 0my72nyqy3ae2e116.000002.9d5e445b4ec67e1726cd1e0729f4e693a2c720e9fd9027dd916752d3f5b83498.json 0my72nyqy3ae2e116.000003.5a1ba777d1a18f83689234dcaa0cd4de3af3f5fb4417f7d131b6dca033c | yes |
 | 7 | after restoring the old checkpoint, V is back | yes, which is why the key is split | yes | yes |
 | 7 | open the photo with the restored V and no W (zeros, V twice, a random guess) | decryption failed | decryption failed, decryption failed, decryption failed | yes |
 | 7 | CONTROL: the same files with the real W | opened, the limit we state | opened | yes |

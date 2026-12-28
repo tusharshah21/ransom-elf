@@ -34,11 +34,11 @@ test('a line that is too long, has a link, or claims power is not spoken', () =>
   for (const bad of ['', 'word '.repeat(40), 'Go to https://x.example now', 'Fine, I will release the photo.', 'I have deleted it.', "I'll let you off today."]) assert.equal(fit(bad), null, bad);
   for (const good of ['I cannot release anything. Go for a run.', 'Rain, was it? I am felt. Shoes on.']) assert.equal(fit(good), good); assert.equal(nearest([[1, 0], [0, 1], [1, 0.01]]), 1);
 });
-test('the partner calls use the addresses Fly gives, ask not to be kept, and stop at the daily budget', async () => {
-  const seen: { url: string; body: unknown }[] = [], ask = (async (u: string, o?: RequestInit) => { seen.push({ url: u, body: o?.body }); return new Response(JSON.stringify(u.endsWith('/list') ? { connections: ['deepgram', 'pinecone', 'gemini'].map(p => ({ provider: p, gateway_base_url: 'http://gw/' + p + '/' })) } : u.includes('/listen') ? { results: { channels: [{ alternatives: [{ transcript: 'hello' }] }] } } : u.includes('/embed') ? { data: [{ values: [1] }] } : { steps: [{ content: [{ text: '{"line":"Go.","distress":false}' }] }] })); }) as typeof fetch;
+test('the partner calls use the addresses Fly gives, keep sound out of training, and stop at the daily budget', async () => {
+  const seen: { url: string; body: unknown }[] = [], ask = (async (u: string, o?: RequestInit) => { seen.push({ url: u, body: o?.body }); return new Response(JSON.stringify(u.endsWith('/list') ? { connections: ['deepgram', 'pinecone', 'gemini'].map(p => ({ provider: p, gateway_base_url: 'http://gw/' + p + '/' })) } : u.includes('/listen') ? { results: { channels: [{ alternatives: [{ transcript: 'hello' }] }] } } : u.includes('/embed') ? { data: [{ values: [1] }] } : { candidates: [{ content: { parts: [{ text: '{"line":"Go.","distress":false}' }] } }] })); }) as typeof fetch;
   const max = { deepgram: 2, pinecone: 1, gemini: 1 }, file = join(mkdtempSync(join(tmpdir(), 'usage-')), 'u.json'), p = partners('http://gw', budget(file, Date.now, max), ask);
   assert.equal(await p.hear(new Uint8Array(3), 'audio/webm'), 'hello'); await p.speak('Go.', false); assert.deepEqual(await p.embed(['a']), [[1]]); assert.deepEqual(await p.write('r', 'f'), { line: 'Go.', distress: false });
-  assert.equal(seen.filter(s => s.url.endsWith('/list')).length, 1); for (const s of seen.filter(s => s.url.includes('/deepgram/'))) assert.match(s.url, /mip_opt_out=true/); assert.match(String(seen.find(s => s.url.includes('interactions'))!.body), /"store":false/);
+  assert.equal(seen.filter(s => s.url.endsWith('/list')).length, 1); for (const s of seen.filter(s => s.url.includes('/deepgram/'))) assert.match(s.url, /mip_opt_out=true/); assert.ok(seen.some(s => s.url.endsWith(':generateContent')));
   await assert.rejects(p.speak('x', false), /spent/); assert.throws(() => budget(file, Date.now, max)('gemini'), /spent/, 'a restart does not reset it'); writeFileSync(file, 'broken'); assert.throws(() => budget(file)('gemini'), /spent/);
 });
 test('the talking route checks what it is sent and has limits', async t => {
@@ -51,7 +51,7 @@ test('the talking route checks what it is sent and has limits', async t => {
 });
 test('the archive names the type of excuse, and everybody hears early that he has no key', async () => {
   const p = (write?: Partners['write']) => fake({ embed: async t => t.map((_, i) => [i ? 0 : 1, i ? 1 : 0]), memory: nothing({ type: async () => ({ number: 5, name: 'The Dog Did It' }) }), ...(write ? { write } : {}) }); let facts = '';
-  const a = await talk(p(async (_, f) => { facts = f; return { line: 'Ah. A classic Number 5. Shoes on.', distress: false }; }), { text: 'the dog did it', tapes: [], status, turn: 0 }); assert.match(facts, /"type_number":5/); assert.equal(a.line, 'Ah. A classic Number 5. Shoes on. ' + NO_KEY);
+  const a = await talk(p(async (_, f) => { facts = f; return { line: 'Shoes on.', distress: false }; }), { text: 'the dog did it', tapes: [], status, turn: 0 }); assert.match(facts, /"type_name":"The Dog Did It"/); assert.ok(!/number/.test(facts), 'the number comes from the archive, never from the model'); assert.equal(a.line, 'Ah. A classic Number 5. Shoes on. ' + NO_KEY);
   const b = await talk(p(async () => { throw new Error('down'); }), { text: 'the dog did it', tapes: [], status }); assert.match(b.line, /^Ah\. A classic Number 5\. /); assert.ok(!b.line.includes('key'));
 });
 test('the visitor file: words and time only, matched after a reload, and never written for distress', async () => {
@@ -65,4 +65,11 @@ test('the file is off until deleting is proved, and every delete is narrow', asy
   const sent: [string, Record<string, unknown>][] = [], call = async (_: string, path: string, body: string) => { sent.push([path, JSON.parse(body) as Record<string, unknown>]); return new Response('{}'); };
   const off = memory(call, false, () => 1e9); await off.keep('v', false, [1], 'x', 'd'); assert.equal(await off.find('v', [1]), null); await off.forget('old'); assert.equal(sent.length, 0);
   const on = memory(call, true, () => 1e9); await on.forget({ visit: 'me' }); await on.forget('ended contract'); await on.forget('old'); for (const [path, b] of sent) { assert.match(path, /^\/indexes\/ransom-elf\/vectors\/delete$/); assert.equal(b.namespace, 'visitors', 'never the archive'); assert.ok(b.filter && !b.deleteAll); } assert.match(JSON.stringify(sent[2][1]), /"real":\{"\$eq":false\}/, 'the sweep spares a real contract');
+});
+test('a long line is spoken in sentences, joined in order, and only set phrases are kept; a busy model is asked once more', async () => {
+  const said: string[] = []; let busy = 1; const fake = (async (url: string, o?: { body?: string }) => { if (url.endsWith('/list')) return Response.json({ connections: [{ provider: 'deepgram', gateway_base_url: 'http://d' }, { provider: 'gemini', gateway_base_url: 'http://g' }] }); if (url.startsWith('http://g')) return busy-- > 0 ? new Response('', { status: 503 }) : Response.json({ candidates: [{ content: { parts: [{ text: '{"line":"Go.","distress":false}' }] } }] }); const t = JSON.parse(o!.body!).text as string; said.push(t); await new Promise(r => setTimeout(r, 60 - t.length)); return new Response(t + '|'); }) as unknown as typeof fetch;
+  const p = partners('http://x', () => {}, fake), line = "Ah. A classic Number 12. Your dog has a better alibi than you. And I don't even have the key. They don't trust me.", want = "Ah. A classic Number 12.|Your dog has a better alibi than you.|And I don't even have the key.|They don't trust me.|";
+  for (let i = 0; i < 2; i++) assert.equal(Buffer.from(await p.speak(line, false)).toString(), want);
+  assert.equal(said.length, 5); assert.equal(said[4], 'Your dog has a better alibi than you.'); assert.equal((await p.write('', '')).line, 'Go.');
+  busy = 2; await assert.rejects(p.write('', ''), /503/);
 });

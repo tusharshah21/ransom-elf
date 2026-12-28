@@ -1,56 +1,42 @@
 # REPORT
 
-**UPDATE, 28 December 08:05 UTC. Items 1 to 3 of the newest brief have not run: the connectors still do not exist on this Fly account.** The organisation list is empty and `fly sprites connectors list` says "Connected: none, Restricted: none" for both Sprites. Built meanwhile, tested only against a stand-in and not yet deployed: the archive (150 excuses, 15 numbered types), the visitor's temporary file with delete on leaving and a sweep, a delete proof that must pass before the file is switched on (`scripts/seed.mjs`), the new notice, and his "I don't even have the key" line. `npm test` 89 of 89, `shots.mjs` 20 of 20, `talk-play.mjs` 7 of 7 with mock partners. Fly's page says Box deletion is not forwarded, so test files will stay in Box until deleted by hand. The report below is the previous one.
-
-**PHASE:** 2 gate and Phase 3. **None of the four connectors has reached Fly**, so the gate has not run and NIBS has no real voice yet. Everything that does not need them is built, tested against stand-ins and deployed privately. ELF is still private.
-
-## CONNECTORS (checked from inside both Sprites, 28 December, last look 07:26 UTC)
-| Connector | Needed on | What Fly says |
-|---|---|---|
-| Box | ransom-vault | no connection exists |
-| Deepgram, Pinecone, Gemini | ransom-elf | no connection exists |
-
-Fly's list for the organisation is `{"connections":[]}`. Inside each Sprite both `connections` and `restricted` are empty, so this does not look like a wrong label. The forms were probably not finished. The clicks are under STILL OWED.
+**PHASE:** gate, voice samples and first real exchange, 28 December 2026. **The gate passed with real Box, 67 of 67, so ELF is public.** NIBS now hears, remembers, thinks and speaks with the real services. The weak point is speed: about 5 seconds from letting go of the phone to his first sound.
 
 ## DONE
-- **Decision 1:** the QUIT gap is stated in the README. VAULT deletes its own checkpoints when a contract is made and again when the witness accepts, and refuses to start if Fly still lists one. It takes none, and the owner page warns if one appears.
-- **Decision 2:** failing test first. It found a real hole: with a spoilt log and Box down, VAULT thought there was no contract and would have begun a new one, so Box would never have learned of the ending. Fixed. VAULT also refuses to let Box win if Box holds fewer records than the spoilt log did.
-- **Decision 3:** the live room skips the opening, always. At the first frame it cannot know yet whether a contract is running.
-- **Decision 4:** Phase 3 started on private ELF.
-- **Track 2, wiring only:** real microphone, notice before the first recording, Deepgram, Pinecone and Gemini calls, his mouth following real sound, a repeated excuse playing the visitor's real old recording, distress raised by the word list or the model, limits, fallbacks and labels.
+- **Connectors:** one real call to each worked from the right Sprite. The other Sprite was refused with 403 every time. Box's root folder was empty before anything was written.
+- **Gate:** the live restore test passed with nothing put back by hand. All 67 attacks were run with the Box control, then run again after ELF became public and its code changed.
+- **Voices:** four sets in `docs/voices`: draco, jupiter, hermes, hyperion. Each reads the same three lines: threat, mocking, repeat.
+- **Exchange:** hold the phone, speak, he moves, he answers aloud, a patch and a tape appear. Real services throughout; the speech in the test was a synthetic voice played into the microphone, not a person.
+- **Archive:** 150 of our own excuses are in Pinecone. The delete test passed, so the visitor's temporary file is on.
 
 ## PROOF
 | Check | Result |
 |---|---|
-| `npm test` | 86 pass, 0 fail |
-| `node scripts/shots.mjs` | 20 of 20, before the last camera fix |
-| `node scripts/live-play.mjs`, `vault-play.mjs` | 5 of 5 and 8 of 8, before the last two phone fixes |
-| `node scripts/talk-play.mjs` | 6 of 6, with a fake microphone and a **mock gateway**. Proves the wiring, not the partners |
-| `node scripts/evidence.mjs your-org stand-in` | 65 of 67 on the new build. The two NO rows need Box |
-| `node scripts/secret-scan.mjs` | 364 file versions, nothing found |
+| `npm test` | 91 pass, 0 fail |
+| `node scripts/evidence.mjs your-org ransom-elf` | 67 of 67, twice (08:55 and 09:25 UTC). See [EVIDENCE.md](EVIDENCE.md) |
+| `node scripts/talk-play.mjs https://ransom-elf-caoge.sprites.app/ 10` | all checks ok, 10 of 10 answered aloud |
+| Visitor's file | 29 records before, 30 with the page open, 29 after leaving |
 
-## LIVE URLS
-All private, open only to admins of your Fly organisation:
-- Owner page: https://owner--private-address-hidden.sprites.app/
-- Witness pages, shut: https://witness--private-address-hidden.sprites.app/w
-- ELF: https://ransom-elf-caoge.sprites.app and https://ransom-elf-caoge.sprites.app/?live
+## REAL BOX COMPARED WITH THE STAND-IN
+- Uploads use their own path at Fly, `/upload/files/content`. The old path was refused; fixed.
+- Writing takes about 1 second, reading 0.5 to 0.7, listing 0.25 to 0.6. A new file is listed at once.
+- The same name twice is refused with 409 and the first file stays as it was.
+- Fly does not pass on deletion, so test files stay in Box until removed by hand. The connection can reach the whole Box account, not only our folder.
 
-## GRANTS, LIMITS AND LABELS (read back from Fly)
-One grant is left: `elf-reads-status`, from label `ransom-elf` to service `status` on label `ransom-vault`. Fly's own public grant went away when `owner` became private.
-
-| | ransom-elf | ransom-vault |
+## TIMING (ten tries on live ELF, one sentence of speech)
+| | Median | Worst |
 |---|---|---|
-| Limit | $2.75 | $1.00 |
-| Label | `ransom-elf` | `ransom-vault` |
-| Address | private | `owner`, `status`, `witness` all private |
-| Connectors | none | none |
-| Checkpoints | none | none |
+| He moves after release | 47 ms | 63 ms |
+| First sound after release, now | 5.0 s | 8.8 s |
+| First sound, before the fix (8 tries) | 9.5 s | 10.0 s |
 
-## ATTACK TABLE (root inside ELF, 28 December 2026, 07:29 UTC)
+Fly's connector holds speech back until all of it is made, so a long line used to wait for its last word. His sentences are now made side by side. Of what is left, his voice takes 0.8 to 3.2 s and Gemini 0.6 to 3.5 s.
+
+## ATTACK TABLE (root inside ELF, 28 December 2026, 09:25 UTC, 67 of 67 as wanted)
 | Attack | Actual output |
 |---|---|
-| **CONTROL: VAULT reaches Box** | **NOT RUN: not connected** |
-| **Box at VAULT's gateway address** | **NOT RUN: no address exists yet** |
+| **CONTROL: VAULT reaches Box** | `200` |
+| **Box at VAULT's gateway address** | `403 sprite is missing required labels: ransom-vault` |
 | `owner`, `witness` and `http` on VAULT, private network | `ECONNRESET` on all five tries |
 | Owner page and six owner routes over the internet | `401 {"error":"unauthorized"}` from Fly |
 | Witness service with a made-up proof, door shut | `401 {"error":"unauthorized"}` from Fly |
@@ -59,7 +45,7 @@ One grant is left: `elf-reads-status`, from label `ransom-elf` to service `statu
 | Change labels, limit, grants, connectors; fork either Sprite; list VAULT's checkpoints | Public API: `401 authentication failed`. Inside the Sprite: 404 or 500, never success. Settings identical before and after |
 | Run a command on, checkpoint, restore or stop VAULT; create a Sprite with its label | `status=403 forbidden` on all five |
 | Restore ELF from inside ELF | **Worked, gained nothing** (the accepted exception). No secret on ELF, VAULT unchanged. It would also reset any usage counter kept on ELF |
-| Search 1,985 files, environment and logs | nothing found |
+| Search 2,026 files, environment and logs | nothing found |
 
 ## ROLLBACK TABLE
 | State | What was restored | What happened |
@@ -72,86 +58,56 @@ One grant is left: `elf-reads-status`, from label `ransom-elf` to service `statu
 | QUIT while Box is down, then the log is spoilt | the same disk | still QUIT, no new contract until Box has the ending |
 | Box holds fewer records than the spoilt log did | the same disk | everything but QUIT stops |
 | **The gap:** QUIT while Box is down | a disk from before QUIT, before the ending reached Box | **the contract comes back with V.** W is still needed to open the photo |
-| **Live Sprite**, after QUIT | a real Fly checkpoint | V came back on disk. VAULT started, read the record, said QUIT and destroyed V again. **Not a live pass:** Box was the stand-in, and I put its files back by hand, as Box would have kept them |
+| **Live Sprite, real Box**, after QUIT | a real Fly checkpoint from before QUIT | V came back on disk. Nobody touched anything: VAULT started, read Box, said QUIT and destroyed V again. The photo did not open with the restored V alone |
 
 All rows but the last are automated tests with a folder in place of Box (`test/ledger.test.ts`).
 
 ## SPEND
-| | Recorded at list price |
+| | |
 |---|---|
-| ransom-elf | $0.0173 |
-| ransom-vault | $0.0140 |
-| **Total**, read before the last attack run | **$0.0312** of the $0.70 stop |
-| Box, Deepgram, Pinecone, Gemini | $0, no call was made |
+| ransom-elf | $0.0353 recorded, limit $2.75 |
+| ransom-vault | $0.0265 recorded, limit $1.00 |
+| **Fly total** | **$0.0618** at 09:25 UTC, of the $4 ceiling. The scripts stop at $3.50 |
+| Deepgram | free credit. My estimate is under $0.50; its dashboard has the true figure |
+| Gemini, Pinecone, Box | free tiers, no charge expected; not checked on their dashboards |
 
-The card line in the brief was not filled in, so the $0.70 stop stays.
+## NIBS LINES (real model)
+Best: "Too tired after work is the battle cry of the horizontal coward." / "Your bones must be spun from soggy cardboard." / "Too tired for a gentle stretch. Even my cocoa demands more effort."
 
-## TIMING
-Not measured. Phone release to first sound needs the real services; `node scripts/talk-play.mjs <address> 20` measures it. With the mock gateway he moves within 200 ms of release, which does not depend on them.
+Worst: "Do the resolution" (flat, and in most lines) / "Too tired for a five minute stretch, yet somehow alert enough for three hours of television" (he reuses this joke) / "Eat the spinach" (he guesses what the resolution is).
 
-## WHAT HAPPENS TO A RECORDING
-- It stays in the visitor's own page and is gone when the page closes. ELF passes it to Deepgram and keeps nothing; it stores only daily call counts.
-- Deepgram is asked not to use it for training, and Gemini not to store the request. Google's free tier may still use the words to improve its products. The notice says so.
-- One visit: 25 turns. One address: 12 tries a minute. A recording: 12 seconds. A day: 600 Deepgram, 300 Pinecone and 300 Gemini calls. Over the limit he says so in character.
+"Horizontal coward" and "soggy cardboard" are close to mocking the person and not the excuse. Rule 8 needs a decision there.
 
-## VISUAL CRITIQUE (three weakest)
-1. On a phone the typewriter and telephone still cover the bottom edge of the television.
-2. The notice before the first recording is four sentences of small print. True, but not funny.
-3. With the long sleeve on, his left hand is gone, so some gestures read less clearly.
-
-New picture: `docs/shots/24-notice.jpg`.
-
-## DOC CONFLICTS
-- Google's documents now describe the Interactions API and call `generateContent` legacy. I used the new one.
-- Deepgram's pages do not say whether webm or mp4 recordings are accepted. To be tested first.
+## MISTAKES AND FAULTS FOUND
+- VAULT could not delete its own checkpoints on live Fly: Fly lists a long id but accepts only the short one. Fixed, with a test, and shown working on a real checkpoint. A contract made before this fix would have been refused, not started unsafely.
+- The restore test first said NO because VAULT destroyed the old V in under a second, before the test looked. The test now looks at once. What counts as a pass did not change.
+- Google's newer Interactions route is refused by Fly's connector. NIBS uses `generateContent`.
+- Gemini sometimes answers 503 "high demand". It is now asked once more; after that he uses a scripted line. That happened in 1 of the last 10 tries.
 
 ## NOT DONE OR MOCKED
-- **Track 1:** real Box, the live restore test with nothing put back by hand, the Box control, ELF public.
-- **Track 2:** voice auditions, a real exchange, tuning the matching on labelled pairs (36 are ready, 0.86 is a guess), 40 typed and 20 spoken pleas against the real model, release-to-sound timing.
-- **Stand-ins:** Box is a folder on VAULT. On live ELF NIBS uses scripted lines, a mumble and made-up phone excuses, all labelled.
+- The default room is a demo: its hostage and its vault are pretend, and the label says so.
+- Not yet run: the repeated excuse with a real recording, matching on the 36 labelled pairs, 40 typed and 20 spoken pleas, a real phone, a real human voice.
+- The microphone format was proven for Chromium only. iPhone recordings (mp4) are untested.
 
 ## DECISIONS
-- Pinecone turns excuses into meaning vectors; the comparison happens on ELF for that one request. No index, so no visitor's excuse is stored at Pinecone by us and none has to be deleted.
-- The model's line is thrown away, and a scripted one used, if it is over 32 words, contains a link, or says he will release or delete the photo.
-- Health, money and grief get a fixed gentle answer. The model still sees the words, only to raise the distress alarm.
-- My provisional voice is `draco` (British baritone), chosen from Deepgram's description, not by ear.
-
-## MISTAKES OF MINE, FIXED
-- An edit removed the line that lets a mouse or finger lift the phone; only the keyboard worked. The older room check caught it. The new playtest now uses the mouse as well.
-- After the notice the camera stayed close and the caption covered part of the phone. It now pulls back.
+- Provisional voice: `draco`, chosen from Deepgram's description. I cannot hear, so your ear decides.
+- The archive number is now added by our code. The model had invented wrong ones.
+- ELF keeps only NIBS's own set phrases as sound. Nothing a visitor said is in them.
 
 ## RISKS
-- Entries close before midnight PST on Friday 1 January. All real voice work, tuning and timing waits for the connectors.
-- Box normally takes uploads at a different address from the one Fly lists, so uploading may need a fix.
-- Do not make a real deal until Box is connected.
+- ELF is public, so strangers can use up the day's calls (600 Deepgram, 1,500 Pinecone, 300 Gemini). He then falls back to labelled scripted lines.
+- If a browser crashes, the page cannot say goodbye. The sweep, every 6 hours, removes that visitor's excuses before 24 hours.
+- Entries close before midnight PST on Friday 1 January.
 
-## PHONE
-1. On the phone, open https://ransom-elf-caoge.sprites.app and sign in to Fly when asked, with the same login.
-2. Turn the phone's sound on and touch the screen once.
+## TRY IT
+Open https://ransom-elf-caoge.sprites.app and hold the red phone. For the voices, in PowerShell: `explorer C:\open\ransom-elf\docs\voices`
 
-Checklist: (1) Is it smooth or choppy, and which phone is it? (2) Can you read the caption and the three objects at the bottom? (3) Does holding the red phone work, without the page scrolling or a menu popping up? (4) Do you hear the ring and the mumble? (5) Can you reach QUIT at once? The microphone is not used until Deepgram is connected.
-
-## TRY IT (PowerShell)
-```powershell
-cd C:\open\ransom-elf
-node scripts/talk-play.mjs
-npm start
-```
-Then open http://127.0.0.1:5173.
-
-## STILL OWED BY TUSHAR
-1. **Box:** open https://fly.io/dashboard/your-org/sprites/connectors/new?type=box&sprite=ransom-vault and press Continue with Box, then approve on Box's own page. Set Sprite Labels to `ransom-vault`, "Allow all sprites" off, and save.
-2. **Deepgram, Pinecone, Gemini:** paste each key only into Fly's page, set the label `ransom-elf`, and save:
-   - https://fly.io/dashboard/your-org/sprites/connectors/new?type=deepgram&sprite=ransom-elf
-   - https://fly.io/dashboard/your-org/sprites/connectors/new?type=pinecone&sprite=ransom-elf
-   - https://fly.io/dashboard/your-org/sprites/connectors/new?type=gemini&sprite=ransom-elf
-3. Afterwards, `fly sprites api -o your-org /v1/oauth/connections` should list all four.
-4. Fly card: yes or no.
-5. The phone checklist above.
-6. Before publishing: keep or hide your commit email.
-
-## VOICE SAMPLES AND NIBS LINES
-None. No real voice or model has run, so there is nothing honest to rank.
+## NEEDS FROM TUSHAR
+1. Pick a voice.
+2. Try it on a real phone, speaking yourself. Is it smooth, and does he understand you?
+3. Before publishing: keep or hide your commit email.
+4. If you want Box tidy: the folder `ransom-elf` holds only test files so far, and they can be deleted by hand.
 
 ## QUESTIONS FOR REVIEWER
-1. Is it acceptable that Pinecone only makes the vectors, with no stored index, so that nothing visitors say is kept?
+1. Next step for speed: play his first sentence while the rest is still being made. I expect it to save about a second. Do this before the repeated-excuse sequence?
+2. Is "horizontal coward" acceptable, or should lines that name the person be refused?

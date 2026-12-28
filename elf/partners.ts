@@ -6,7 +6,13 @@ export type Service = 'deepgram' | 'pinecone' | 'gemini';
 
 // ponytail: my pick until Tushar chooses from the auditions.
 export const VOICE = 'aura-2-draco-en', CALM_VOICE = 'aura-2-athena-en';
+// Fly's connector refuses Google's newer Interactions route, so this is generateContent.
 const BRAIN = 'gemini-3.5-flash-lite', SCHEMA = { type: 'object', properties: { line: { type: 'string' }, distress: { type: 'boolean' } }, required: ['line', 'distress'] };
+
+/** Fly's connector holds speech back until all of it is made, so a long line is asked for in sentences, side by side. */
+export function pieces(text: string) { const out: string[] = []; for (const s of text.match(/[^.!?]+[.!?]*\s*/g) ?? [text]) { if (out.length && out.at(-1)!.trim().length < 20) out[out.length - 1] += s; else out.push(s); } return out.map(s => s.trim()).filter(Boolean); }
+/** The only speech ELF keeps: NIBS's own set phrases, which hold nothing a visitor said. */
+const SET = /^(Ah\. A classic Number \d{1,2}\.|And I don't even have the key\.|They don't trust me\.)$/;
 
 /** `allow` counts one call against the day's budget and throws when it is spent. */
 export function partners(gateway: string, allow: (s: Service) => void, ask: typeof fetch = fetch, now = Date.now, file = false): Partners {
@@ -16,12 +22,14 @@ export function partners(gateway: string, allow: (s: Service) => void, ask: type
     const base = (await bases()).get(s); if (!base) throw new Error(s + ' is not connected'); allow(s);
     const r = await ask(base + path, { method: 'POST', headers: { 'content-type': type, ...more }, body, signal: AbortSignal.timeout(ms), redirect: 'error' }); if (!r.ok) throw new Error(s + ' ' + r.status); return r;
   }
+  const set = new Map<string, Uint8Array>();
+  async function sound(text: string, calm: boolean) { const old = calm ? undefined : set.get(text); if (old) return old; const b = new Uint8Array(await (await call('deepgram', '/v1/speak?model=' + (calm ? CALM_VOICE : VOICE) + '&encoding=mp3&mip_opt_out=true', JSON.stringify({ text }), undefined, undefined, 12e3)).arrayBuffer()); if (!calm && SET.test(text)) set.set(text, b); return b; }
   return {
     memory: memory((s, path, body) => call(s, path, body, undefined, { 'x-pinecone-api-version': '2025-10' }, 3e3), file, now),
     ready: async () => (await bases().catch(() => new Map())).has('deepgram'),
     async hear(audio, type) { const r = await (await call('deepgram', '/v1/listen?model=nova-3&language=multi&language_hint=en&language_hint=hi&smart_format=true&mip_opt_out=true', new Uint8Array(audio), type)).json() as { results?: { channels?: { alternatives?: { transcript?: unknown }[] }[] } }, t = r.results?.channels?.[0]?.alternatives?.[0]?.transcript; if (typeof t !== 'string') throw new Error('deepgram: no transcript'); return t; },
     async embed(texts) { const r = await (await call('pinecone', '/embed', JSON.stringify({ model: 'multilingual-e5-large', parameters: { input_type: 'query', truncate: 'END' }, inputs: texts.map(text => ({ text })) }), undefined, { 'x-pinecone-api-version': '2025-10' }, 3e3)).json() as { data?: { values?: number[] }[] }, v = r.data?.map(d => d.values); if (v?.length !== texts.length || v.some(x => !Array.isArray(x) || x.length !== v[0]!.length)) throw new Error('pinecone: no vectors'); return v as number[][]; },
-    async write(rules, facts) { const r = await (await call('gemini', '/v1beta/interactions', JSON.stringify({ model: BRAIN, store: false, system_instruction: rules, input: facts, generation_config: { thinking_level: 'minimal', max_output_tokens: 200 }, response_format: { type: 'text', mime_type: 'application/json', schema: SCHEMA } }), undefined, { 'api-revision': '2026-05-20' }, 4e3)).json() as { steps?: { content?: { text?: string }[] }[] }, v = JSON.parse(r.steps?.at(-1)?.content?.map(c => c.text ?? '').join('') ?? '') as { line?: unknown; distress?: unknown }; if (typeof v.line !== 'string' || typeof v.distress !== 'boolean') throw new Error('gemini: wrong shape'); return { line: v.line, distress: v.distress }; },
-    async speak(text, calm) { return new Uint8Array(await (await call('deepgram', '/v1/speak?model=' + (calm ? CALM_VOICE : VOICE) + '&encoding=mp3&mip_opt_out=true', JSON.stringify({ text }))).arrayBuffer()); },
+    async write(rules, facts) { const go = () => call('gemini', '/v1beta/models/' + BRAIN + ':generateContent', JSON.stringify({ systemInstruction: { parts: [{ text: rules }] }, contents: [{ role: 'user', parts: [{ text: facts }] }], generationConfig: { maxOutputTokens: 200, responseMimeType: 'application/json', responseJsonSchema: SCHEMA, thinkingConfig: { thinkingLevel: 'minimal' } } }), undefined, undefined, 4e3), r = await (await go().catch(e => { if (String(e.message) === 'gemini 503') return go(); throw e; })).json() as { candidates?: { content?: { parts?: { text?: string }[] } }[] }, v = JSON.parse(r.candidates?.[0]?.content?.parts?.map(c => c.text ?? '').join('') ?? '') as { line?: unknown; distress?: unknown }; if (typeof v.line !== 'string' || typeof v.distress !== 'boolean') throw new Error('gemini: wrong shape'); return { line: v.line, distress: v.distress }; },
+    async speak(text, calm) { return new Uint8Array(Buffer.concat(await Promise.all(pieces(text).map(s => sound(s, calm))))); }, // MP3 frames can simply follow one another
   };
 }

@@ -28,18 +28,18 @@
 - [x] `owner` private, separate witness service, request limits, flood measured, emergency QUIT tested on a stopped VAULT
 - [x] GitHub through the public API, connector dropped
 - [x] Visual pass A to E
-- [ ] **Blocked: Box connector (Tushar).** Then `node scripts/deploy.mjs your-org Asia/Kolkata ransom-elf`, then `node scripts/evidence.mjs your-org ransom-elf`
-- [ ] Check Box uploads through the gateway (Box normally uploads to a different address)
-- [ ] Gate, then ELF public
+- [x] Box connector Then `node scripts/deploy.mjs your-org Asia/Kolkata ransom-elf`, then `node scripts/evidence.mjs your-org ransom-elf`
+- [x] Check Box uploads through the gateway (Box normally uploads to a different address)
+- [x] Gate, then ELF public
 - [x] No checkpoint survives the start of a contract; repair never erases an ending; live room skips the opening
 
 ## Phase 3
 - [x] Microphone, notice, voice, brain, memory, limits and fallbacks, against a mock gateway
-- [ ] **Blocked: Deepgram, Pinecone, Gemini connectors (Tushar)**
+- [x] Deepgram, Pinecone, Gemini connectors
 - [x] Archive, visitor's file, sweep, notice and the no-key line, against a mock gateway
-- [ ] `scripts/seed.mjs` inside ELF: DELETE WORKS, or keep the visitor's file off
-- [ ] First real call of each: does Deepgram take webm and mp4?
-- [ ] `scripts/audition.mjs` inside ELF, then pick a voice
+- [x] `scripts/seed.mjs` inside ELF: DELETE WORKS, or keep the visitor's file off
+- [ ] mp4 recordings from an iPhone (webm from Chromium works)
+- [ ] Tushar picks a voice from docs/voices
 - [ ] `scripts/tune.mjs` inside ELF, then set SAME in `elf/talk.ts`
 - [ ] 40 typed and 20 spoken pleas against the real model
 - [ ] `scripts/talk-play.mjs <address> 20` for the timing
