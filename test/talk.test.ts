@@ -5,7 +5,7 @@ import { existsSync, mkdtempSync, writeFileSync } from 'node:fs';
 import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { ago, CARE, type Tape } from '../elf/nibs.ts';
+import { ago, CARE, GENTLE, type Tape } from '../elf/nibs.ts';
 import { BRAINS, partners, type Partners } from '../elf/partners.ts';
 import { budget, elfServer, readAsk } from '../elf/server.ts';
 import { memory, type Memory } from '../elf/memory.ts';
@@ -88,6 +88,7 @@ test('the model may say which old excuse this is, and a wrong number is ignored'
   const tapes = [old, { ...old, text: 'I could not find my bag' }], say = (same_as: number) => talk(fake({ write: async () => ({ line: 'Fine.', distress: false, same_as }) }), { text: 'My rucksack had vanished', tapes, status });
   const r = await say(2); assert.equal(r.mood, 'repeat'); assert.equal(r.tape, 1); assert.equal((await say(0)).mood, 'new'); assert.equal((await say(9)).tapes.length >= 2, true);
 });
+test('the model may flag a sore subject, and then he does not joke or keep it', async () => { const r = await talk(fake({ write: async () => ({ line: 'ha', distress: false, tender: true }) }), { text: 'my tummy is too big for these', tapes: [old], status }); assert.equal(r.line, GENTLE); assert.equal(r.tape, null); assert.deepEqual(r.tapes, [old]); });
 test('a stalled memory does not keep the visitor waiting', async () => {
   const t = performance.now(), r = await talk(fake({ embed: () => new Promise(() => {}) }), { text: 'I was so tired', tapes: [old], status }); assert.ok(performance.now() - t < 2900); assert.equal(r.mood, 'repeat', 'word matching answered'); assert.equal(r.real.memory, false);
 });
