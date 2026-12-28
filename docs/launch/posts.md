@@ -32,7 +32,7 @@ https://ransom-elf-caoge.sprites.app
 @flydotio
 ```
 
-## LinkedIn (1179 characters)
+## LinkedIn (1206 characters)
 
 ```text
 I built an elf who cannot be talked into anything that matters.
