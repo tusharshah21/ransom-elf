@@ -31,7 +31,7 @@ Entry for Fly.io Hack-mas 2026 (submissions close before midnight PST, Friday 1 
 - `node scripts/vault-play.mjs`: two real browsers play a whole contract against VAULT
 - `npm run elf`: ELF's server (set PORT if VAULT is running too); add `?live` to see the real contract
 - `node scripts/live-play.mjs`: VAULT, ELF and a browser together (needs a build)
-- `node scripts/talk-play.mjs [address] [tries]`: speaks to NIBS in a real browser; with no address the partners are a mock (needs a build)
+- `node scripts/talk-play.mjs [address] [tries]`: speaks to NIBS in a real browser; with no address the partners are a mock (needs a build). Set PART to talk, distress or trouble for one part of it
 - `node scripts/secret-scan.mjs`: every committed version
 - `node scripts/deploy.mjs`, `node scripts/evidence.mjs`: real Sprites, only with permission
 - `node scripts/witness-door.mjs <org> open|shut`: lets a real witness reach VAULT

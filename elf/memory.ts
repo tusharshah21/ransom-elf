@@ -26,10 +26,10 @@ export function memory(call: Call, file: boolean, now = Date.now): Memory {
   const best = async (namespace: string, vector: number[], topK = 1, filter?: object, includeValues = false) => (await send('/query', { namespace, vector, topK, includeMetadata: true, includeValues, ...(filter ? { filter } : {}) })).matches ?? [];
   return {
     file,
-    async type(v) { const [m] = await best('archive', v); return m && m.score >= KNOWN ? { number: Number(m.metadata?.number), name: String(m.metadata?.name) } : null; },
+    async type(v) { const [m] = await best('archive', v); return m && m.score >= KNOWN && Number.isInteger(m.metadata?.number) ? { number: Number(m.metadata?.number), name: String(m.metadata?.name) } : null; },
     async find(visit, v, type, skip = []) {
       if (!file) return null; // the file holds words and time only, so the type of an old excuse is looked up again here
-      for (const m of await best('visitors', v, 25, { visit: { $eq: visit } }, true)) { const text = String(m.metadata?.text); if (m.score < NEAR || skip.includes(text)) continue; const old = m.score >= SAME || !m.values?.length ? undefined : (await this.type(m.values))?.number; if (alike(m.score, type, old)) return { text, at: Number(m.metadata?.at), type: old ?? type }; }
+      for (const m of await best('visitors', v, 25, { visit: { $eq: visit } }, true)) { const text = m.metadata?.text; if (typeof text !== 'string' || !(m.score >= NEAR) || skip.includes(text)) continue; const old = m.score >= SAME || !m.values?.length ? undefined : (await this.type(m.values))?.number; if (alike(m.score, type, old)) return { text, at: Number(m.metadata?.at), type: old ?? type }; }
       return null;
     },
     async keep(visit, real, values, text) { if (file) await send('/vectors/upsert', { namespace: 'visitors', vectors: [{ id: visit + '.' + now(), values, metadata: { visit, real, text, at: now() } }] }); },
