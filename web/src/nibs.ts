@@ -63,13 +63,9 @@ export function makeNibs(hostage: HTMLCanvasElement) {
   const tree = group(scene, [2.55, 0.98, -1.35], [0, 0, 0.09]);
   for (let i = 0; i < 3; i++) fuzz(mesh(tree, new THREE.ConeGeometry(0.34 - i * 0.08, 0.42, 16, 4), felt('#2f5d3f', 2), [0, 0.22 + i * 0.24, 0]), 0.06, 34, LITE ? 4 : 8);
   tinsel(tree, new THREE.CatmullRomCurve3(Array.from({ length: 26 }, (_, i) => new V(Math.sin(i * 0.9) * (0.36 - i * 0.012), 0.08 + i * 0.031, Math.cos(i * 0.9) * (0.36 - i * 0.012)))), 260, 0.07, ['#ffd36b', '#ff5a4a'], 0.012);
-  // the hostage's chair
-  const chair = group(scene, [-1.25, 0, -0.75], [0, 0.45, 0]);
-  const wood = felt('#7d4f2b', 3);
-  mesh(chair, new RoundedBoxGeometry(0.5, 0.06, 0.46, 2, 0.02), wood, [0, 0.5, 0]);
-  for (const sx of [-1, 1]) for (const sz of [-1, 1]) mesh(chair, new THREE.CylinderGeometry(0.03, 0.025, 0.5, 8), wood, [sx * 0.2, 0.25, sz * 0.18]);
-  for (const sx of [-1, 1]) mesh(chair, new THREE.CylinderGeometry(0.028, 0.028, 0.8, 8), wood, [sx * 0.2, 0.9, -0.2]);
-  mesh(chair, new RoundedBoxGeometry(0.46, 0.14, 0.04, 2, 0.015), wood, [0, 1.22, -0.2]);
+  // the hostage, pegged out on a washing line
+  const line = group(scene, [-1.42, 1.5, -0.35], [0, 0.22, 0]); yarn(line, [[-1.6, 0.34, 0], [-0.5, 0.05, 0], [0, 0, 0], [0.5, 0.04, 0], [2.2, 0.3, -0.5]], 0.018, '#e6d3a0', 40);
+  for (const s of [-1, 1]) mesh(line, new RoundedBoxGeometry(0.05, 0.17, 0.05, 2, 0.012), felt('#d9a05a', 2), [s * 0.26, -0.03, 0.03], [0, 0, s * 0.1]);
   // tinsel along the back wall because he "decorated"
   tinsel(scene, new THREE.CatmullRomCurve3([[-4, 2.9, -2.2], [-2.6, 2.3, -2.2], [-1, 2.85, -2.2], [0.6, 2.25, -2.2], [2.2, 2.8, -2.2], [4, 2.4, -2.2]].map(p => new V(...p as [number, number, number]))), 1100, 0.14, ['#c3202f', '#d9a21f', '#2a8f86']);
   // hanging bulb
@@ -237,8 +233,8 @@ export function makeNibs(hostage: HTMLCanvasElement) {
   const drawPhoto = (g: CanvasRenderingContext2D, hostage: HTMLCanvasElement) => { g.fillStyle = '#f6f0df'; g.fillRect(0, 0, 300, 360); g.imageSmoothingEnabled = false; g.drawImage(hostage, 22, 22, 256, 256); g.fillStyle = '#a3211c'; g.font = '700 30px ' + HAND; g.textAlign = 'center'; g.fillText('proof of life', 150, 326); };
   const photoC = canvas(300, 360, g => drawPhoto(g, hostage));
   const photo = mesh(HR.g, new THREE.PlaneGeometry(0.52, 0.62), paper(photoC, { emissive: '#ffffff', emissiveMap: tex(photoC), emissiveIntensity: 0.1 }), [0, -0.5, 0.1], [0, 0, Math.PI]);
-  const seat = mesh(chair, new THREE.PlaneGeometry(0.5, 0.6), photo.material as THREE.Material, [0, 0.86, -0.1], [-0.12, 0, 0.03]);
-  for (const y of [0.72, 0.86, 1.0]) mesh(chair, new THREE.TorusGeometry(0.29, 0.014, 6, 30), felt('#c8402f', 5), [0, y, -0.12], [Math.PI / 2 + range(-0.12, 0.12), range(-0.12, 0.12), 0], [1, 0.42, 1]);
+  const seat = mesh(line, new THREE.PlaneGeometry(0.78, 0.93), paper(photoC, { emissive: '#ffffff', emissiveMap: tex(photoC), emissiveIntensity: 0.42 }), [0, -0.5, 0.01], [0, 0, 0.05]);
+  for (const [y, r] of [[-0.62, 0.1], [-0.74, -0.08]] as const) yarn(seat, [[-0.41, y + 0.5, 0.02], [0, y + 0.5 + r, 0.05], [0.41, y + 0.5 - r, 0.02]], 0.016, '#c8402f', 12);
   const cardC = canvas(320, 200, () => {}), cardT = tex(cardC);
   const card = mesh(HL.g, new THREE.PlaneGeometry(0.56, 0.35), new THREE.MeshStandardMaterial({ map: cardT, emissive: '#ffffff', emissiveMap: cardT, emissiveIntensity: 0.18, side: THREE.DoubleSide }), [0, -0.38, 0.1], [0, 0, Math.PI]);
   const setDate = (s: string) => { const g = cardC.getContext('2d')!; g.fillStyle = '#efe4c6'; g.fillRect(0, 0, 320, 200); g.fillStyle = '#17110f'; g.textAlign = 'center'; g.font = '900 30px Impact, sans-serif'; g.fillText('TODAY IS', 160, 52); g.fillStyle = '#b3231d'; g.font = '900 68px Impact, sans-serif'; g.fillText(s, 160, 140, 300); cardT.needsUpdate = true; };
@@ -298,8 +294,8 @@ export function makeNibs(hostage: HTMLCanvasElement) {
   const pulse = (t: number, a: number, b: number, s = 0.25) => smooth(a, a + s, t) * (1 - smooth(b - s, b, t));
   const WAIST_L: Pose = { lhx: -0.6, lhy: 0.52, lhz: 0.45 }, WAIST_R: Pose = { rhx: 0.6, rhy: 0.52, rhz: 0.45 };
   /** The face he waits with: both eyes open, brow low, nothing moving. */
-  const COLD: Pose = { browL: 0.4, browR: 0.4, browY: -0.03, lidL: 0.3, lidR: 0.3, squint: 0.55, smirk: 0.12, headPitch: 0.07, still: 1 };
-  const PRESENT: Pose = { rhx: 0.42, rhy: 0.95, rhz: 0.72, rhr: Math.PI, lhx: -0.42, lhy: 0.95, lhz: 0.72, lhr: Math.PI };
+  const COLD: Pose = { browL: 0.5, browR: 0.5, browY: -0.1, lidL: 0.24, lidR: 0.24, squint: 0.6, smirk: 0.12, headPitch: 0.07, still: 1 };
+  const PRESENT: Pose = { rhx: 0.6, rhy: 0.66, rhz: 0.66, rhr: Math.PI, lhx: -0.6, lhy: 0.6, lhz: 0.66, lhr: Math.PI };
 
   // Each act sets targets as a function of its own clock. The springs supply weight and overshoot.
   const ACTS: Record<Act, (t: number) => Pose> = {
@@ -337,7 +333,7 @@ export function makeNibs(hostage: HTMLCanvasElement) {
     shrug: t => { const s = pulse(t, 0.3, 1.7), b = t > 2.1; return { z: 0.95, headRoll: s * 0.32, crouch: -0.03 * s, lhx: -0.62, lhy: 0.3 + s * 0.5, lhz: 0.42, lhr: s * 1.5, rhx: b ? 0.06 : 0.62, rhy: b ? 1.18 + Math.sin(t * 9) * 0.03 : 0.3 + s * 0.5, rhz: b ? 0.74 : 0.42, rhr: b ? 2.4 : -s * 1.5, biscuit: b ? 1 : 0, browY: s * 0.12, browL: 0, browR: 0, smirk: 0.3, lidL: 0.4, lidR: 0.4, curl: b ? 1.1 : 0.1 }; },
     gloat: t => ({ z: 1.1, lean: -0.18, headPitch: -0.22, headRoll: Math.sin(t * 6) * 0.07, crouch: Math.abs(Math.sin(t * 6)) * 0.05, smirk: 1, browL: 0.4, browR: 0.4, browY: 0.06, lidL: 0.4, lidR: 0.4, lhx: -0.12, lhy: 0.6 + Math.sin(t * 8) * 0.04, lhz: 0.68, rhx: 0.12, rhy: 0.6 - Math.sin(t * 8) * 0.04, rhz: 0.68, curl: 1.1 }),
     talk: t => ({ z: 0.95, x: Math.sin(t * 0.7) * 0.12, lean: 0.06 + Math.sin(t * 2.1) * 0.05, headYaw: Math.sin(t * 1.3) * 0.22, headRoll: Math.sin(t * 1.9) * 0.12, browL: 0.25 + Math.sin(t * 2.7) * 0.25, browR: 0.1 + Math.sin(t * 2.2 + 1) * 0.3, browY: 0.04, lhx: -0.5, lhy: 0.55 + Math.sin(t * 2.6) * 0.16, lhz: 0.55, lhr: 1.6, rhx: 0.5, rhy: 0.6 + Math.sin(t * 2.6 + 1.7) * 0.2, rhz: 0.6, rhr: 1.8, curl: 0.35, smirk: 0.7 }),
-    warn: t => ({ z: 1.35 * smooth(0, 1.4, t), crouch: 0.2 * smooth(0, 1.4, t), lean: 0.12, headPitch: 0.02, headRoll: 0, browL: 0.62, browR: 0.62, browY: -0.05, lidL: 0.42, lidR: 0.42, squint: 0.7, smirk: 0.2, grit: t < 1.4 ? 1 : 0, prop: smooth(1.4, 1.9, t), rhx: 0.34, rhy: 0.9, rhz: 0.74, rhr: Math.PI, lhx: -0.3, lhy: 1.0 + Math.sin(t * 5) * 0.03, lhz: 0.75, lhr: 2.9, point: 1, curl: 1.3 }),
+    warn: t => ({ z: 1.35 * smooth(0, 1.4, t), crouch: 0.2 * smooth(0, 1.4, t), lean: 0.12, headPitch: 0.02, headRoll: 0, browL: 0.62, browR: 0.62, browY: -0.05, lidL: 0.42, lidR: 0.42, squint: 0.7, smirk: 0.2, grit: t < 1.4 ? 1 : 0, prop: smooth(1.4, 1.9, t), rhx: 0.34, rhy: 0.9, rhz: 0.74, rhr: Math.PI, lhx: -0.62, lhy: 0.5 + Math.sin(t * 5) * 0.03, lhz: 0.6, lhr: 0.4, point: 1, curl: 1.3 }),
   };
   const IDLE: Act[] = ['stare', 'watch', 'stare', 'cocoa', 'steeple', 'threat', 'stare', 'preen', 'count', 'point', 'knit'];
   let idleAt = 0;
@@ -376,7 +372,7 @@ export function makeNibs(hostage: HTMLCanvasElement) {
     head.rotation.set(c.headPitch - c.lean * 0.6, c.headYaw, c.headRoll);
     const j = CALM ? 0 : Math.sin(time * 13) * 0.012 * (Math.sin(time * 0.7) > 0.6 ? 1 : 0);
     for (const [e, lid, k] of [[eL, c.lidL, 1], [eR, c.lidR, 0.85]] as const) { e.ball.rotation.set(-c.lookY * 0.55 + j, c.lookX * 0.55 + j, 0); const cl = Math.max(lid, blink * k); e.up.rotation.x = -0.75 + cl * 1.75; e.lo.rotation.x = 0.85 - Math.max(c.squint * 0.75, blink * 0.5); }
-    const by = 0.755 + Math.min(c.browY, 0.055); brow[0].position.y = by + 0.005; brow[1].position.y = by; brow[0].rotation.z = -c.browL * 0.8 - 0.05; brow[1].rotation.z = c.browR * 0.8 + 0.05; // positive is a frown
+    const by = 0.755 + Math.min(c.browY, 0.055); brow[0].position.y = by + 0.005 - Math.max(0, c.browL) * 0.1; brow[1].position.y = by - Math.max(0, c.browR) * 0.1; brow[0].rotation.z = -c.browL * 0.5 - 0.03; brow[1].rotation.z = c.browR * 0.5 + 0.03; // positive is a frown
     shapeMouth(mouthOpen, c.smirk, c.frown, clamp(c.oh), clamp(c.grit), dt);
     ears[0].rotation.set(0, -vel.headYaw * 0.03, -0.12 - c.earL * 0.45 - vel.headPitch * 0.03 + Math.sin(time * 2.3) * 0.02); ears[1].rotation.set(0, -vel.headYaw * 0.03, 0.12 + c.earR * 0.45 + vel.headPitch * 0.03);
     tail.forEach((g, i) => { g.rotation.z = -0.36 - i * 0.05 - vel.headRoll * 0.05 - vel.x * 0.09 + Math.sin(time * 1.7 - i * 0.6) * 0.03 + (CALM ? 0 : Math.sin(time * 27 - i * 0.9) * 0.2 * c.jingle); g.rotation.x = -vel.headPitch * 0.045 - vel.z * 0.05 + (i ? 0.12 : 0); });
@@ -386,8 +382,8 @@ export function makeNibs(hostage: HTMLCanvasElement) {
     lamp.intensity = 8.5 * (stress && !CALM && Math.sin(time * 23) * Math.sin(time * 7.1) > 0.75 ? 0.55 : 1);
   }
 
-  function frame(tight: number) { cam.position.set(0, 1.6, 3.12 - tight * 0.3); cam.lookAt(0, 1.45 + tight * 0.1, 0.2); cam.updateMatrixWorld(); }
+  function frame(tight: number) { cam.position.set(0, 1.6, 3.28 - tight * 0.3); cam.lookAt(0, 1.45 + tight * 0.1, 0.2); cam.updateMatrixWorld(); }
   frame(0);
   return {
-    setHostage: (c: HTMLCanvasElement) => { drawPhoto(photoC.getContext('2d')!, c); const m = photo.material as THREE.MeshStandardMaterial; m.map!.needsUpdate = m.emissiveMap!.needsUpdate = true; }, scene, cam, update, play, bell: (f: () => void) => { onBell = f; }, pose: (p: Pose & { open?: number }) => { forced = p; }, skip: (s: number) => { t0 -= s; dur += s; }, clearPatches() { for (const p of patches) for (const o of [p.g, ...p.more]) o.removeFromParent(); patches.length = 0; handL.visible = true; }, addPatch, shamePatch, patches, setDate, setTape, frame, setMood: (m: number) => { mood = m; }, setStress: (s: number) => { stress = s; }, busy: () => !!done, get act() { return act; }, spot: (id: number) => patches.find(p => p.id === id) };
+    setHostage: (c: HTMLCanvasElement) => { drawPhoto(photoC.getContext('2d')!, c); for (const o of [photo, seat]) { const m = o.material as THREE.MeshStandardMaterial; m.map!.needsUpdate = m.emissiveMap!.needsUpdate = true; } }, scene, cam, update, play, bell: (f: () => void) => { onBell = f; }, pose: (p: Pose & { open?: number }) => { forced = p; }, skip: (s: number) => { t0 -= s; dur += s; }, clearPatches() { for (const p of patches) for (const o of [p.g, ...p.more]) o.removeFromParent(); patches.length = 0; handL.visible = true; }, addPatch, shamePatch, patches, setDate, setTape, frame, setMood: (m: number) => { mood = m; }, setStress: (s: number) => { stress = s; }, busy: () => !!done, get act() { return act; }, spot: (id: number) => patches.find(p => p.id === id) };
 }

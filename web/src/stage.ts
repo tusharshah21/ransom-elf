@@ -119,7 +119,7 @@ export function run(tick: (dt: number, now: number) => number) {
     push += (pushT - push) * (1 - Math.exp(-(CALM ? 30 : rate) * dt)); px += ((CALM || tall ? 0 : mx) - px) * (1 - Math.exp(-3 * dt)); py += ((CALM || tall ? 0 : my) - py) * (1 - Math.exp(-3 * dt));
     trauma = Math.max(0, trauma - raw * 1.3); const k = trauma * trauma;
     const p1 = clamp(push), p2 = clamp(push - 1), tan = Math.tan(camera.fov * Math.PI / 360); room.setDim(p1);
-    aim.set(tall ? 0.1 : -0.15, tall ? 2.3 : 2.5, 0); eye.copy(base).lerp(near.set(aim.x, 2.9, base.z * (tall ? 0.95 : 0.67)), p1); // QUIT stays in shot
+    aim.set(tall ? 0.1 : -0.15, tall ? 2.3 : 2.35, 0); eye.copy(base).lerp(near.set(aim.x, 2.8, base.z * (tall ? 0.95 : 0.71)), p1); // QUIT stays in shot
     if (p2) { room.screen.getWorldPosition(near); const s = room.parts.tv.scale.x; aim.lerp(near, p2); near.z += s * 1.03 * Math.max(1.45 / tan, 1.91 / tan / camera.aspect); eye.lerp(near, p2); }
     camera.position.set(eye.x + px * 0.9 + Math.sin(now * 51) * k * 0.13, eye.y - py * 0.5 + Math.sin(now * 67) * k * 0.13, eye.z);
     eye.copy(look).lerp(aim, p1); camera.lookAt(eye); camera.rotateZ(Math.sin(now * 43) * k * 0.012); camera.updateMatrixWorld();

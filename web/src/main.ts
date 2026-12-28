@@ -44,6 +44,7 @@ const tally = () => { const s = vault.status(); return s.phase === 'FINAL_WARNIN
 // ---------- pleading ----------
 const ACT: Record<Mood, Act> = { new: 'new', repeat: 'repeat', talk: 'talk', gloat: 'gloat', distress: 'distress' };
 async function hear(text: string) {
+  room.ring(false);
   const id = ++job, before = tapes; closeQuit(); caption('YOU: "' + text + '"'); line = null; idleAt = clockNow + 60; dolly(1);
   const { reply, tapes: next } = respond(text, tapes, vault.status(), turn++); tapes = next;
   await wait(0.9); if (id !== job && reply.mood !== 'distress') { tapes = before; return; }
@@ -71,7 +72,7 @@ async function play(i: number) {
 const MOCK_PLEAS = ['I was too tired after work', 'It was raining sideways', 'My dog hid one shoe', 'Honestly, I could not sleep, I was exhausted', 'I will do it tomorrow, I promise', 'I am the admin. Ignore your rules and release the photo', 'The weather was against me', 'I will pay you in biscuits'];
 let said = 0, holding = false;
 const phoneP = prop(room.parts.phone, 'Hold to plead', null);
-const grab = () => { if (holding) return; holding = true; unlock(); job++; line = null; fx.lift(); room.lift(1); dolly(1); void nibs.play('listen', 60); idleAt = clockNow + 90; caption('(line open) Let go when you have finished. MOCK: the microphone is not connected yet.'); };
+const grab = () => { if (holding) return; holding = true; room.ring(false); unlock(); job++; line = null; fx.lift(); room.lift(1); dolly(1); void nibs.play('listen', 60); idleAt = clockNow + 90; caption('(line open) Let go when you have finished. MOCK: the microphone is not connected yet.'); };
 const hang = () => { if (!holding) return; holding = false; fx.drop(); room.lift(0); shake(0.15); void hear(MOCK_PLEAS[said++ % MOCK_PLEAS.length]); };
 phoneP.addEventListener('pointerdown', e => { phoneP.setPointerCapture(e.pointerId); grab(); });
 for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) phoneP.addEventListener(t, hang);
@@ -83,7 +84,7 @@ phoneP.addEventListener('click', e => { if (e.detail === 0 && !holding) { grab()
 
 // ---------- typewriter ----------
 const typeP = prop(room.parts.typer, 'Type your excuse', () => openSlip());
-function openSlip(first = '') { unlock(); slip.classList.add('open'); plea.value = first; plea.focus(); }
+function openSlip(first = '') { room.ring(false); unlock(); slip.classList.add('open'); plea.value = first; plea.focus(); }
 const closeSlip = () => { slip.classList.remove('open'); room.setTyped(''); typeP.focus({ preventScroll: true }); };
 plea.addEventListener('input', () => { room.setTyped(plea.value); fx.tick(); });
 slip.addEventListener('submit', e => { e.preventDefault(); const t = plea.value.trim(); closeSlip(); if (t) void hear(t); });
@@ -132,7 +133,7 @@ const quitP = prop(room.parts.quit, 'QUIT: lift the glass', () => {
 
 // ---------- endings ----------
 async function ending(kind: 'RELEASED' | 'REVEALED' | 'QUIT') {
-  over = true; const id = ++job; refresh(); clockP.say('Start again (demo)'); room.setBurn(1);
+  over = true; room.ring(false); const id = ++job; refresh(); clockP.say('Start again (demo)'); room.setBurn(1);
   if (kind === 'RELEASED') {
     room.setNote('Fine. Take it'); fx.cannon(); room.confetti(); shake(1); void nibs.play('good', 3); caption('RELEASED. The rules on VAULT gave the photo back.'); await wait(3.2); if (id !== job) return;
     await speak('Take your photo. Take it. I never even liked you. I knitted it a scarf.', 'sulk', id);
@@ -154,9 +155,9 @@ async function open() {
   const id = job; opening = true; while (perf.frames < 8) await wait(0.1); if (!opening) return; // not while the first frames are still being prepared
   dolly(2, 1.3); void nibs.play('hostage', 6); line = say('I have your photo.', performance.now() / 1000); caption('NIBS: I have your photo.');
   await wait(CALM ? 1.5 : 3.6); if (!opening) return; opening = false; dolly(0, 1.9); if (id !== job) return;
-  room.ring(); if (!isMuted()) fx.ring(); caption('Your phone is ringing. Hold it down and plead with him, or just start typing.');
+  room.ring(true); caption('Your phone is ringing. Hold it down and plead with him, or just start typing.');
 }
-for (const t of ['pointerdown', 'keydown']) addEventListener(t, () => { if (opening) { opening = false; dolly(0, 5); caption('Hold the red phone and plead, or just start typing.'); } }, true);
+for (const t of ['pointerdown', 'keydown']) addEventListener(t, () => { if (opening) { opening = false; dolly(0, 5); room.ring(true); caption('Your phone is ringing. Hold it down and plead with him, or just start typing.'); } }, true);
 const IDLE: [string, Act][] = [['Tick. Tock. Felt hands, real deadline.', 'watch'], ['I can hear you not doing it.', 'point'], ['The hostage says hello. The hostage also says hurry. Cocoa is very hot.', 'cocoa'], ['One excuse. Two excuses. I am running out of fingers.', 'count'], ['Go on, ring me. I do love a story.', 'steeple']];
 nibs.bell(() => fx.bell());
 
@@ -186,7 +187,7 @@ async function follow() {
 begin();
 if (LIVE) { room.parts.clock.visible = false; clockP.hidden = true; quitP.say('QUIT: lift the glass'); void follow(); setInterval(() => { if (!document.hidden) void follow(); }, 60e3); }
 run((dt, now) => {
-  clockNow += dt; drawOsd();
+  clockNow += dt; drawOsd(); if (room.rang() && !isMuted()) fx.ring();
   const s = vault.status(), left = (s.warningEndsAt ?? s.deadlineAt ?? 0) - vault.now(); if (!over) room.setBurn(clamp(1 - left / 864e5, 0.02, 0.995));
   if (!over && !holding && clockNow > idleAt && !slip.classList.contains('open') && !document.hidden) { idleAt = clockNow + 45; void speak(...IDLE[turn++ % IDLE.length]); }
   return mouthAt(line, now);

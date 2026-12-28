@@ -1,0 +1,7 @@
+// Records the room for about 25 seconds: opening, a first excuse, the same excuse again. No sound. Use: node scripts/film.mjs <out.webm>
+import { renameSync } from 'node:fs';
+import { chromium } from 'playwright';
+const size = { width: 1280, height: 720 }, browser = await chromium.launch({ args: ['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist'] }), ctx = await browser.newContext({ viewport: size, recordVideo: { dir: 'node_modules/.film', size } }), t0 = Date.now(), page = await ctx.newPage(), at = n => console.log(n, ((Date.now() - t0) / 1000).toFixed(1));
+await page.goto(process.env.URL ?? 'http://127.0.0.1:5173/'); await page.waitForFunction(() => elf.perf.frames > 8, null, { timeout: 60000 }); at('opening'); await page.waitForTimeout(6500);
+const f0 = await page.evaluate(() => elf.perf.frames), t1 = Date.now(); const b = await page.getByRole('button', { name: /Hold to plead/ }).boundingBox(); await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2); await page.mouse.down(); await page.waitForTimeout(900); await page.mouse.up(); at('first excuse'); await page.mouse.move(640, 700); await page.waitForTimeout(6800);
+await page.keyboard.type('overslept again', { delay: 35 }); await page.keyboard.press('Enter'); at('repeat'); await page.waitForTimeout(11500); console.log('frames a second while recording:', ((await page.evaluate(() => elf.perf.frames) - f0) / (Date.now() - t1) * 1000).toFixed(1)); const v = page.video(); await ctx.close(); renameSync(await v.path(), process.argv[2]); await browser.close();
