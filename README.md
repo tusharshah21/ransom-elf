@@ -13,8 +13,8 @@ The design, the threats and the limits are in [SPEC.md](SPEC.md).
 - **NIBS's brain:** scripted word matching, not a model.
 - **His voice:** a synthesised mumble. The microphone is not connected.
 - **The default room is a demo:** fictional hostage, pretend clock, all in your browser. It cannot reach a real contract.
-- **Box:** a folder on this computer. The Box and GitHub adapters are written and tested only against a stand-in gateway.
-- **Fly.io:** nothing is deployed yet. The attack script has only been rehearsed locally, so the isolation claim is not yet proven on Sprites.
+- **Box:** a folder on VAULT stands in for it. The Box and GitHub adapters are written and tested only against a stand-in gateway.
+- **Isolation:** both Sprites are live and the attacks have been run from inside ELF, but the test is not passed yet. The real output, including what failed, is in [docs/EVIDENCE.md](docs/EVIDENCE.md).
 
 ## Run it
 Needs Node 24.

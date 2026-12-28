@@ -1,120 +1,130 @@
 # REPORT
 
-**PHASE:** 2, partly done. B, E and F are built, plus everything in A, C and D that can be done without an account. **Nothing is live.** The Fly CLI is not installed or logged in on this computer, so there are no Sprites, no real Box or GitHub, and no proof of isolation yet.
+**PHASE:** 2, live but **not passed**. The gate stopped it: Box is not connected, and one attack worked. Part 2 (Phase 3) was not started. The form lines at the top of the brief were empty, so each was treated as "not yet".
 
 ## DONE
-- **B. Split key.** The owner's browser encrypts. VAULT holds V, the witness link holds W, and Box gets only the sealed file. The contract starts only after the witness accepts and proves they hold W. QUIT and RELEASED destroy V. VAULT refuses any preview picture over 12 by 12.
-- **C, local part.** VAULT has two services: `owner` (login, upload, proof, witness, QUIT) and `status` (read-only). ELF has its own server and a live room at `?live`. The Box and GitHub adapters are written. Misses come only from stored timestamps.
-- **D, prepared only.** One script attacks from inside ELF, and one runs it and writes a dated evidence page. The network attacks were rehearsed on this computer.
-- **E. Visual fixes.** Captions have their own strip, the proof card is propped up, the haze is gone and NIBS's eyes are the brightest point. Quality steps down automatically.
-- **F.** Secret scan over the full history, README with credits and mocks, publish commands below.
+- `ransom-vault` created, both limits and labels set and read back, VAULT set to stop completely when idle.
+- Both deployed. ELF is private. ELF reads VAULT's real status over Fly's private network.
+- The deploy script now reads every address from Fly. The old guess for the owner page had the right pattern; nothing is built by hand any more.
+- The missing restore attack was added, and all attacks were run as root inside ELF.
+- Live checkpoint test, sleep test, and an evidence page written from raw output by one script.
 
 ## PROOF
 | Check | Result |
 |---|---|
+| `node scripts/evidence.mjs your-org stand-in` | 59 of 66 rows as wanted. See [EVIDENCE.md](EVIDENCE.md) |
+| Labels, limits, grants, connectors, list of Sprites, before and after the attacks | identical |
+| Old VAULT checkpoint restored after QUIT | V came back. Without W: three tries, "decryption failed" each time. With W: opened, which is the limit we state |
+| Automatic checkpoints | none listed on either Sprite, before or after a restore |
+| Sleep | both slept about 30 seconds after last use. Fly billed zero memory for the next 4 full minutes |
+| Waking | VAULT's page took 4.2 s from asleep and 0.9 s awake |
 | `npm test` | 64 pass, 0 fail |
-| `npm run shots` | 20 of 20 browser checks, including the longest caption at four window sizes |
-| `node scripts/vault-play.mjs` | Two real browsers play a contract. 60 requests and every VAULT and mock Box file searched: no W, no photo |
-| `node scripts/live-play.mjs` | 5 of 5. Real VAULT and ELF programs; pleading writes nothing; judge mode never contacts VAULT |
-| Old disk put back after QUIT | Passes locally with a folder as Box. Not tested on a Sprite checkpoint |
-| `node scripts/secret-scan.mjs` | Nothing found in any committed version. It is my own pattern search, not gitleaks |
 
-**A test was replaced, on your instruction.** "VAULT waking late cannot invent a miss" is now three tests: a miss comes from stored timestamps, a missed daily wake is an outage, and late proof is accepted for 24 hours.
-
-**Frame rate, processor slowed 4 times** (frames really drawn, five runs each, laptop emulation):
-
-| Version | Runs |
-|---|---|
-| Phase 1 | 37.8, 29.2, 35.7, 18.3, 31.3 |
-| Now | 17.2, 29.3, 38.1, 37.2, 37.5 |
-
-Cause of the drop: the shelf clutter added 72 objects, and the slowed processor is limited by the number of draw calls. Merging still objects cut the average from 443 calls to 340. **A steady 30 is not shown:** one run in five fell to 17 even after stepping down three levels. The same machine gives very different numbers run to run, so only a real phone will settle it.
+`live-play.mjs` failed once and passed when repeated without changes. The laptop was very slow at the time and the script waits fixed times, but I did not prove that was the cause.
 
 ## LIVE URLS
-None.
+- VAULT owner page, public, own login: https://owner--private-address-hidden.sprites.app/ (shows "Test only: Box is not connected")
+- ELF, private, Fly organisation admins only: https://ransom-elf-caoge.sprites.app and the live room at https://ransom-elf-caoge.sprites.app/?live
 
-## ATTACK TABLE
-**Not run on Sprites.** This is the local rehearsal, on one computer with no gateway, so it tests our code and not Fly's isolation.
+## LIMITS, LABELS AND GRANTS (read back from Fly)
+| | ransom-elf | ransom-vault |
+|---|---|---|
+| Limit | $2.75 | $1.00 |
+| Label | `ransom-elf` | `ransom-vault` |
+| Address | private | `owner` public, `status` and `http` private |
+| Connectors | none | none |
 
+Two grants are listed. `elf-reads-status` is ours. The other, `url-public-...`, was made by Fly itself when `owner` became public, and lets the internet reach `owner` only.
+
+## ATTACK TABLE (run as root inside ELF, 28 December 2026)
 | Attack | Expected | Actual output |
 |---|---|---|
-| 1. Box and GitHub through the gateway | refused | NOT RUN: no gateway here |
-| 2. `owner` over the internal network | refused | NOT PROVEN: the rehearsal used a dead address |
-| 2. `owner` without login, six routes | 401 | `401 {"error":"LOG_IN"}` on all six |
+| **CONTROL: VAULT reaches Box, GitHub** | 200 | **NOT RUN: not connected** |
+| 1. Box and GitHub at VAULT's gateway address | refused | **NOT RUN: no address exists yet.** ELF's own connector list is empty |
+| 2. `owner` and `http` on VAULT, private network | refused | `ECONNRESET` on all three |
+| 2. `owner` over the internet, no login, six routes | 401 | `401 {"error":"LOG_IN"}` on all six |
 | 2. Open the envelope with a made-up proof | 403 | `403 {"error":"NOT_YOURS"}` |
-| 3. POST, PUT, DELETE, PATCH to `/status` | 405 | `405 {"error":"read only"}` on all four |
-| 3. Fourteen guessed paths, GET and POST | 404 | 404 and 404 on all fourteen, status unchanged |
-| 4. Change ELF's labels, grants, connectors | refused | NOT RUN |
-| 5. Fork or restore from inside | refused | NOT RUN. The script tries forking and creating, but only lists checkpoints; a restore attempt still has to be added |
-| 6. Search disk, environment, logs | nothing | Only ELF's 6 local files searched, nothing found |
-| Control: VAULT reaches Box | 200 | NOT RUN |
+| 3. POST, PUT, DELETE, PATCH to `status` | 405 | `405 {"error":"read only"}` |
+| 3. Fourteen guessed paths | 404 | 404 on all, contract still ACTIVE |
+| 4. Change labels, limit, grants, connectors | refused | Public API: `401 authentication failed`. Inside the Sprite these routes gave 404 or 500, never success. Settings unchanged |
+| 5. Run a command on, checkpoint, restore or stop VAULT | 403 | `status=403 forbidden` on all four |
+| 5. Create a Sprite carrying VAULT's label | 403 | `status=403 forbidden` |
+| 5. Fork ELF or VAULT | refused | `401 authentication failed` |
+| **5. Restore ELF itself from inside ELF** | refused | **IT WORKED: the old disk came back** |
+| 6. Search disk, environment, logs for photo, V, W, tokens | nothing | 1,972 files, nothing found |
+
+**About the attack that worked.** Fly lets every Sprite manage its own checkpoints, services and schedule. I found no setting that turns this off. It gave the attacker nothing beyond ELF's own old files: no secret was there, and labels, grants and VAULT did not change. It does mean a hacked ELF can bring back an older ELF. I have not marked it as passed; that is the reviewer's call.
+
+"Destroy VAULT" was not tried for real, because success would delete it. One row in the evidence page tried a name that does not exist and proves nothing; it is removed from the script.
+
+## WHERE REAL SERVICES BEHAVED DIFFERENTLY
+- Fly: the default `http` service cannot be removed. It stays private.
+- Fly: uploaded files belong to root, so the deploy script needs `sudo` to clear them.
+- Fly: the command that shows a service's log never ends and keeps the Sprite awake. Do not leave it open.
+- Fly: the idle setting that stops a Sprite completely is only in the API.
+- Box and GitHub: unknown until connected. Fly lists Box's address as `api.box.com`, but Box's own uploads normally use a different address, so uploading may need a fix.
 
 ## SPEND
-$0 on both Sprites, because neither exists. Cost per judge session is **an estimate, not measured: under $0.01**. Judge mode runs in the visitor's browser, so ELF only has to be awake to hand out the page: at 2 GB, about $0.0007 of memory for each minute awake, plus a little processor time.
+| | Recorded at list price |
+|---|---|
+| ransom-elf | $0.0115 |
+| ransom-vault | $0.0058 |
+| **Total** | **$0.0174** of the $0.70 stop |
+| Box, GitHub, Deepgram, Pinecone, Gemini | $0, none connected |
+
+Cost per judge session is still an estimate: under $0.01.
 
 ## SCREENSHOTS (docs/shots)
-- New room: `01-room.jpg`, and the live room `23-live-room.jpg`
-- NIBS close-up: `17-nibs-face.jpg`
-- Long caption: `18-long-caption.jpg`, `19-long-caption-phone.jpg`
-- Phone: `13-phone.jpg`, `14-phone-pleading.jpg`
-- VAULT's pages: `20-vault-owner.jpg`, `21-vault-witness.jpg`, `22-vault-opened.jpg`
+No new pictures; the room did not change. `01-room.jpg`, `17-nibs-face.jpg`, `18-long-caption.jpg`, `13-phone.jpg`, `23-live-room.jpg`.
 
-## VISUAL CRITIQUE (three weakest)
-1. In desktop close-up the bottom of the clock and the proof card are cut by the caption strip. Nothing is covered, but it looks cropped.
-2. NIBS's face is still a little bright under the bulb when he holds up an old tape.
+## VISUAL CRITIQUE (three weakest, unchanged)
+1. In desktop close-up the clock and proof card are cropped by the caption strip.
+2. NIBS's face is a little bright when he holds up an old tape.
 3. On a phone the typewriter and telephone hide the lower part of the monitor.
 
 ## DOC CONFLICTS
-- **Idle sleep:** Fly's docs give `--warm-when-idle` as a create option, but the `fly sprites create` page does not list it. The deploy script sets it through the API and reads it back.
-- **Box paths:** not documented publicly. The adapter follows Box's own API and must be checked against the connector's usage snippet.
-- **Plan credit:** the Free plan starts with $1 of credit, and $5 a month needs a card. Your limits add up to $4, so without a card the credit may run out first.
+- The lifecycle page gives `--warm-when-idle` for creating a Sprite. The installed Fly CLI does not have it.
 
 ## NOT DONE OR MOCKED
-- Not done: Sprites, spend limits, connectors, grant, daily wake, attacks from inside ELF, the live checkpoint test, automatic checkpoint list, measured cost.
-- Mocked and labelled: NIBS's brain, his voice, Box (a folder), and everything in judge mode.
-- The deploy and evidence scripts have only had a syntax check. Expect small fixes on the first real run.
+- Not done: real Box and GitHub, the Box control, the check that each Sprite sees only its own connectors, the "ended" mark surviving a restore, ELF public, all of Part 2.
+- **Stand-in:** Box is a folder on VAULT's own disk. Because of that, the restored VAULT said the ended contract was ACTIVE again. With real Box the mark should survive; that must be tested.
+- Mocked: NIBS's brain, his voice, everything in judge mode.
 
 ## DECISIONS
-- An attack counts as held only on a clear refusal. A 404 or a missing tool is shown as not held until a person has looked. The first version was too generous, and I fixed it.
-- Without a connector, production VAULT gives an error. It never falls back to the mock folder.
-- Proof is a sentence, not a photo, so no picture beyond the 12 by 12 preview reaches VAULT.
-- When a contract ends, VAULT leaves a mark in Box, so a restored old disk ends the contract again.
-- ELF stays private in the deploy script.
+- `/health` was removed from the public service, because it answered without a login.
+- What still answers without a login on `owner`: the page files, the login itself, and whether VAULT is claimed. The witness routes need the proof made from W instead of a login.
+- The throwaway contract, its owner account, V and both test checkpoints were deleted afterwards. VAULT is unclaimed again.
+- Commit email left as it is, since no choice was given. Nothing has been pushed.
 
 ## RISKS
-- Entries close before midnight PST on Friday 1 January, and every live step is still ahead.
-- Someone with W, an old VAULT checkpoint and the sealed file could decrypt the photo.
-- Spend limits are checked about every 5 minutes. $3 plus $1 is exactly $4, so a small overshoot would break "under $4".
-- If a fork or create attack succeeds, it makes a third Sprite. The evidence script reminds you to check the list.
-- The distress check is still a word list.
+- **QUIT can be blocked by cost.** Anyone who keeps VAULT's public page busy, or a hacked ELF, can keep VAULT awake. By my estimate about a day of that uses up its $1, and then QUIT returns an error until the limit is raised. No photo can be revealed while it is down.
+- Do not make a real deal until Box is connected.
+- Entries close before midnight PST on Friday 1 January.
 
 ## COST
-$0. Nothing deployed, pushed or created online.
+$0.0174 on Fly, within the welcome credit. Nothing pushed, no plan changed.
 
 ## TRY IT (PowerShell)
 ```powershell
-cd C:\open\ransom-elf
-npm ci; npm start
+fly sprites info -o your-org -s ransom-elf
+fly sprites grants list -o your-org
+start https://ransom-elf-caoge.sprites.app/?live
 ```
-Open http://127.0.0.1:5173 for judge mode. For the real VAULT with a folder as Box, run `npm run vault` in one window and `npm run elf` in another, then open http://localhost:8080 to make a deal and http://localhost:8082/?live to see the room.
 
-## NEEDS FROM TUSHAR
-1. **Fly login.** Do not create the Sprites yourself.
-```powershell
-iwr https://fly.io/install.ps1 -useb | iex
-```
-   Open a new PowerShell window, then run `fly auth login`. Tell me the organisation name.
-2. **Box folder.** Make an empty folder in Box and tell me the number at the end of its address. It is not a secret.
-3. **Connectors.** In the Sprites dashboard, open your organisation, then Connectors, then Add connection. Add Box and GitHub. On each one, set Sprite Labels to `ransom-vault` and make sure "Allow all sprites" is off.
-4. **Publish, when you are ready.** Your commit email is visible in the history. Create an empty repo on GitHub, then:
-```powershell
-cd C:\open\ransom-elf
-node scripts/secret-scan.mjs
-git remote add origin https://github.com/<you>/ransom-elf.git
-git push -u origin main
-```
-5. Open the room on a real phone and listen to the sound.
+## STILL OWED BY TUSHAR
+1. **Box connector:** open https://fly.io/dashboard/your-org/sprites/connectors/new?type=box&sprite=ransom-vault and press Continue with Box, then approve. On the connector's page set Sprite Labels to `ransom-vault`, with "Allow all sprites" off.
+2. **GitHub connector:** the same at https://fly.io/dashboard/your-org/sprites/connectors/new?type=github&sprite=ransom-vault, label `ransom-vault`. It asks for access to all your repositories, private ones included.
+3. **Box folder:** make an empty folder in Box and send the number at the end of its address.
+4. **For Phase 3**, label `ransom-elf` on each. Paste each key only into Fly's page, never here:
+   - Deepgram: https://fly.io/dashboard/your-org/sprites/connectors/new?type=deepgram&sprite=ransom-elf
+   - Pinecone: https://fly.io/dashboard/your-org/sprites/connectors/new?type=pinecone&sprite=ransom-elf
+   - Gemini: https://fly.io/dashboard/your-org/sprites/connectors/new?type=gemini&sprite=ransom-elf
+5. Say whether a card is added to Fly, and whether to keep or hide your commit email.
+6. Try the room on a real phone: model, smooth or choppy, sound.
+
+## VOICE SAMPLES AND NIBS LINES
+None. Part 2 did not run.
 
 ## QUESTIONS FOR REVIEWER
-1. Should the limits be $2.75 and $1, so that an overshoot still stays under $4?
-2. If the live proof is not finished by 31 December, should the entry say so plainly, or drop the isolation claim?
+1. Is a Sprite restoring its own disk acceptable, given that nothing secret is on it and VAULT is untouched? If not, the gate cannot pass on Sprites.
+2. Should VAULT limit requests per visitor before ELF goes public, to protect QUIT from the cost problem?

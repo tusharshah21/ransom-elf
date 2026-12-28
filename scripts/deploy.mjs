@@ -10,11 +10,11 @@ for (const [name, cents] of [[ELF, 275], [VAULT, 100]]) {
   const f = facts(name); must(f.spend_limit?.amount_cents === cents, name + ' limit is not ' + cents + ' cents'); must(JSON.stringify(f.labels) === JSON.stringify([name]), name + ' label is not exactly ' + name); if (name === VAULT) must(f.config.auto_idle === 'warm', VAULT + ' is not set to stop completely when idle');
 }
 spent();
-for (const s of [ELF, VAULT]) { must(Number(/^v(\d+)/.exec(inside(s, [], 'node', '--version').trim())?.[1]) >= 24, s + ' Node is not 24 or newer'); inside(s, [], 'rm', '-rf', APP); inside(s, [], 'mkdir', '-p', APP); }
+for (const s of [ELF, VAULT]) { must(Number(/^v(\d+)/.exec(inside(s, [], 'node', '--version').trim())?.[1]) >= 24, s + ' Node is not 24 or newer'); inside(s, [], 'sudo', '-n', 'rm', '-rf', APP); inside(s, [], 'mkdir', '-p', APP); }
 fly('file push', '', '-r', '-p', './vault', './package.json', VAULT + ':' + APP + '/'); fly('file push', '', '-r', '-p', './elf', './dist', './package.json', ELF + ':' + APP + '/');
 fly('services register', '', VAULT, 'owner', '--port', '8080', '--cwd', APP, '-e', 'VAULT_HOST=0.0.0.0', '-e', 'VAULT_DATA=' + DATA, ...(box === 'stand-in' ? [] : ['-e', 'BOX_FOLDER=' + box]), '--description', 'Pages for the owner and the witness', '--', 'node', 'vault/main.ts');
 fly('services register', '', VAULT, 'status', '--port', '8081', '--description', 'Read-only contract status for ELF');
-if (facts(VAULT).services.http) fly('services unregister', '', VAULT, 'http'); // made by default on the same port as owner; one door fewer
+// Fly does not let the default `http` service be removed. It stays private and nobody has a grant for it; attack.mjs tries it.
 fly('config update', '', VAULT, '--public-service', 'owner', '--private-service', 'status'); fly('config update', '', ELF, '--url-auth', 'sprite'); // ELF stays private until every attack has failed
 const at = facts(VAULT).services, owner = at.owner.public_url, status = at.status.internal_url; must(owner && status, 'the addresses from Fly is not complete');
 fly('services register', '', ELF, 'http', '--port', '8080', '--cwd', APP, '-e', 'HOST=0.0.0.0', '-e', 'PORT=8080', '-e', 'VAULT_STATUS=' + status, '-e', 'OWNER_URL=' + owner + '/', ...(box === 'stand-in' ? ['-e', 'BOX_STAND_IN=1'] : []), '--', 'node', 'elf/server.ts');

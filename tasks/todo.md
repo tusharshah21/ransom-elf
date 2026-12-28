@@ -20,12 +20,14 @@
 - [x] Deploy, attack and evidence scripts written; the network attacks rehearsed locally
 - [x] Secret scan over history, README
 
-## Phase 2, blocked until Tushar logs in to Fly
-- [ ] Two Sprites with spend limits read back (scripts/deploy.mjs)
-- [ ] Box and GitHub connectors, VAULT only; check the adapter paths against usage_snippet
-- [ ] Attacks from inside ELF (scripts/evidence.mjs), then make ELF public
-- [ ] Live test: contract, checkpoint, QUIT, restore; list automatic checkpoints
-- [ ] Real cost per judge session
+## Phase 2, live
+- [x] Two Sprites, limits, labels, one grant, deploy, daily wake
+- [x] Attacks as root inside ELF; checkpoint test; sleep test
+- [ ] Reviewer: is ELF restoring itself acceptable?
+- [ ] Box and GitHub connectors (Tushar), then `deploy.mjs` with the folder number and `evidence.mjs` again
+- [ ] Check Box uploads through the gateway
+- [ ] Request limit on VAULT, so nobody can spend its budget and block QUIT
+- [ ] ELF public, only after the gate passes
 
 ## Open
 - [ ] Steady 30 fps is not shown on the slowed processor (one run in five was 17)

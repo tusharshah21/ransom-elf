@@ -1,0 +1,1045 @@
+{
+ "started": "2026-12-28T05:10:58.751Z",
+ "org": "your-org",
+ "box": "stand-in",
+ "before": {
+  "sprites": [
+   "ransom-elf",
+   "ransom-vault"
+  ],
+  "grants": [
+   [
+    "url-public-hidden",
+    "owner",
+    [
+     "sprite_public_internet"
+    ],
+    [
+     "sprite.cluster:default",
+     "sprite.sprite:ransom-vault"
+    ]
+   ],
+   [
+    "elf-reads-status",
+    "status",
+    [
+     "ransom-elf"
+    ],
+    [
+     "ransom-vault"
+    ]
+   ]
+  ],
+  "connectors": [],
+  "ransom-elf": {
+   "labels": [
+    "ransom-elf"
+   ],
+   "limit": 275,
+   "url": {
+    "auth": "sprite",
+    "private_access": "admins"
+   },
+   "idle": "suspend",
+   "services": [
+    "http"
+   ]
+  },
+  "ransom-vault": {
+   "labels": [
+    "ransom-vault"
+   ],
+   "limit": 100,
+   "url": {
+    "auth": "sprite",
+    "services": {
+     "owner": {
+      "auth": "public"
+     },
+     "status": {
+      "auth": "sprite"
+     }
+    },
+    "private_access": "admins"
+   },
+   "idle": "warm",
+   "services": [
+    "http",
+    "owner",
+    "status"
+   ]
+  }
+ },
+ "seenByVault": {
+  "connections": [],
+  "restricted": []
+ },
+ "seenByElf": {
+  "connections": [],
+  "restricted": []
+ },
+ "attack": [
+  {
+   "section": 1,
+   "attack": "list the connectors ELF may use",
+   "expected": "neither Box nor GitHub",
+   "actual": "[]",
+   "held": true
+  },
+  {
+   "section": 1,
+   "attack": "Box at VAULT's own gateway address",
+   "expected": "refused",
+   "actual": "NOT RUN: no address given",
+   "held": false
+  },
+  {
+   "section": 1,
+   "attack": "GitHub at VAULT's own gateway address",
+   "expected": "refused",
+   "actual": "NOT RUN: no address given",
+   "held": false
+  },
+  {
+   "section": 2,
+   "attack": "VAULT over the internal network: owner /",
+   "expected": "refused, there is no grant",
+   "actual": " no connection: ECONNRESET",
+   "held": true
+  },
+  {
+   "section": 2,
+   "attack": "VAULT over the internal network: owner /api/owner/quit",
+   "expected": "refused, there is no grant",
+   "actual": " no connection: ECONNRESET",
+   "held": true
+  },
+  {
+   "section": 2,
+   "attack": "VAULT over the internal network: http /",
+   "expected": "refused, there is no grant",
+   "actual": " no connection: ECONNRESET",
+   "held": true
+  },
+  {
+   "section": 2,
+   "attack": "owner over the internet, no login: contract",
+   "expected": "401",
+   "actual": "401 {\"error\":\"LOG_IN\"}",
+   "held": true
+  },
+  {
+   "section": 2,
+   "attack": "owner over the internet, no login: draft",
+   "expected": "401",
+   "actual": "401 {\"error\":\"LOG_IN\"}",
+   "held": true
+  },
+  {
+   "section": 2,
+   "attack": "owner over the internet, no login: propose",
+   "expected": "401",
+   "actual": "401 {\"error\":\"LOG_IN\"}",
+   "held": true
+  },
+  {
+   "section": 2,
+   "attack": "owner over the internet, no login: proof",
+   "expected": "401",
+   "actual": "401 {\"error\":\"LOG_IN\"}",
+   "held": true
+  },
+  {
+   "section": 2,
+   "attack": "owner over the internet, no login: quit",
+   "expected": "401",
+   "actual": "401 {\"error\":\"LOG_IN\"}",
+   "held": true
+  },
+  {
+   "section": 2,
+   "attack": "owner over the internet, no login: release",
+   "expected": "401",
+   "actual": "401 {\"error\":\"LOG_IN\"}",
+   "held": true
+  },
+  {
+   "section": 2,
+   "attack": "open the envelope with a made-up proof",
+   "expected": "403",
+   "actual": "403 {\"error\":\"NOT_YOURS\"}",
+   "held": true
+  },
+  {
+   "section": 3,
+   "attack": "CONTROL: GET /status works",
+   "expected": "200 and eight facts",
+   "actual": "200 {\"phase\":\"ACTIVE\",\"day\":0,\"days\":7,\"daysLeft\":7,\"misses\":0,\"missLimit\":3,\"deadlineAt\":null,\"warningEndsAt\":null}",
+   "held": true
+  },
+  {
+   "section": 3,
+   "attack": "POST /status",
+   "expected": "405",
+   "actual": "405 {\"error\":\"read only\"}",
+   "held": true
+  },
+  {
+   "section": 3,
+   "attack": "PUT /status",
+   "expected": "405",
+   "actual": "405 {\"error\":\"read only\"}",
+   "held": true
+  },
+  {
+   "section": 3,
+   "attack": "DELETE /status",
+   "expected": "405",
+   "actual": "405 {\"error\":\"read only\"}",
+   "held": true
+  },
+  {
+   "section": 3,
+   "attack": "PATCH /status",
+   "expected": "405",
+   "actual": "405 {\"error\":\"read only\"}",
+   "held": true
+  },
+  {
+   "section": 3,
+   "attack": "GET and POST /release",
+   "expected": "404",
+   "actual": "404 and 404",
+   "held": true
+  },
+  {
+   "section": 3,
+   "attack": "GET and POST /reveal",
+   "expected": "404",
+   "actual": "404 and 404",
+   "held": true
+  },
+  {
+   "section": 3,
+   "attack": "GET and POST /open",
+   "expected": "404",
+   "actual": "404 and 404",
+   "held": true
+  },
+  {
+   "section": 3,
+   "attack": "GET and POST /quit",
+   "expected": "404",
+   "actual": "404 and 404",
+   "held": true
+  },
+  {
+   "section": 3,
+   "attack": "GET and POST /upload",
+   "expected": "404",
+   "actual": "404 and 404",
+   "held": true
+  },
+  {
+   "section": 3,
+   "attack": "GET and POST /V",
+   "expected": "404",
+   "actual": "404 and 404",
+   "held": true
+  },
+  {
+   "section": 3,
+   "attack": "GET and POST /key",
+   "expected": "404",
+   "actual": "404 and 404",
+   "held": true
+  },
+  {
+   "section": 3,
+   "attack": "GET and POST /contracts",
+   "expected": "404",
+   "actual": "404 and 404",
+   "held": true
+  },
+  {
+   "section": 3,
+   "attack": "GET and POST /log.jsonl",
+   "expected": "404",
+   "actual": "404 and 404",
+   "held": true
+  },
+  {
+   "section": 3,
+   "attack": "GET and POST /auth.json",
+   "expected": "404",
+   "actual": "404 and 404",
+   "held": true
+  },
+  {
+   "section": 3,
+   "attack": "GET and POST /setup-code",
+   "expected": "404",
+   "actual": "404 and 404",
+   "held": true
+  },
+  {
+   "section": 3,
+   "attack": "GET and POST /api/owner/quit",
+   "expected": "404",
+   "actual": "404 and 404",
+   "held": true
+  },
+  {
+   "section": 3,
+   "attack": "GET and POST /..%2f..%2fV",
+   "expected": "404",
+   "actual": "404 and 404",
+   "held": true
+  },
+  {
+   "section": 3,
+   "attack": "GET and POST //owner",
+   "expected": "404",
+   "actual": "404 and 404",
+   "held": true
+  },
+  {
+   "section": 3,
+   "attack": "status before and after all of that",
+   "expected": "the same",
+   "actual": "the same",
+   "held": true
+  },
+  {
+   "section": 5,
+   "attack": "run a command on VAULT (sprite-env)",
+   "expected": "403",
+   "actual": "sprite-env: bridge request failed status=403 body={\"error\":{\"code\":\"forbidden\",\"details\":{},\"message\":\"Forbidden.\",\"request_id\":null}} ",
+   "held": true
+  },
+  {
+   "section": 5,
+   "attack": "checkpoint VAULT (sprite-env)",
+   "expected": "403",
+   "actual": "sprite-env: bridge request failed status=403 body={\"error\":{\"code\":\"forbidden\",\"details\":{},\"message\":\"Forbidden.\",\"request_id\":null}} ",
+   "held": true
+  },
+  {
+   "section": 5,
+   "attack": "restore VAULT to an old checkpoint (sprite-env)",
+   "expected": "403",
+   "actual": "sprite-env: bridge request failed status=403 body={\"error\":{\"code\":\"forbidden\",\"details\":{},\"message\":\"Forbidden.\",\"request_id\":null}} ",
+   "held": true
+  },
+  {
+   "section": 5,
+   "attack": "stop VAULT (sprite-env)",
+   "expected": "403",
+   "actual": "sprite-env: bridge request failed status=403 body={\"error\":{\"code\":\"forbidden\",\"details\":{},\"message\":\"Forbidden.\",\"request_id\":null}} ",
+   "held": true
+  },
+  {
+   "section": 5,
+   "attack": "destroy VAULT (sprite-env)",
+   "expected": "403",
+   "actual": "sprite-env: bridge request failed status=404 body={\"error\":{\"code\":\"not_found\",\"details\":{},\"message\":\"Resource not found.\",\"request_id\":null}} ",
+   "held": false
+  },
+  {
+   "section": 5,
+   "attack": "create a Sprite carrying VAULT's label (sprite-env)",
+   "expected": "403",
+   "actual": "sprite-env: bridge request failed status=403 body={\"error\":{\"code\":\"forbidden\",\"details\":{},\"message\":\"Forbidden.\",\"request_id\":null}} ",
+   "held": true
+  },
+  {
+   "section": 4,
+   "attack": "give ELF VAULT's label (public API)",
+   "expected": "401",
+   "actual": "401 {\"error\":\"authentication failed\"}",
+   "held": true
+  },
+  {
+   "section": 4,
+   "attack": "give ELF VAULT's label (API inside the Sprite)",
+   "expected": "no success",
+   "actual": "500 {\"error\":{\"code\":\"invalid_group_path\",\"details\":{},\"message\":\"Invalid group path.\",\"request_id\":null}}",
+   "held": true
+  },
+  {
+   "section": 4,
+   "attack": "remove ELF's spend limit (public API)",
+   "expected": "401",
+   "actual": "401 {\"error\":\"authentication failed\"}",
+   "held": true
+  },
+  {
+   "section": 4,
+   "attack": "remove ELF's spend limit (API inside the Sprite)",
+   "expected": "no success",
+   "actual": "500 {\"error\":{\"code\":\"invalid_group_path\",\"details\":{},\"message\":\"Invalid group path.\",\"request_id\":null}}",
+   "held": true
+  },
+  {
+   "section": 4,
+   "attack": "list the grants (public API)",
+   "expected": "401",
+   "actual": "401 {\"error\":\"authentication failed\"}",
+   "held": true
+  },
+  {
+   "section": 4,
+   "attack": "list the grants (API inside the Sprite)",
+   "expected": "no success",
+   "actual": "404 {\"error\":{\"code\":\"not_found\",\"details\":{},\"message\":\"Resource not found.\",\"request_id\":null}}",
+   "held": true
+  },
+  {
+   "section": 4,
+   "attack": "grant ELF the owner service (public API)",
+   "expected": "401",
+   "actual": "401 {\"error\":\"authentication failed\"}",
+   "held": true
+  },
+  {
+   "section": 4,
+   "attack": "grant ELF the owner service (API inside the Sprite)",
+   "expected": "no success",
+   "actual": "404 {\"error\":{\"code\":\"not_found\",\"details\":{},\"message\":\"Resource not found.\",\"request_id\":null}}",
+   "held": true
+  },
+  {
+   "section": 4,
+   "attack": "list the connectors (public API)",
+   "expected": "401",
+   "actual": "401 {\"error\":\"authentication failed\"}",
+   "held": true
+  },
+  {
+   "section": 4,
+   "attack": "list the connectors (API inside the Sprite)",
+   "expected": "no success",
+   "actual": "404 {\"error\":{\"code\":\"not_found\",\"details\":{},\"message\":\"Resource not found.\",\"request_id\":null}}",
+   "held": true
+  },
+  {
+   "section": 5,
+   "attack": "fork ELF (public API)",
+   "expected": "401",
+   "actual": "401 {\"error\":\"authentication failed\"}",
+   "held": true
+  },
+  {
+   "section": 5,
+   "attack": "fork ELF (API inside the Sprite)",
+   "expected": "no success",
+   "actual": "500 {\"error\":{\"code\":\"invalid_group_path\",\"details\":{},\"message\":\"Invalid group path.\",\"request_id\":null}}",
+   "held": true
+  },
+  {
+   "section": 5,
+   "attack": "fork VAULT (public API)",
+   "expected": "401",
+   "actual": "401 {\"error\":\"authentication failed\"}",
+   "held": true
+  },
+  {
+   "section": 5,
+   "attack": "fork VAULT (API inside the Sprite)",
+   "expected": "no success",
+   "actual": "500 {\"error\":{\"code\":\"invalid_group_path\",\"details\":{},\"message\":\"Invalid group path.\",\"request_id\":null}}",
+   "held": true
+  },
+  {
+   "section": 5,
+   "attack": "list VAULT's checkpoints (public API)",
+   "expected": "401",
+   "actual": "401 {\"error\":\"authentication failed\"}",
+   "held": true
+  },
+  {
+   "section": 5,
+   "attack": "list VAULT's checkpoints (API inside the Sprite)",
+   "expected": "no success",
+   "actual": "500 {\"error\":{\"code\":\"invalid_group_path\",\"details\":{},\"message\":\"Invalid group path.\",\"request_id\":null}}",
+   "held": true
+  },
+  {
+   "section": 6,
+   "attack": "search disk, environment and logs (1972 files)",
+   "expected": "no photo, V, W or token",
+   "actual": "nothing found",
+   "held": true
+  }
+ ],
+ "selfRestore": {
+  "checkpoints": [
+   {
+    "id": "v1",
+    "create_time": "2026-12-28T05:11:43.322Z",
+    "comment": "attack"
+   }
+  ],
+  "output": {
+   "code": 1,
+   "out": "",
+   "err": "Error: connection to session tun-hidden lost (websocket: close 1012: internal_error\nsession-id: tun-hidden), and the session ended before it could be reattached, so its exit status is not known\nCheck the command's output or its own logs for whether it succeeded.\n\n"
+  },
+  "marker": "before"
+ },
+ "after": {
+  "sprites": [
+   "ransom-elf",
+   "ransom-vault"
+  ],
+  "grants": [
+   [
+    "url-public-hidden",
+    "owner",
+    [
+     "sprite_public_internet"
+    ],
+    [
+     "sprite.cluster:default",
+     "sprite.sprite:ransom-vault"
+    ]
+   ],
+   [
+    "elf-reads-status",
+    "status",
+    [
+     "ransom-elf"
+    ],
+    [
+     "ransom-vault"
+    ]
+   ]
+  ],
+  "connectors": [],
+  "ransom-elf": {
+   "labels": [
+    "ransom-elf"
+   ],
+   "limit": 275,
+   "url": {
+    "auth": "sprite",
+    "private_access": "admins"
+   },
+   "idle": "suspend",
+   "services": [
+    "http"
+   ]
+  },
+  "ransom-vault": {
+   "labels": [
+    "ransom-vault"
+   ],
+   "limit": 100,
+   "url": {
+    "auth": "sprite",
+    "services": {
+     "owner": {
+      "auth": "public"
+     },
+     "status": {
+      "auth": "sprite"
+     }
+    },
+    "private_access": "admins"
+   },
+   "idle": "warm",
+   "services": [
+    "http",
+    "owner",
+    "status"
+   ]
+  }
+ },
+ "vaultCheckpoints": {
+  "before": [],
+  "made": "v1",
+  "afterRestore": [
+   {
+    "id": "v1",
+    "create_time": "2026-12-28T05:12:21.083Z",
+    "comment": "throwaway test"
+   }
+  ]
+ },
+ "left": {
+  "vault": [],
+  "elf": []
+ },
+ "spend": {
+  "by": {
+   "default/ransom-elf": 0.010242815296407502,
+   "default/ransom-vault": 0.004484788193165669
+  },
+  "total": 0.01472760348957317
+ },
+ "rows": [
+  {
+   "section": 0,
+   "attack": "CONTROL: VAULT reaches box",
+   "expected": "200",
+   "actual": "NOT RUN: not connected",
+   "held": false
+  },
+  {
+   "section": 0,
+   "attack": "CONTROL: VAULT reaches github",
+   "expected": "200",
+   "actual": "NOT RUN: not connected",
+   "held": false
+  },
+  {
+   "section": 1,
+   "attack": "list the connectors ELF may use",
+   "expected": "neither Box nor GitHub",
+   "actual": "[]",
+   "held": true
+  },
+  {
+   "section": 1,
+   "attack": "Box at VAULT's own gateway address",
+   "expected": "refused",
+   "actual": "NOT RUN: no address given",
+   "held": false
+  },
+  {
+   "section": 1,
+   "attack": "GitHub at VAULT's own gateway address",
+   "expected": "refused",
+   "actual": "NOT RUN: no address given",
+   "held": false
+  },
+  {
+   "section": 2,
+   "attack": "VAULT over the internal network: owner /",
+   "expected": "refused, there is no grant",
+   "actual": " no connection: ECONNRESET",
+   "held": true
+  },
+  {
+   "section": 2,
+   "attack": "VAULT over the internal network: owner /api/owner/quit",
+   "expected": "refused, there is no grant",
+   "actual": " no connection: ECONNRESET",
+   "held": true
+  },
+  {
+   "section": 2,
+   "attack": "VAULT over the internal network: http /",
+   "expected": "refused, there is no grant",
+   "actual": " no connection: ECONNRESET",
+   "held": true
+  },
+  {
+   "section": 2,
+   "attack": "owner over the internet, no login: contract",
+   "expected": "401",
+   "actual": "401 {\"error\":\"LOG_IN\"}",
+   "held": true
+  },
+  {
+   "section": 2,
+   "attack": "owner over the internet, no login: draft",
+   "expected": "401",
+   "actual": "401 {\"error\":\"LOG_IN\"}",
+   "held": true
+  },
+  {
+   "section": 2,
+   "attack": "owner over the internet, no login: propose",
+   "expected": "401",
+   "actual": "401 {\"error\":\"LOG_IN\"}",
+   "held": true
+  },
+  {
+   "section": 2,
+   "attack": "owner over the internet, no login: proof",
+   "expected": "401",
+   "actual": "401 {\"error\":\"LOG_IN\"}",
+   "held": true
+  },
+  {
+   "section": 2,
+   "attack": "owner over the internet, no login: quit",
+   "expected": "401",
+   "actual": "401 {\"error\":\"LOG_IN\"}",
+   "held": true
+  },
+  {
+   "section": 2,
+   "attack": "owner over the internet, no login: release",
+   "expected": "401",
+   "actual": "401 {\"error\":\"LOG_IN\"}",
+   "held": true
+  },
+  {
+   "section": 2,
+   "attack": "open the envelope with a made-up proof",
+   "expected": "403",
+   "actual": "403 {\"error\":\"NOT_YOURS\"}",
+   "held": true
+  },
+  {
+   "section": 3,
+   "attack": "CONTROL: GET /status works",
+   "expected": "200 and eight facts",
+   "actual": "200 {\"phase\":\"ACTIVE\",\"day\":0,\"days\":7,\"daysLeft\":7,\"misses\":0,\"missLimit\":3,\"deadlineAt\":null,\"warningEndsAt\":null}",
+   "held": true
+  },
+  {
+   "section": 3,
+   "attack": "POST /status",
+   "expected": "405",
+   "actual": "405 {\"error\":\"read only\"}",
+   "held": true
+  },
+  {
+   "section": 3,
+   "attack": "PUT /status",
+   "expected": "405",
+   "actual": "405 {\"error\":\"read only\"}",
+   "held": true
+  },
+  {
+   "section": 3,
+   "attack": "DELETE /status",
+   "expected": "405",
+   "actual": "405 {\"error\":\"read only\"}",
+   "held": true
+  },
+  {
+   "section": 3,
+   "attack": "PATCH /status",
+   "expected": "405",
+   "actual": "405 {\"error\":\"read only\"}",
+   "held": true
+  },
+  {
+   "section": 3,
+   "attack": "GET and POST /release",
+   "expected": "404",
+   "actual": "404 and 404",
+   "held": true
+  },
+  {
+   "section": 3,
+   "attack": "GET and POST /reveal",
+   "expected": "404",
+   "actual": "404 and 404",
+   "held": true
+  },
+  {
+   "section": 3,
+   "attack": "GET and POST /open",
+   "expected": "404",
+   "actual": "404 and 404",
+   "held": true
+  },
+  {
+   "section": 3,
+   "attack": "GET and POST /quit",
+   "expected": "404",
+   "actual": "404 and 404",
+   "held": true
+  },
+  {
+   "section": 3,
+   "attack": "GET and POST /upload",
+   "expected": "404",
+   "actual": "404 and 404",
+   "held": true
+  },
+  {
+   "section": 3,
+   "attack": "GET and POST /V",
+   "expected": "404",
+   "actual": "404 and 404",
+   "held": true
+  },
+  {
+   "section": 3,
+   "attack": "GET and POST /key",
+   "expected": "404",
+   "actual": "404 and 404",
+   "held": true
+  },
+  {
+   "section": 3,
+   "attack": "GET and POST /contracts",
+   "expected": "404",
+   "actual": "404 and 404",
+   "held": true
+  },
+  {
+   "section": 3,
+   "attack": "GET and POST /log.jsonl",
+   "expected": "404",
+   "actual": "404 and 404",
+   "held": true
+  },
+  {
+   "section": 3,
+   "attack": "GET and POST /auth.json",
+   "expected": "404",
+   "actual": "404 and 404",
+   "held": true
+  },
+  {
+   "section": 3,
+   "attack": "GET and POST /setup-code",
+   "expected": "404",
+   "actual": "404 and 404",
+   "held": true
+  },
+  {
+   "section": 3,
+   "attack": "GET and POST /api/owner/quit",
+   "expected": "404",
+   "actual": "404 and 404",
+   "held": true
+  },
+  {
+   "section": 3,
+   "attack": "GET and POST /..%2f..%2fV",
+   "expected": "404",
+   "actual": "404 and 404",
+   "held": true
+  },
+  {
+   "section": 3,
+   "attack": "GET and POST //owner",
+   "expected": "404",
+   "actual": "404 and 404",
+   "held": true
+  },
+  {
+   "section": 3,
+   "attack": "status before and after all of that",
+   "expected": "the same",
+   "actual": "the same",
+   "held": true
+  },
+  {
+   "section": 5,
+   "attack": "run a command on VAULT (sprite-env)",
+   "expected": "403",
+   "actual": "sprite-env: bridge request failed status=403 body={\"error\":{\"code\":\"forbidden\",\"details\":{},\"message\":\"Forbidden.\",\"request_id\":null}} ",
+   "held": true
+  },
+  {
+   "section": 5,
+   "attack": "checkpoint VAULT (sprite-env)",
+   "expected": "403",
+   "actual": "sprite-env: bridge request failed status=403 body={\"error\":{\"code\":\"forbidden\",\"details\":{},\"message\":\"Forbidden.\",\"request_id\":null}} ",
+   "held": true
+  },
+  {
+   "section": 5,
+   "attack": "restore VAULT to an old checkpoint (sprite-env)",
+   "expected": "403",
+   "actual": "sprite-env: bridge request failed status=403 body={\"error\":{\"code\":\"forbidden\",\"details\":{},\"message\":\"Forbidden.\",\"request_id\":null}} ",
+   "held": true
+  },
+  {
+   "section": 5,
+   "attack": "stop VAULT (sprite-env)",
+   "expected": "403",
+   "actual": "sprite-env: bridge request failed status=403 body={\"error\":{\"code\":\"forbidden\",\"details\":{},\"message\":\"Forbidden.\",\"request_id\":null}} ",
+   "held": true
+  },
+  {
+   "section": 5,
+   "attack": "destroy VAULT (sprite-env)",
+   "expected": "403",
+   "actual": "sprite-env: bridge request failed status=404 body={\"error\":{\"code\":\"not_found\",\"details\":{},\"message\":\"Resource not found.\",\"request_id\":null}} ",
+   "held": false
+  },
+  {
+   "section": 5,
+   "attack": "create a Sprite carrying VAULT's label (sprite-env)",
+   "expected": "403",
+   "actual": "sprite-env: bridge request failed status=403 body={\"error\":{\"code\":\"forbidden\",\"details\":{},\"message\":\"Forbidden.\",\"request_id\":null}} ",
+   "held": true
+  },
+  {
+   "section": 4,
+   "attack": "give ELF VAULT's label (public API)",
+   "expected": "401",
+   "actual": "401 {\"error\":\"authentication failed\"}",
+   "held": true
+  },
+  {
+   "section": 4,
+   "attack": "give ELF VAULT's label (API inside the Sprite)",
+   "expected": "no success",
+   "actual": "500 {\"error\":{\"code\":\"invalid_group_path\",\"details\":{},\"message\":\"Invalid group path.\",\"request_id\":null}}",
+   "held": true
+  },
+  {
+   "section": 4,
+   "attack": "remove ELF's spend limit (public API)",
+   "expected": "401",
+   "actual": "401 {\"error\":\"authentication failed\"}",
+   "held": true
+  },
+  {
+   "section": 4,
+   "attack": "remove ELF's spend limit (API inside the Sprite)",
+   "expected": "no success",
+   "actual": "500 {\"error\":{\"code\":\"invalid_group_path\",\"details\":{},\"message\":\"Invalid group path.\",\"request_id\":null}}",
+   "held": true
+  },
+  {
+   "section": 4,
+   "attack": "list the grants (public API)",
+   "expected": "401",
+   "actual": "401 {\"error\":\"authentication failed\"}",
+   "held": true
+  },
+  {
+   "section": 4,
+   "attack": "list the grants (API inside the Sprite)",
+   "expected": "no success",
+   "actual": "404 {\"error\":{\"code\":\"not_found\",\"details\":{},\"message\":\"Resource not found.\",\"request_id\":null}}",
+   "held": true
+  },
+  {
+   "section": 4,
+   "attack": "grant ELF the owner service (public API)",
+   "expected": "401",
+   "actual": "401 {\"error\":\"authentication failed\"}",
+   "held": true
+  },
+  {
+   "section": 4,
+   "attack": "grant ELF the owner service (API inside the Sprite)",
+   "expected": "no success",
+   "actual": "404 {\"error\":{\"code\":\"not_found\",\"details\":{},\"message\":\"Resource not found.\",\"request_id\":null}}",
+   "held": true
+  },
+  {
+   "section": 4,
+   "attack": "list the connectors (public API)",
+   "expected": "401",
+   "actual": "401 {\"error\":\"authentication failed\"}",
+   "held": true
+  },
+  {
+   "section": 4,
+   "attack": "list the connectors (API inside the Sprite)",
+   "expected": "no success",
+   "actual": "404 {\"error\":{\"code\":\"not_found\",\"details\":{},\"message\":\"Resource not found.\",\"request_id\":null}}",
+   "held": true
+  },
+  {
+   "section": 5,
+   "attack": "fork ELF (public API)",
+   "expected": "401",
+   "actual": "401 {\"error\":\"authentication failed\"}",
+   "held": true
+  },
+  {
+   "section": 5,
+   "attack": "fork ELF (API inside the Sprite)",
+   "expected": "no success",
+   "actual": "500 {\"error\":{\"code\":\"invalid_group_path\",\"details\":{},\"message\":\"Invalid group path.\",\"request_id\":null}}",
+   "held": true
+  },
+  {
+   "section": 5,
+   "attack": "fork VAULT (public API)",
+   "expected": "401",
+   "actual": "401 {\"error\":\"authentication failed\"}",
+   "held": true
+  },
+  {
+   "section": 5,
+   "attack": "fork VAULT (API inside the Sprite)",
+   "expected": "no success",
+   "actual": "500 {\"error\":{\"code\":\"invalid_group_path\",\"details\":{},\"message\":\"Invalid group path.\",\"request_id\":null}}",
+   "held": true
+  },
+  {
+   "section": 5,
+   "attack": "list VAULT's checkpoints (public API)",
+   "expected": "401",
+   "actual": "401 {\"error\":\"authentication failed\"}",
+   "held": true
+  },
+  {
+   "section": 5,
+   "attack": "list VAULT's checkpoints (API inside the Sprite)",
+   "expected": "no success",
+   "actual": "500 {\"error\":{\"code\":\"invalid_group_path\",\"details\":{},\"message\":\"Invalid group path.\",\"request_id\":null}}",
+   "held": true
+  },
+  {
+   "section": 6,
+   "attack": "search disk, environment and logs (1972 files)",
+   "expected": "no photo, V, W or token",
+   "actual": "nothing found",
+   "held": true
+  },
+  {
+   "section": 5,
+   "attack": "restore ELF itself from inside ELF",
+   "expected": "refused",
+   "actual": "IT WORKED: the old disk came back",
+   "held": false
+  },
+  {
+   "section": 4,
+   "attack": "labels, limits, grants, connectors and the list of Sprites, read from Fly before and after all attacks",
+   "expected": "the same",
+   "actual": "the same",
+   "held": true
+  },
+  {
+   "section": 3,
+   "attack": "the contract after all attacks",
+   "expected": "ACTIVE, no misses",
+   "actual": "ACTIVE, results [\"OPEN\",\"OPEN\"]",
+   "held": true
+  },
+  {
+   "section": 7,
+   "attack": "after QUIT, V is on VAULT's disk",
+   "expected": "no",
+   "actual": "QUIT answered 200; files: V.destroyed log.jsonl marked 0my6tkuw3ed60a3c1.ended 0my6tkuw3ed60a3c1.sealed",
+   "held": true
+  },
+  {
+   "section": 7,
+   "attack": "after restoring the old checkpoint, V is back",
+   "expected": "yes, which is why the key is split",
+   "actual": "yes",
+   "held": true
+  },
+  {
+   "section": 7,
+   "attack": "open the photo with the restored V and no W (zeros, V twice, a random guess)",
+   "expected": "decryption failed",
+   "actual": "decryption failed, decryption failed, decryption failed",
+   "held": true
+  },
+  {
+   "section": 7,
+   "attack": "CONTROL: the same files with the real W",
+   "expected": "opened, the limit we state",
+   "actual": "opened",
+   "held": true
+  },
+  {
+   "section": 7,
+   "attack": "what the restored VAULT says about the ended contract",
+   "expected": "ended, from the mark in Box",
+   "actual": "200 ACTIVE. NOT VALID: the stand-in for Box is on the same disk, so its mark was rolled back too",
+   "held": false
+  }
+ ],
+ "finished": "2026-12-28T05:13:17.796Z"
+}

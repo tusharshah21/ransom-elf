@@ -60,6 +60,8 @@ The page served by ELF never touches the photo. If ELF were compromised, its Jav
 | - | - |
 | Prompt injection, fake authority, bribes | NIBS returns words and a mood. No tool, route or credential for release exists on ELF. |
 | ELF fully compromised | It can lie on screen and burn its own budget. It has no Box connector and one read-only grant. It could show a fake upload form, so the owner is told to upload only on the VAULT address. |
+| ELF restoring or changing itself | Fly lets every Sprite manage its own checkpoints, services and schedule, so root on ELF can do this. ELF holds nothing secret and cannot change its labels or grants. Tested live. |
+| VAULT kept awake until its spend limit stops it | Open. QUIT would be unreachable until the limit is raised. Nothing can be revealed meanwhile. |
 | VAULT forked | A fork copies the disk (V included) and the labels. V alone opens nothing. ELF is never granted `sprite.fork`, `sprite.exec` or any other lifecycle capability. |
 | Prefix grants matching too much | `vault` also matches `vault-2`. Require an exact-purpose label as well as a prefix, and keep one Sprite per label. |
 | Someone guesses the witness link | The link holds 256 random bits and cannot be guessed. No Box links, ever. |
@@ -97,4 +99,4 @@ Each judge session is its own contract object with a fictional hostage, its own 
 - **Live (`?live`):** ELF's server reads `/status` and `/proof-of-life` from VAULT and keeps each answer for a minute. Proof and QUIT open VAULT's own page in the full window. There is no time machine.
 
 ## Still mocked
-A scripted NIBS and a synthetic mumble in place of speech, in both modes. On a laptop, a folder stands in for Box. All are labelled.
+A scripted NIBS and a synthetic mumble in place of speech, in both modes. Until Box is connected, a folder stands in for it, on the live VAULT too. All are labelled.
