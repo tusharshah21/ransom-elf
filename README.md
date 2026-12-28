@@ -7,6 +7,11 @@ NIBS, a felt elf, holds a silly photo of yours hostage until you keep a New Year
 - **VAULT** runs the rules and holds one of the two key shares. Every event is recorded in Box first, so an old backup of VAULT cannot rewind a contract. Upload, proof, the witness and QUIT are its own pages.
 - The photo is encrypted in the owner's browser. The second share exists only in the witness link and is never sent to a server.
 
+## What makes it different
+1. You argue with him aloud, and he argues back.
+2. Repeat an excuse and he plays your own voice back at you, with the date.
+3. He cannot free the hostage, even if he wants to. "I don't even have the key. They don't trust me."
+
 The design, the threats and the limits are in [SPEC.md](SPEC.md).
 
 ## What is mocked today

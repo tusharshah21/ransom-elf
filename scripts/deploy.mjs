@@ -1,7 +1,7 @@
 // Creates (if missing) and fills exactly two Sprites. Limits, labels and the idle policy are set and read back before any code is sent.
-// Use: node scripts/deploy.mjs <fly org> <owner time zone> <name of the folder in Box, or stand-in>
+// Use: node scripts/deploy.mjs <fly org> <owner time zone> <name of the folder in Box, or stand-in> [visitor-file, only after scripts/seed.mjs has said DELETE WORKS]
 import { APP, DATA, ELF, VAULT, change, facts, fly, inside, spent } from './fly.mjs';
-const [, tz, box] = process.argv.slice(2); if (!tz || !/^[\w-]+$/.test(box ?? '')) throw new Error('use: node scripts/deploy.mjs <fly org> <time zone> <name of the folder in Box, or stand-in>');
+const [, tz, box, file] = process.argv.slice(2); if (!tz || !/^[\w-]+$/.test(box ?? '')) throw new Error('use: node scripts/deploy.mjs <fly org> <time zone> <name of the folder in Box, or stand-in>');
 const must = (ok, what) => { if (!ok) throw new Error(what + '. Stopping.'); console.log('ok  ' + what.replace(/ is not /, ' is ')); };
 const names = fly('list', '').split('\n').map(s => s.trim().split(/\s+/)[0]);
 for (const [name, cents] of [[ELF, 275], [VAULT, 100]]) {
@@ -18,8 +18,9 @@ const witness = facts(VAULT).services.witness.public_url;
 fly('services register', '', VAULT, 'owner', '--port', '8080', '--cwd', APP, '-e', 'VAULT_HOST=0.0.0.0', '-e', 'VAULT_DATA=' + DATA, '-e', 'WITNESS_URL=' + witness, ...(box === 'stand-in' ? [] : ['-e', 'BOX=' + box]), '--description', 'Pages for the owner. Private.', '--', 'node', 'vault/main.ts');
 fly('config update', '', VAULT, '--private-service', 'owner', '--private-service', 'status', '--private-service', 'witness'); fly('config update', '', ELF, '--url-auth', 'sprite'); // ELF stays private until the gate passes; witness-door.mjs opens the witness service
 const at = facts(VAULT).services, owner = at.owner.public_url, status = at.status.internal_url; must(owner && status && witness, 'the addresses from Fly is not complete');
-fly('services register', '', ELF, 'http', '--port', '8080', '--cwd', APP, '-e', 'HOST=0.0.0.0', '-e', 'PORT=8080', '-e', 'VAULT_STATUS=' + status, '-e', 'OWNER_URL=' + owner + '/', '-e', 'GATEWAY=http://sprite.internal', '-e', 'USAGE=/home/sprite/nibs-usage.json', ...(box === 'stand-in' ? ['-e', 'BOX_STAND_IN=1'] : []), '--', 'node', 'elf/server.ts');
+fly('services register', '', ELF, 'http', '--port', '8080', '--cwd', APP, '-e', 'HOST=0.0.0.0', '-e', 'PORT=8080', '-e', 'VAULT_STATUS=' + status, '-e', 'OWNER_URL=' + owner + '/', '-e', 'GATEWAY=http://sprite.internal', '-e', 'USAGE=/home/sprite/nibs-usage.json', ...(file === 'visitor-file' ? ['-e', 'VISITOR_FILE=on'] : []), ...(box === 'stand-in' ? ['-e', 'BOX_STAND_IN=1'] : []), '--', 'node', 'elf/server.ts');
 if (!fly('grants list', '').includes('elf-reads-status')) fly('grants create', '', 'elf-reads-status', '--service', 'status', '--source-label', ELF, '--target-label', VAULT, '--description', 'ELF may read the contract status and nothing else');
 if (!fly('automations list', '', VAULT).includes('daily')) fly('automations create', '', VAULT, 'daily', '--cron', '5 0 * * *', '--timezone', tz, '--wake', '--timeout', '1m'); // waking starts the service, and the service looks at the clock when it starts
+if (file === 'visitor-file' && !fly('automations list', '', ELF).includes('sweep')) fly('automations create', '', ELF, 'sweep', '--cron', '0 */6 * * *', '--timezone', tz, '--wake', '--timeout', '1m'); // waking lets ELF delete old excuses
 for (const [s, n] of [[VAULT, 'owner'], [ELF, 'http']]) fly('services restart', '', s, n);
 console.log('Done.\nOwner page: ' + owner + '/\nELF, private: ' + facts(ELF).url + '\nStatus, inside only: ' + status + '\n' + fly('grants list', ''));

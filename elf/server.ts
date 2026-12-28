@@ -21,7 +21,7 @@ export function reader(base: string, ask: typeof fetch = fetch, now = Date.now, 
 }
 
 /** Calls a day to each service. Kept in a file so a restart does not reset it. A restore of ELF does, so the real ceiling belongs at the service. */
-export const DAILY: Record<Service, number> = { deepgram: 600, pinecone: 300, gemini: 300 };
+export const DAILY: Record<Service, number> = { deepgram: 600, pinecone: 1500, gemini: 300 };
 export function budget(file: string, now = Date.now, max = DAILY) {
   const day = () => new Date(now()).toISOString().slice(0, 10); let u: { day: string; n: Partial<Record<Service, number>> } = { day: day(), n: {} }; try { u = JSON.parse(readFileSync(file, 'utf8')) as typeof u; } catch { if (existsSync(file)) u.n = { ...max }; } // unreadable: assume it is spent
   return (s: Service) => { if (u.day !== day()) u = { day: day(), n: {} }; if ((u.n[s] ?? 0) >= max[s]) throw new Error(s + ' budget is spent'); u.n[s] = (u.n[s] ?? 0) + 1; writeFileSync(file, JSON.stringify(u)); };
@@ -33,7 +33,7 @@ export function readAsk(v: unknown) {
   const tapes: Tape[] = (Array.isArray(o.tapes) ? o.tapes.slice(0, TURNS) as (Record<string, unknown> | null)[] : []).map(t => ({ theme: str(t?.theme, 20), label: str(t?.label, 30), text: str(t?.text, 90), times: num(t?.times), date: str(t?.date, 20) })), phase = str(s.phase, 20) as Status['phase'];
   const status: Status = { phase, day: num(s.day), days: num(s.days), daysLeft: num(s.daysLeft), misses: num(s.misses), missLimit: num(s.missLimit), deadlineAt: null, warningEndsAt: null }, type = str(o.type, 60), audio = typeof o.audio === 'string' ? new Uint8Array(Buffer.from(o.audio, 'base64')) : undefined;
   if (audio && (!AUDIO.test(type) || audio.length > MAX_AUDIO || audio.length < 200)) return null; if (!audio && typeof o.text !== 'string') return null; const visit = str(o.visit, 40); if (!/^[\w-]{16,40}$/.test(visit)) return null;
-  return { visit, live: o.live === true, ask: { ...(audio ? { audio, type } : { text: str(o.text, 280) }), tapes, status, turn: num(o.turn) } };
+  return { visit, live: o.live === true, ask: { visit, live: o.live === true, date: str(o.date, 20), ...(audio ? { audio, type } : { text: str(o.text, 280) }), tapes, status, turn: num(o.turn) } };
 }
 async function body(req: IncomingMessage) { const parts: Buffer[] = []; let n = 0; for await (const c of req) { n += (c as Buffer).length; if (n > MAX_BODY) return undefined; parts.push(c as Buffer); } try { return JSON.parse(Buffer.concat(parts).toString()) as unknown; } catch { return undefined; } }
 
@@ -42,21 +42,25 @@ export function elfServer(dist: string, facts: string, owner: string, standIn = 
   /** Turns per visit and tries per address and minute. Counts only: nothing anybody said. */
   const tooMany = (who: string, visit: string) => { if (now() - since > 60e3) { since = now(); minute.clear(); if (visits.size > 5000) visits.clear(); } const m = (minute.get(who) ?? 0) + 1; minute.set(who, m); if (m > PER_MINUTE) return 'Slow down. I am one elf with one phone. Give it a minute.'; const t = (visits.get(visit) ?? 0) + 1; visits.set(visit, t); return t > TURNS ? 'That is all my tape for one visit. The rest of the time is for doing it. Go.' : ''; };
   const files = new Map<string, Buffer>(), walk = (d: string, at: string) => { for (const f of readdirSync(d)) { const p = join(d, f); if (statSync(p).isDirectory()) walk(p, at + f + '/'); else files.set(at + f, readFileSync(p)); } }; walk(dist, '/');
-  const read = reader(facts);
+  const read = reader(facts); let cleared = false;
+  /** When the real contract is over, its excuses go. */
+  const over = async (s: Status | null) => { if (!s || ['ACTIVE', 'FINAL_WARNING', 'AWAITING_WITNESS'].includes(s.phase)) { cleared = false; return; } if (!cleared && nibs) { await nibs.memory.forget('ended contract'); cleared = true; } };
+  const sweep = () => { void nibs?.memory.forget('old').catch(() => {}); void read('/status').then(s => over(s as Status)).catch(() => {}); }; if (nibs?.memory.file) { let last = now(); sweep(); setInterval(() => { if (now() - last >= 3600e3) { last = now(); sweep(); } }, 15e3).unref(); }
   return createServer(async (req, res) => {
     const path = (req.url ?? '').split('?')[0], json = (code: number, v: unknown) => { res.writeHead(code, { ...HEADERS, 'content-type': 'application/json', 'cache-control': 'no-store' }).end(JSON.stringify(v)); };
+    if (path === '/api/bye' && req.method === 'POST') { const v = await body(req).catch(() => undefined) as { visit?: unknown } | undefined; if (typeof v?.visit !== 'string' || !/^[\w-]{16,40}$/.test(v.visit)) return json(400, { error: 'BAD' }); await nibs?.memory.forget({ visit: v.visit }).catch(() => { /* the sweep will get it */ }); return json(200, { ok: true }); }
     if (path === '/api/plea' && req.method === 'POST') {
       if (!/^application\/json/.test(req.headers['content-type'] ?? '') || !['same-origin', undefined].includes(req.headers['sec-fetch-site'] as string | undefined)) return json(403, { error: 'NO' });
       const ok = readAsk(await body(req).catch(() => undefined)); if (!ok) { res.setHeader('connection', 'close'); return json(400, { error: 'BAD' }); }
       const full = tooMany(String(req.headers['fly-client-ip'] ?? req.socket.remoteAddress), ok.visit); if (full) return json(429, { error: 'FULL', line: full });
-      try { if (ok.live) ok.ask.status = await read('/status') as Status ?? ok.ask.status; } catch { /* the page's own copy is only used to word a joke */ }
+      try { if (ok.live) await over(ok.ask.status = await read('/status') as Status ?? ok.ask.status); } catch { /* the page's own copy is only used to word a joke */ }
       try { return json(200, await talk(nibs, ok.ask)); } catch { return json(503, { error: 'EARS', line: 'The line is terrible. Type it instead, I will read it with contempt.' }); }
     }
     if (req.method !== 'GET' && req.method !== 'HEAD') return json(405, { error: 'read only' });
-    if (path === '/api/nibs') return json(200, { ears: !!nibs && await nibs.ready() });
-    if (path === '/api/live') { try { const [status, picture] = await Promise.all([read('/status'), read('/proof-of-life')]); return json(200, { owner, status, picture, ...(standIn ? { standIn } : {}) }); } catch { return json(503, { owner, error: 'VAULT did not answer' }); } }
+    if (path === '/api/nibs') return json(200, { ears: !!nibs && await nibs.ready(), file: !!nibs?.memory.file });
+    if (path === '/api/live') { try { const [status, picture] = await Promise.all([read('/status'), read('/proof-of-life')]); void over(status as Status).catch(() => {}); return json(200, { owner, status, picture, ...(standIn ? { standIn } : {}) }); } catch { return json(503, { owner, error: 'VAULT did not answer' }); } }
     const file = files.get(path === '/' ? '/index.html' : path); if (!file) return json(404, { error: 'not here' });
     res.writeHead(200, { ...HEADERS, 'content-type': TYPES[path === '/' ? 'html' : path.split('.').at(-1)!] ?? 'application/octet-stream', 'cache-control': path.startsWith('/assets/') ? 'public, max-age=31536000, immutable' : 'no-cache' }).end(file);
   });
 }
-if (import.meta.main) elfServer('dist', process.env.VAULT_STATUS ?? 'http://127.0.0.1:8081', process.env.OWNER_URL ?? 'http://localhost:8080/', !!process.env.BOX_STAND_IN, process.env.GATEWAY ? partners(process.env.GATEWAY, budget(process.env.USAGE ?? 'usage.json')) : null).listen(Number(process.env.PORT ?? 8082), process.env.HOST ?? '127.0.0.1', () => console.log('ELF is up'));
+if (import.meta.main) elfServer('dist', process.env.VAULT_STATUS ?? 'http://127.0.0.1:8081', process.env.OWNER_URL ?? 'http://localhost:8080/', !!process.env.BOX_STAND_IN, process.env.GATEWAY ? partners(process.env.GATEWAY, budget(process.env.USAGE ?? 'usage.json'), fetch, Date.now, process.env.VISITOR_FILE === 'on') : null).listen(Number(process.env.PORT ?? 8082), process.env.HOST ?? '127.0.0.1', () => console.log('ELF is up'));

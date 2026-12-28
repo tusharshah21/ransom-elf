@@ -36,6 +36,8 @@
 ## Phase 3
 - [x] Microphone, notice, voice, brain, memory, limits and fallbacks, against a mock gateway
 - [ ] **Blocked: Deepgram, Pinecone, Gemini connectors (Tushar)**
+- [x] Archive, visitor's file, sweep, notice and the no-key line, against a mock gateway
+- [ ] `scripts/seed.mjs` inside ELF: DELETE WORKS, or keep the visitor's file off
 - [ ] First real call of each: does Deepgram take webm and mp4?
 - [ ] `scripts/audition.mjs` inside ELF, then pick a voice
 - [ ] `scripts/tune.mjs` inside ELF, then set SAME in `elf/talk.ts`

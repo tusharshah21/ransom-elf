@@ -1,5 +1,7 @@
 # REPORT
 
+**UPDATE, 28 December 08:05 UTC. Items 1 to 3 of the newest brief have not run: the connectors still do not exist on this Fly account.** The organisation list is empty and `fly sprites connectors list` says "Connected: none, Restricted: none" for both Sprites. Built meanwhile, tested only against a stand-in and not yet deployed: the archive (150 excuses, 15 numbered types), the visitor's temporary file with delete on leaving and a sweep, a delete proof that must pass before the file is switched on (`scripts/seed.mjs`), the new notice, and his "I don't even have the key" line. `npm test` 89 of 89, `shots.mjs` 20 of 20, `talk-play.mjs` 7 of 7 with mock partners. Fly's page says Box deletion is not forwarded, so test files will stay in Box until deleted by hand. The report below is the previous one.
+
 **PHASE:** 2 gate and Phase 3. **None of the four connectors has reached Fly**, so the gate has not run and NIBS has no real voice yet. Everything that does not need them is built, tested against stand-ins and deployed privately. ELF is still private.
 
 ## CONNECTORS (checked from inside both Sprites, 28 December, last look 07:26 UTC)

@@ -22,6 +22,8 @@ html, body { height: 100%; background: #050404; overflow: hidden; overscroll-beh
 #slip { position: fixed; left: 50%; bottom: 0; height: var(--strip); transform: translateX(-50%); display: none; align-items: center; gap: 8px; width: min(100vw, 760px); padding: 8px 16px; background: #f3ead2; font: 700 18px "Courier New", monospace; }
 #slip.open { display: flex; flex-wrap: wrap; align-content: center; }
 #slip label { width: 100%; font-size: 13px; line-height: 1; color: #7a2c22; }
+#slip small { width: 100%; font-size: 11px; line-height: 1.15; color: #5a4632; }
+#slip small:empty { display: none; }
 #slip input { flex: 1; min-width: 0; font: inherit; border: 0; border-bottom: 3px dashed #17110f; background: none; padding: 8px 2px; color: #17110f; border-radius: 0; }
 #slip input:focus-visible { outline: 3px solid #b3231d; outline-offset: 3px; }
 #slip button { font: 900 17px Impact, sans-serif; letter-spacing: 1px; background: #b3231d; color: #fff3d8; border: 0; padding: 10px 18px; transform: rotate(1.5deg); cursor: pointer; }
