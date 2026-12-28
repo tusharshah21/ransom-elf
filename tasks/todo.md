@@ -40,9 +40,11 @@
 - [x] `scripts/seed.mjs` inside ELF: DELETE WORKS, or keep the visitor's file off
 - [ ] mp4 recordings from an iPhone (webm from Chromium works)
 - [ ] Tushar picks a voice from docs/voices
-- [ ] `scripts/tune.mjs` inside ELF, then set SAME in `elf/talk.ts`
-- [ ] 40 typed and 20 spoken pleas against the real model
-- [ ] `scripts/talk-play.mjs <address> 20` for the timing
+- [x] `scripts/tune.mjs` inside ELF; the model now confirms a repeat
+- [x] 40 typed and 20 spoken pleas against the real model (`scripts/final.mjs`)
+- [x] `scripts/talk-play.mjs <address> 20` for the timing
+- [ ] `scripts/final.mjs match` with 30 new pairs on the main Gemini model, once its daily allowance is back
+- [ ] Finer noise on QUIT; phone layout of the envelope
 - [ ] Before publishing: decide the commit email. If hidden: back up the repo, rewrite only the emails, keep every date
 
 ## Open

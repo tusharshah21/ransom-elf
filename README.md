@@ -9,13 +9,13 @@ NIBS, a felt elf, holds a silly photo of yours hostage until you keep a New Year
 
 ## What makes it different
 1. You argue with him aloud, and he argues back.
-2. Repeat an excuse and he plays your own voice back at you, with the date.
-3. He cannot free the hostage, even if he wants to. "I don't even have the key. They don't trust me."
+2. Repeat an excuse and he plays your own voice back at you, and says how long ago that was.
+3. He cannot free the hostage, even if he wants to. "I don't even have the key. They don't trust me." Use the bolt cutters on the desk and watch Fly refuse him, for real.
 
 The design, the threats and the limits are in [SPEC.md](SPEC.md).
 
 ## What is real and what is not
-- **Voice, brain and memory are real:** Deepgram hears and speaks, Gemini words his answer, Pinecone recognises excuses. If one fails, a scripted line, word matching or a mumble takes over and the label in the corner says so.
+- **Voice, brain and memory are real:** Deepgram hears and speaks, Gemini words his answer, Pinecone names the type of excuse, and Gemini and Pinecone together recognise an old one. If one fails, a scripted line, word matching or a mumble takes over and the label in the corner says so.
 - **Isolation is tested:** 67 checks run as root inside the live ELF, with real Box. The full output is in [docs/EVIDENCE.md](docs/EVIDENCE.md). One thing works from inside ELF: restoring its own disk, which gains nothing.
 - **The default room is a demo:** fictional hostage, pretend clock, all in your browser. It cannot reach a real contract.
 
