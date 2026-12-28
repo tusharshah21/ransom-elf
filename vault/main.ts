@@ -12,4 +12,4 @@ const files = boxFolder ? box(boxFolder) : folder(join(dir, 'mock-box'));
 const vault = new Vault(dir, files, boxFolder ? github() : null);
 statusServer(() => vault.status(), () => vault.picture()).listen(Number(process.env.STATUS_PORT ?? 8081), host);
 ownerServer(vault, dir, join(import.meta.dirname, 'pages')).listen(Number(process.env.OWNER_PORT ?? 8080), host, () => console.log('VAULT is up. Storage: ' + files.name));
-void vault.tick();
+void vault.tick(); setInterval(() => void vault.tick(), 60e3); // the daily wake only has to start this program

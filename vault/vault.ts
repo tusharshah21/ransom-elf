@@ -38,6 +38,8 @@ export class Vault {
     const last = readdirSync(this.#root).sort().at(-1); if (last) this.#load(last);
   }
   #load(id: string) { this.id = id; this.#dir = join(this.#root, id); this.#store = null; this.damaged = false; try { this.#store = new Store(this.#dir); } catch { this.damaged = true; return; } this.#clean(); }
+  /** True when Box is only a folder on this machine. The page must say so. */
+  get standIn() { return this.#files.name.startsWith('MOCK'); }
   get state(): Readonly<State> { return this.#store?.state ?? newState(); }
   /** What ELF may know. Time is moved on in a copy, so a VAULT that has just woken answers correctly and reading still writes nothing. */
   status() { const at = Math.max(this.#now(), this.state.lastAt); return statusView(step(this.state, { type: 'tick', by: 'system', at }).state, at); }

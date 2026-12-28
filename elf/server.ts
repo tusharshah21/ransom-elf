@@ -16,15 +16,15 @@ export function reader(base: string, ask: typeof fetch = fetch, now = Date.now, 
   };
 }
 
-export function elfServer(dist: string, facts: string, owner: string) {
+export function elfServer(dist: string, facts: string, owner: string, standIn = false) {
   const files = new Map<string, Buffer>(), walk = (d: string, at: string) => { for (const f of readdirSync(d)) { const p = join(d, f); if (statSync(p).isDirectory()) walk(p, at + f + '/'); else files.set(at + f, readFileSync(p)); } }; walk(dist, '/');
   const read = reader(facts);
   return createServer(async (req, res) => {
     const path = (req.url ?? '').split('?')[0], json = (code: number, v: unknown) => { res.writeHead(code, { ...HEADERS, 'content-type': 'application/json', 'cache-control': 'no-store' }).end(JSON.stringify(v)); };
     if (req.method !== 'GET' && req.method !== 'HEAD') return json(405, { error: 'read only' });
-    if (path === '/api/live') { try { const [status, picture] = await Promise.all([read('/status'), read('/proof-of-life')]); return json(200, { owner, status, picture }); } catch { return json(503, { owner, error: 'VAULT did not answer' }); } }
+    if (path === '/api/live') { try { const [status, picture] = await Promise.all([read('/status'), read('/proof-of-life')]); return json(200, { owner, status, picture, ...(standIn ? { standIn } : {}) }); } catch { return json(503, { owner, error: 'VAULT did not answer' }); } }
     const file = files.get(path === '/' ? '/index.html' : path); if (!file) return json(404, { error: 'not here' });
     res.writeHead(200, { ...HEADERS, 'content-type': TYPES[path === '/' ? 'html' : path.split('.').at(-1)!] ?? 'application/octet-stream', 'cache-control': path.startsWith('/assets/') ? 'public, max-age=31536000, immutable' : 'no-cache' }).end(file);
   });
 }
-if (import.meta.main) elfServer('dist', process.env.VAULT_STATUS ?? 'http://127.0.0.1:8081', process.env.OWNER_URL ?? 'http://localhost:8080/').listen(Number(process.env.PORT ?? 8082), process.env.HOST ?? '127.0.0.1', () => console.log('ELF is up'));
+if (import.meta.main) elfServer('dist', process.env.VAULT_STATUS ?? 'http://127.0.0.1:8081', process.env.OWNER_URL ?? 'http://localhost:8080/', !!process.env.BOX_STAND_IN).listen(Number(process.env.PORT ?? 8082), process.env.HOST ?? '127.0.0.1', () => console.log('ELF is up'));

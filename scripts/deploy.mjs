@@ -1,21 +1,24 @@
-// Creates and fills exactly two Sprites. Spend limits are set and read back before any code is sent. NOT RUN YET against a real account.
-// Use: node scripts/deploy.mjs <fly org> <owner time zone> <box folder id>. Log in first with: fly auth login
-import { spawnSync } from 'node:child_process';
-const [org, tz, box] = process.argv.slice(2); if (!org || !tz || !box) throw new Error('use: node scripts/deploy.mjs <fly org> <time zone> <box folder id>');
-const fly = (...a) => { console.log('> fly ' + a.join(' ')); const r = spawnSync('fly', a, { encoding: 'utf8' }); if (r.status !== 0) throw new Error((r.stderr || r.stdout || String(r.error)).trim()); return r.stdout; };
-const O = ['-o', org], ELF = 'ransom-elf', VAULT = 'ransom-vault', APP = '/home/sprite/app', have = JSON.parse(fly('sprites', 'list', ...O, '--json')), names = (Array.isArray(have) ? have : have.sprites ?? []).map(s => s.name), on = (s, ...c) => fly('sprites', 'exec', ...O, '-s', s, '--no-port-forward', '--', ...c);
-for (const [name, dollars] of [[ELF, '3'], [VAULT, '1']]) {
-  if (!names.includes(name)) fly('sprites', 'create', ...O, name, '--label', name, '--max-cpus', '2', '--max-ram-gb', '2', '--idle-timeout', '30s', '--skip-console');
-  fly('sprites', 'spend-limit', 'set', ...O, name, dollars); const back = fly('sprites', 'spend-limit', ...O, name); console.log(back); if (!new RegExp('\\$' + dollars + '(\\.00)?\\b').test(back)) throw new Error('the spend limit of ' + name + ' did not read back as $' + dollars + '. Stopping before anything is deployed.');
+// Creates (if missing) and fills exactly two Sprites. Limits, labels and the idle policy are set and read back before any code is sent.
+// Use: node scripts/deploy.mjs <fly org> <owner time zone> <box folder id, or stand-in>
+import { APP, DATA, ELF, VAULT, change, facts, fly, inside, spent } from './fly.mjs';
+const [, tz, box] = process.argv.slice(2); if (!tz || !(box === 'stand-in' || /^\d+$/.test(box ?? ''))) throw new Error('use: node scripts/deploy.mjs <fly org> <time zone> <box folder id, or stand-in>');
+const must = (ok, what) => { if (!ok) throw new Error(what + '. Stopping.'); console.log('ok  ' + what.replace(/ is not /, ' is ')); };
+const names = fly('list', '').split('\n').map(s => s.trim().split(/\s+/)[0]);
+for (const [name, cents] of [[ELF, 275], [VAULT, 100]]) {
+  if (!names.includes(name)) fly('create', '', name, '--label', name, '--max-cpus', '2', '--max-ram-gb', '2', '--idle-timeout', '30s', '--skip-console');
+  fly('spend-limit set', '', name, String(cents / 100)); if (name === VAULT) change(VAULT, { config: { auto_idle: 'warm' } }); // a suspended Sprite saves its memory, which could hold V
+  const f = facts(name); must(f.spend_limit?.amount_cents === cents, name + ' limit is not ' + cents + ' cents'); must(JSON.stringify(f.labels) === JSON.stringify([name]), name + ' label is not exactly ' + name); if (name === VAULT) must(f.config.auto_idle === 'warm', VAULT + ' is not set to stop completely when idle');
 }
-// A suspended Sprite saves its memory, which could hold V. VAULT must stop completely instead.
-fly('sprites', 'api', '-o', org, '/v1/sprites/' + VAULT, '-X', 'PUT', '-H', 'content-type: application/json', '-d', '{"config":{"auto_idle":"warm"}}'); if (!/"auto_idle":\s*"warm"/.test(fly('sprites', 'api', '-o', org, '/v1/sprites/' + VAULT))) throw new Error('VAULT is not set to stop completely when idle. Stopping before anything is deployed.');
-for (const s of [ELF, VAULT]) { const v = on(s, 'node', '--version').trim(); if (Number(/^v(\d+)/.exec(v)?.[1]) < 24) throw new Error(s + ' has Node ' + v + ', and 24 is needed'); on(s, 'mkdir', '-p', APP); }
-fly('sprites', 'file', 'push', ...O, '-r', '-p', './vault', './package.json', VAULT + ':' + APP + '/'); fly('sprites', 'file', 'push', ...O, '-r', '-p', './elf', './dist', './package.json', ELF + ':' + APP + '/');
-const owner = 'https://owner--' + VAULT + '--default--' + org + '.sprites.app/';
-fly('sprites', 'services', 'register', ...O, VAULT, 'owner', '--port', '8080', '--cwd', APP, '-e', 'VAULT_HOST=0.0.0.0', '-e', 'VAULT_DATA=/home/sprite/data', '-e', 'BOX_FOLDER=' + box, '--', 'node', 'vault/main.ts'); fly('sprites', 'services', 'register', ...O, VAULT, 'status', '--port', '8081', '--needs', 'owner', '--description', 'Read-only contract status for ELF');
-fly('sprites', 'services', 'register', ...O, ELF, 'http', '--port', '8080', '--cwd', APP, '-e', 'HOST=0.0.0.0', '-e', 'PORT=8080', '-e', 'VAULT_STATUS=http://status--' + VAULT + '.sprite.internal', '-e', 'OWNER_URL=' + owner, '--', 'node', 'elf/server.ts');
-if (!fly('sprites', 'grants', 'list', ...O).includes('elf-reads-status')) fly('sprites', 'grants', 'create', ...O, 'elf-reads-status', '--service', 'status', '--source-label', ELF, '--target-label', VAULT, '--description', 'ELF may read the contract status and nothing else');
-fly('sprites', 'config', 'update', ...O, VAULT, '--public-service', 'owner', '--private-service', 'status'); fly('sprites', 'config', 'update', ...O, ELF, '--url-auth', 'sprite'); // ELF stays private until the attacks have been run
-if (!fly('sprites', 'automations', 'list', ...O, VAULT).includes('daily')) fly('sprites', 'automations', 'create', ...O, VAULT, 'daily', '--cron', '5 0 * * *', '--timezone', tz, '--exec', '--after', 'sleep_if_woken', '--timeout', '1m', '--', 'curl', '-sS', 'http://127.0.0.1:8080/health');
-console.log('Done. Owner page: ' + owner + '\nThe setup code is only on VAULT. Read it yourself with: fly sprites exec -o ' + org + ' -s ' + VAULT + ' -- cat /home/sprite/data/setup-code');
+spent();
+for (const s of [ELF, VAULT]) { must(Number(/^v(\d+)/.exec(inside(s, [], 'node', '--version').trim())?.[1]) >= 24, s + ' Node is not 24 or newer'); inside(s, [], 'rm', '-rf', APP); inside(s, [], 'mkdir', '-p', APP); }
+fly('file push', '', '-r', '-p', './vault', './package.json', VAULT + ':' + APP + '/'); fly('file push', '', '-r', '-p', './elf', './dist', './package.json', ELF + ':' + APP + '/');
+fly('services register', '', VAULT, 'owner', '--port', '8080', '--cwd', APP, '-e', 'VAULT_HOST=0.0.0.0', '-e', 'VAULT_DATA=' + DATA, ...(box === 'stand-in' ? [] : ['-e', 'BOX_FOLDER=' + box]), '--description', 'Pages for the owner and the witness', '--', 'node', 'vault/main.ts');
+fly('services register', '', VAULT, 'status', '--port', '8081', '--description', 'Read-only contract status for ELF');
+if (facts(VAULT).services.http) fly('services unregister', '', VAULT, 'http'); // made by default on the same port as owner; one door fewer
+fly('config update', '', VAULT, '--public-service', 'owner', '--private-service', 'status'); fly('config update', '', ELF, '--url-auth', 'sprite'); // ELF stays private until every attack has failed
+const at = facts(VAULT).services, owner = at.owner.public_url, status = at.status.internal_url; must(owner && status, 'the addresses from Fly is not complete');
+fly('services register', '', ELF, 'http', '--port', '8080', '--cwd', APP, '-e', 'HOST=0.0.0.0', '-e', 'PORT=8080', '-e', 'VAULT_STATUS=' + status, '-e', 'OWNER_URL=' + owner + '/', ...(box === 'stand-in' ? ['-e', 'BOX_STAND_IN=1'] : []), '--', 'node', 'elf/server.ts');
+if (!fly('grants list', '').includes('elf-reads-status')) fly('grants create', '', 'elf-reads-status', '--service', 'status', '--source-label', ELF, '--target-label', VAULT, '--description', 'ELF may read the contract status and nothing else');
+if (!fly('automations list', '', VAULT).includes('daily')) fly('automations create', '', VAULT, 'daily', '--cron', '5 0 * * *', '--timezone', tz, '--wake', '--timeout', '1m'); // waking starts the service, and the service looks at the clock when it starts
+for (const [s, n] of [[VAULT, 'owner'], [ELF, 'http']]) fly('services restart', '', s, n);
+console.log('Done.\nOwner page: ' + owner + '/\nELF, private: ' + facts(ELF).url + '\nStatus, inside only: ' + status + '\n' + fly('grants list', ''));

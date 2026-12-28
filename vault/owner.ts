@@ -55,13 +55,12 @@ export function ownerServer(vault: Vault, dir: string, pages: string) {
     const path = (req.url ?? '').split('?')[0], send = (code: number, v: unknown, more = {}) => { res.writeHead(code, { ...HEADERS, 'content-type': 'application/json', ...more }).end(JSON.stringify(v ?? { ok: true })); };
     try {
       const page = files.get(path); if (page) return void (req.method === 'GET' || req.method === 'HEAD' ? res.writeHead(200, { ...HEADERS, 'content-type': page.type + '; charset=utf-8' }).end(page.data) : send(405, { error: 'NO' }));
-      if (path === '/health') { await vault.tick(); return send(200, { ok: true }); } // the daily wake calls this; it can only let time pass
       const m = /^\/api\/(auth|owner|witness)\/([a-z]+)$/.exec(path); if (!m) return send(404, { error: 'NOT_FOUND' });
       if (req.method !== 'POST') return send(405, { error: 'POST_ONLY' });
       if (req.headers['sec-fetch-site'] !== undefined && req.headers['sec-fetch-site'] !== 'same-origin') return send(403, { error: 'CROSS_SITE' });
       if (m[1] === 'auth') {
         const b = await body(req, 4096);
-        if (m[2] === 'me') return send(200, { claimed: login.claimed, in: login.has(req) });
+        if (m[2] === 'me') return send(200, { claimed: login.claimed, in: login.has(req), standIn: vault.standIn });
         if (m[2] === 'claim' || m[2] === 'login') return send(200, { ok: true }, { 'set-cookie': cookie(m[2] === 'claim' ? await login.claim(s(b.code), s(b.pass)) : await login.login(s(b.pass)), WEEK / 1e3) });
         if (m[2] === 'logout' && login.has(req)) { login.forget(); return send(200, { ok: true }, { 'set-cookie': cookie('', 0) }); }
         return send(404, { error: 'NOT_FOUND' });

@@ -165,7 +165,7 @@ function drawOsd() {
 
 /** Live: read the facts, dress the room to match, and look again every minute while somebody is watching. */
 async function follow() {
-  const before = live.reachable() ? live.status().phase : '', had = live.picture()?.rgb; await live.load(); const s = live.status(), p = live.picture();
+  const before = live.reachable() ? live.status().phase : '', had = live.picture()?.rgb; await live.load(); if (live.standIn()) $('#mock').textContent = 'MOCK elf, voice and Box. VAULT is real'; const s = live.status(), p = live.picture();
   if (p && p.rgb !== had) { const px = Uint8Array.from(atob(p.rgb), c => c.charCodeAt(0)), c = canvas(p.w, p.h, g => { const d = g.createImageData(p.w, p.h); for (let i = 0; i < p.w * p.h; i++) { d.data.set(px.subarray(i * 3, i * 3 + 3), i * 4); d.data[i * 4 + 3] = 255; } g.putImageData(d, 0, 0); }); room.setHostage(c); nibs.setHostage(c); }
   if (!live.reachable()) return caption('VAULT did not answer. That never counts against you.', true);
   refresh(); if (s.phase === before) return;
