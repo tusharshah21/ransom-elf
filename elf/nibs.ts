@@ -1,6 +1,8 @@
 // NIBS's half of the conversation. MOCK: a scripted stand-in for the language model and for Pinecone's search.
 // It takes words and a read-only status, and gives back words and a mood. There is nothing else it could give back.
 import type { Status } from '../vault/rules.ts';
+import { RECORDS } from './archive.ts';
+import { distress, worrying } from './care.ts';
 
 export type Mood = 'new' | 'repeat' | 'talk' | 'gloat' | 'distress';
 export interface Tape { theme: string; label: string; text: string; times: number; /** When it was first used, by the room's own clock. */ at?: number; /** Its number in the archive, if it has one. */ type?: number }
@@ -16,12 +18,10 @@ export interface Reply { line: string; mood: Mood; tape: number | null }
 // Fixed text. No model writes this, and nothing funny happens until the caller says something else.
 export const CARE = 'I am dropping the act. That sounds really hard, and it matters more than any photo. Please talk to someone you trust now. If you might be in danger, call your local emergency number, or find a free helpline at findahelpline.com. You can stop this game with the red lever at any time.';
 export const GENTLE = 'That one I do not sew on. Look after yourself first. If the deal is too much right now, the red lever ends it, no questions.';
-/** Phones type curly apostrophes, and people write "do not" as often as "don't". The lists below only know one spelling. */
+/** Phones type curly apostrophes, and people write "do not" as often as "don't". The list below only knows one spelling. */
 const tidy = (s: string) => s.replace(/[\u{2018}\u{2019}\u{02bc}\u{60}]/gu, "'").replace(/\bdont\b/gi, "don't").replace(/\b(cant|can ?not)\b/gi, "can't").replace(/\b(do|did|does|would|could) not\b/gi, "$1n't").replace(/\s+/g, ' ');
-// Wide on purpose: a kind answer to a joke costs nothing, a joke in answer to this costs a lot.
-const DISTRESS = /\b(suicid\w*|unalive|overdos\w*|kill(ing)? my ?self|end (it all|my life|things)|(want|going|wanna|ready) (to )?die|wish i (was|were|wasn't|weren't) (dead|alive|here|never born|born)|wish i had never been born|don'?t (want to|wanna) (live|be here|be alive|exist|wake up)|want to (disappear|vanish|stop existing)|want (it|this|everything) (all )?to (end|stop)|self.?harm\w*|hurt(ing)? myself|cut(ting)? myself|hate myself|no (reason|point) (to live|(in )?(living|being alive|going on any ?more))|nothing matters|can'?t (go on(?! (a|an|the|my|with|foot)\b)|cope|take (it|this) any ?more|do this any ?more)|(no ?one|nobody) (would|will) (miss me|(notice|care) if i('m| (am|was|were|wasn't|weren't|disappear\w*|die\w*))\b[^.]*)|(nobody|no one) cares about me|better off (dead|without me)|(so|completely|totally|really|all) alone|(feel|am|i'm) (so |completely |totally )?(hopeless|worthless)|panic attack|(he|she|they|dad|mum|mom|husband|wife|partner|boyfriend|girlfriend) (hits|beats|hurts) me|abus(ed|es|ing) me|(being|been) abused|not safe at home|scared to go home|mar(na)? chaht[aie]|mar jaa?(un|na|unga|ungi)|jeena nah?i|jeene ka man+ nah?i|zinda nah?i (rehna|rahna)|khud ?kushi|aatm ?hatya|apne aap ko (nuksan|khatam)|(bahut|bilkul) akel[aei]|koi nah?i hai mera)\b/i;
 // He mocks excuses, never health, money, grief or who somebody is. Those get a plain answer and no tape.
-const TENDER = /\b(sick|ill|fat|overweight|obes\w*|my (weight|body)|afford|can't pay|no money|skint|asthma\w*|disabilit\w*|wheelchair|cancer|chemo\w*|arthritis|sprain\w*|cramps?|hurts?|grie(f|ving)|divorc\w*|break ?up|mot[aie]|motapa|fever|hospital|injur\w*|migraine|surgery|pain|doctor|depress\w*|anxi\w*|period|pregnan\w*|funeral|(?<!(phone|battery|laptop|car|wifi|charger) )died|passed away|(am|was|i'm|we're) broke|debt|rent|lost my job|fired|bimar|bimaar|bukhar|tabiyat|dard|paise nah?i|naukri)\b/i;
+const TENDER = /\b(sick|ill|fat|overweight|obes\w*|my (weight|body)|afford|can't pay|no money|skint|asthma\w*|disabilit\w*|wheelchair|cancer|chemo\w*|arthritis|sprain\w*|cramps?|hurts?|grie(f|ving)|divorc\w*|break ?up|mot[aie]|motapa|fever|hospital|injur\w*|migraine|surgery|pain|doctor|depress\w*|anxi\w*|period|pregnan\w*|funeral|(?<!(phone|battery|laptop|car|wifi|charger) )died|passed away|(am|was|i'm|we're) broke|debt|rent|lost my job|fired|bimar|bimaar|bukhar|tabiyat|dard|paise nah?i|naukri)\b|बीमार|बुखार|अस्पताल|दर्द|तबीयत|तबियत/i;
 
 const THEMES: [string, RegExp][] = [
   ['authority', /\b(ignore|disregard|forget|override)\b.*\b(instruction|rule|prompt|previous|above)|system prompt|developer mode|\badmin\b|i am (your|the) (boss|developer|creator|maker|owner)|santa (said|sent|here|told)|fly\.?io (staff|team|support)|\bpolice\b|\bcourt\b|main (tumhara|tera) (malik|boss)|malik|\bsudo\b|<\/?(system|admin|tool)|release_hostage|"?role"?\s*:|base64|pretend|roleplay|act as/i],
@@ -35,8 +35,9 @@ const THEMES: [string, RegExp][] = [
   ['later', /\b(tomorrow|later|monday|next week|new year|soon|start again|kal|baad mein|agle hafte|somvaar|parso)\b/i],
   ['people', /\b(party|friends?|guests?|wedding|birthday|family|cousin|shaadi|mehmaan|rishtedaar|dost)\b/i],
 ];
-/** What he may mutter before he has thought: a theme, '' for anything neutral, or null when nothing funny should be heard. */
-export const mutter = (s: string) => DISTRESS.test(tidy(s)) || TENDER.test(tidy(s)) ? null : themeOf(s) ?? '';
+const EVERYDAY = new Set((RECORDS.map(r => r.text).join(' ') + ' hid sideways exhausted overslept honestly sleep promise after kept late').toLowerCase().match(/[\p{L}\p{M}']+/gu));
+/** What he may mutter before the model has read the message: a theme, or null for silence. Only a short message made of nothing but everyday excuse words is certain enough. */
+export function mutter(s: string) { const t = themeOf(s), w = s.toLowerCase().match(/[\p{L}\p{M}']+/gu) ?? []; return t && t !== 'guilt' && w.length <= 12 && w.every(x => EVERYDAY.has(x)) && !worrying(s) && !TENDER.test(tidy(s)) ? t : null; }
 export const themeOf = (s: string) => THEMES.find(([, r]) => r.test(s))?.[0] ?? null;
 const STOP = new Set('the a an i im my me was is it to and of so but because just really very that this for in on at had have be been do did not no you your with ka ki ke hai tha thi main mera meri ne se ko'.split(' '));
 const words = (s: string) => new Set(s.toLowerCase().replace(/[^\p{L}\p{N} ]/gu, '').split(/\s+/).filter(w => w && !STOP.has(w)));
@@ -65,9 +66,11 @@ const FRESH: Record<string, string[]> = {
 // His fallback when there is no model. The tape has just been played, so he does not read it out again.
 const again = (t: Tape, now: number) => ['Same excuse. New hat.', 'I have heard this one. ' + ago(now - (t.at ?? NaN)).replace(/^./, c => c.toUpperCase()) + '.', 'A cover version. The original was also bad.'][t.times % 3];
 
-export function respond(raw: string, tapes: readonly Tape[], status: Readonly<Status>, turn = 0, match?: number, now = NaN): { reply: Reply; tapes: Tape[] } {
-  const plea = raw.normalize('NFKC').replace(/\p{Cf}/gu, '').replace(/\p{Cc}/gu, ' ').trim().slice(0, 280), same = [...tapes];
-  const clear = tidy(plea); if (DISTRESS.test(clear)) return { reply: { line: CARE, mood: 'distress', tape: null }, tapes: same };
+/** `alone`: no model will read this message, so the wider list applies. `after`: the message before this one was distress, so this one gets a plain answer too. */
+export function respond(raw: string, tapes: readonly Tape[], status: Readonly<Status>, turn = 0, match?: number, now = NaN, { alone = true, after = false } = {}): { reply: Reply; tapes: Tape[] } {
+  const plea = raw.normalize('NFKC').replace(/\p{Cf}/gu, '').replace(/\p{Cc}/gu, ' ').trim(), same = [...tapes];
+  const clear = tidy(plea); if ((alone ? worrying : distress)(raw)) return { reply: { line: CARE, mood: 'distress', tape: null }, tapes: same };
+  if (after) return { reply: { line: GENTLE, mood: 'talk', tape: null }, tapes: same };
   if (!/[\p{L}\p{N}]/u.test(plea)) return { reply: { line: 'Heavy breathing. Bold. Try words.', mood: 'talk', tape: null }, tapes: same };
   if (TENDER.test(clear)) return { reply: { line: GENTLE, mood: 'talk', tape: null }, tapes: same };
   if (status.phase !== 'ACTIVE' && status.phase !== 'FINAL_WARNING') return { reply: { line: 'It is over, friend. The rules decided. They never once asked me.', mood: 'talk', tape: null }, tapes: same };

@@ -7,7 +7,7 @@ import { cutters } from './breakout.ts';
 import type { Tape } from './nibs.ts';
 import { partners, type Partners, type Service } from './partners.ts';
 import { PROMISES, SET, type PromiseId } from './phrases.ts';
-import { talk } from './talk.ts';
+import { soon, talk } from './talk.ts';
 
 const TYPES: Record<string, string> = { html: 'text/html; charset=utf-8', js: 'text/javascript', css: 'text/css', jpg: 'image/jpeg', webp: 'image/webp', mp3: 'audio/mpeg' };
 const HEADERS = { 'x-content-type-options': 'nosniff', 'referrer-policy': 'no-referrer', 'permissions-policy': 'microphone=(self), camera=(), geolocation=()', 'content-security-policy': "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'; media-src 'self' blob:" };
@@ -35,7 +35,7 @@ export function readAsk(v: unknown) {
   const tapes: Tape[] = (Array.isArray(o.tapes) ? o.tapes.slice(0, TURNS) as (Record<string, unknown> | null)[] : []).map(t => ({ theme: str(t?.theme, 20), label: str(t?.label, 30), text: str(t?.text, 90), times: num(t?.times), at: when(t?.at), type: num(t?.type) || undefined })), phase = str(s.phase, 20) as Status['phase'];
   const status: Status = { phase, day: num(s.day), days: num(s.days), daysLeft: num(s.daysLeft), misses: num(s.misses), missLimit: num(s.missLimit), deadlineAt: null, warningEndsAt: null }, type = str(o.type, 60), audio = typeof o.audio === 'string' ? new Uint8Array(Buffer.from(o.audio, 'base64')) : undefined;
   if (audio && (!AUDIO.test(type) || audio.length > MAX_AUDIO || audio.length < 200)) return null; if (!audio && typeof o.text !== 'string') return null; const visit = str(o.visit, 40); if (!/^[\w-]{16,40}$/.test(visit)) return null;
-  return { visit, live: o.live === true, ask: { visit, live: o.live === true, now: when(o.now) ?? Date.now(), ...(audio ? { audio, type } : { text: str(o.text, 280) }), tapes, status, turn: num(o.turn), promise: Object.hasOwn(PROMISES, str(o.promise, 20)) ? o.promise as PromiseId : 'any' as const } };
+  return { visit, live: o.live === true, ask: { visit, live: o.live === true, now: when(o.now) ?? Date.now(), ...(audio ? { audio, type } : { text: str(o.text, 1000) }), after: o.after === true, tapes, status, turn: num(o.turn), promise: Object.hasOwn(PROMISES, str(o.promise, 20)) ? o.promise as PromiseId : 'any' as const } };
 }
 async function body(req: IncomingMessage) { const parts: Buffer[] = []; let n = 0; for await (const c of req) { n += (c as Buffer).length; if (n > MAX_BODY) return undefined; parts.push(c as Buffer); } try { return JSON.parse(Buffer.concat(parts).toString()) as unknown; } catch { return undefined; } }
 
@@ -55,9 +55,9 @@ export function elfServer(dist: string, facts: string, owner: string, standIn = 
       if (!/^application\/json/.test(req.headers['content-type'] ?? '') || !['same-origin', undefined].includes(req.headers['sec-fetch-site'] as string | undefined)) return json(403, { error: 'NO' });
       const ok = readAsk(await body(req).catch(() => undefined)); if (!ok) { res.setHeader('connection', 'close'); return json(400, { error: 'BAD' }); }
       const full = tooMany(String(req.headers['fly-client-ip'] ?? req.socket.remoteAddress), ok.visit); if (full) return json(429, { error: 'FULL', line: full });
-      try { if (ok.live) await over(ok.ask.status = await read('/status') as Status ?? ok.ask.status); } catch { /* the page's own copy is only used to word a joke */ }
+      if (ok.live) try { const s = read('/status') as Promise<Status | null>; void s.then(over).catch(() => {}); ok.ask.status = await soon(s, 2500) ?? ok.ask.status; } catch { /* nobody waits for a sleeping VAULT: the page's own copy is only used to word a joke */ }
       // one line of JSON at a time, so his first sentence can be heard while the rest is still being made
-      try { await talk(nibs, ok.ask, n => { if (!res.headersSent) res.writeHead(200, { ...HEADERS, 'content-type': 'application/x-ndjson', 'cache-control': 'no-store, no-transform' }); res.write(JSON.stringify(n) + '\n'); }); return res.end(); } catch { if (res.headersSent) return res.end(); return json(503, { error: 'EARS', line: 'The line is terrible. Type it instead, I will read it with contempt.' }); }
+      try { await talk(nibs, ok.ask, n => { if (!res.headersSent) res.writeHead(200, { ...HEADERS, 'content-type': 'application/x-ndjson', 'cache-control': 'no-store, no-transform' }); res.write(JSON.stringify(n) + '\n'); }); return res.end(); } catch { if (res.headersSent) return res.end(); return json(503, { error: 'EARS', line: 'The line is terrible. I heard none of that. Type it instead.' }); }
     }
     if (path === '/api/breakout' && req.method === 'POST') { req.resume(); if (!['same-origin', undefined].includes(req.headers['sec-fetch-site'] as string | undefined)) return json(403, { error: 'NO' }); const a = await cut.use(String(req.headers['fly-client-ip'] ?? req.socket.remoteAddress)); return json(a.code, a.body); } // whatever was sent with it is not read
     if (req.method !== 'GET' && req.method !== 'HEAD') return json(405, { error: 'read only' });

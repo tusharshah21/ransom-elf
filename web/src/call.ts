@@ -1,5 +1,6 @@
 // The page's side of the conversation: one call to ELF, and what the visitor is told about it. Shared by the room and the text version.
 import type { Answer as Answered } from '../../elf/breakout.ts';
+import { distress, worrying } from '../../elf/care.ts';
 import { respond, type Tape } from '../../elf/nibs.ts';
 import { demand, type PromiseId } from '../../elf/phrases.ts';
 import type { News, Told } from '../../elf/talk.ts';
@@ -23,26 +24,27 @@ export const kept = () => !elf.file ? 'Nothing you say is stored.' : LIVE ? 'Sto
 export const breakOut = () => fetch('/api/breakout', { method: 'POST', signal: AbortSignal.timeout(12e3) }).then(async r => await r.json() as Answered['body']).catch((): Answered['body'] => ({ kind: 'none', line: 'There is no lock here to cut. The cutters only work on the real site.' }));
 
 const to64 = async (b: Blob) => { const u = new Uint8Array(await b.arrayBuffer()); let s = ''; for (let i = 0; i < u.length; i += 8192) s += String.fromCharCode(...u.subarray(i, i + 8192)); return btoa(s); };
-export interface Scene { tapes: Tape[]; status: Status; turn: number; now: number; promise: PromiseId }
+export interface Scene { tapes: Tape[]; status: Status; turn: number; now: number; promise: PromiseId; /** The message before this one was distress. */ after: boolean }
 /** An answer, and his voice, sentence by sentence. Words come back instead of a sound when his voice failed for them; null means there is no more. */
 export interface Answer extends Told { next(): Promise<ArrayBuffer | string | null> }
 const plain = (line: string, tapes: Tape[]): Answer => ({ heard: '', line, mood: 'talk', tape: null, tapes, real: { ears: false, memory: false, brain: false, voice: false }, ms: {}, next: async () => null });
 /** Asks ELF. Without ELF, or when it is down, typed words get the scripted elf in this browser. `heard` is told what the microphone said, as soon as that is known. */
 export async function ask(said: string | Blob, at: Scene, heard: (text: string) => void = () => {}): Promise<Answer> {
-  let sorry = 'The line is terrible. Type it instead, I will read it with contempt.';
+  let sorry = 'The line is terrible. I heard none of that. Type it instead.', text = typeof said === 'string' ? said : ''; // what a lost recording said is not known, so these lines are never jokes
+  const stop = new AbortController(), late = setTimeout(() => stop.abort(), text ? distress(text) ? 5e3 : 15e3 : 30e3);
   if (elf.ears !== false || LIVE) try {
-    calls++; const r = await fetch('/api/plea', { method: 'POST', headers: { 'content-type': 'application/json' }, signal: AbortSignal.timeout(30e3), body: JSON.stringify({ visit, live: LIVE, now: at.now, turn: at.turn, promise: at.promise, tapes: at.tapes, status: { ...at.status, deadlineAt: undefined, warningEndsAt: undefined }, ...(typeof said === 'string' ? { text: said } : { audio: await to64(said), type: said.type }) }) });
+    calls++; const r = await fetch('/api/plea', { method: 'POST', headers: { 'content-type': 'application/json' }, signal: stop.signal, body: JSON.stringify({ visit, live: LIVE, now: at.now, turn: at.turn, promise: at.promise, after: at.after, tapes: at.tapes, status: { ...at.status, deadlineAt: undefined, warningEndsAt: undefined }, ...(typeof said === 'string' ? { text: said } : { audio: await to64(said), type: said.type }) }) });
     if (r.ok && r.body) {
       const news = lines(r.body), sounds: (ArrayBuffer | string)[] = []; let over = false, wake = () => {};
       for (let x; !(x = await news.next()).done;) { const n = x.value; // not for await: leaving that loop would close the stream, and with it the rest of his voice
-        if ('heard' in n) { heard(n.heard); continue; } if (!('told' in n)) break; const told = n.told;
+        if ('heard' in n) { heard(text = n.heard); continue; } const told = 'told' in n ? n.told : null; if (typeof told?.line !== 'string' || !Array.isArray(told.tapes)) break;
         void (async () => { try { for await (const s of news) { if (!('sound' in s)) continue; if (s.sound === null) told.real.voice = false; sounds.push(s.sound === null ? s.text : Uint8Array.from(atob(s.sound), c => c.charCodeAt(0)).buffer); wake(); } } catch { /* the line dropped: what arrived is still played */ } over = true; wake(); })();
-        return { ...told, next: async () => { while (!sounds.length && !over) await new Promise<void>(w => { wake = w; }); return sounds.shift() ?? null; } };
+        return { ...told, next: async () => { while (!sounds.length && !over) { let t; await new Promise<void>(w => { wake = w; t = setTimeout(() => { over = true; told.real.voice = false; stop.abort(); w(); }, 6e3); }); clearTimeout(t); } return sounds.shift() ?? null; } }; // a stalled voice is given up, so the words are not kept back
       }
-    } else if (r.status === 429 || r.status === 503) { sorry = (await r.json() as { line?: string }).line ?? sorry; if (r.status === 429) return plain(sorry, at.tapes); }
-  } catch { /* below */ }
-  if (typeof said !== 'string') return plain(sorry, at.tapes);
-  const { reply, tapes } = respond(said, at.tapes, at.status, at.turn, undefined, at.now); await new Promise(r => setTimeout(r, 900)); return { ...plain(reply.line + (reply.mood === 'new' ? ' ' + demand(at.promise, at.turn) : ''), tapes), heard: said, mood: reply.mood, tape: reply.tape };
+    } else if (r.status === 429) { if (!text) sorry = 'That one did not get through. Wait a minute, then try again.'; else if (!at.after && !worrying(text)) return plain((await r.json() as { line?: string }).line ?? sorry, at.tapes); }
+  } catch { /* below */ } finally { clearTimeout(late); }
+  if (!text) return plain(sorry, at.tapes);
+  const { reply, tapes } = respond(text, at.tapes, at.status, at.turn, undefined, at.now, { after: at.after }); if (reply.mood !== 'distress') await new Promise(r => setTimeout(r, 900)); return { ...plain(reply.line + (reply.mood === 'new' ? ' ' + demand(at.promise, at.turn) : ''), tapes), heard: text, mood: reply.mood, tape: reply.tape };
 }
 async function* lines(body: ReadableStream<Uint8Array>): AsyncGenerator<News> { const read = body.pipeThrough(new TextDecoderStream() as ReadableWritablePair<string, Uint8Array>).getReader(); let rest = ''; for (;;) { const { value, done } = await read.read(); if (done) return; rest += value; const all = rest.split('\n'); rest = all.pop()!; for (const l of all) if (l) yield JSON.parse(l) as News; } }
 /** The corner label. It names a part as a mock only while that part really is one. */
