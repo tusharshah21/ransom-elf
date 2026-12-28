@@ -301,7 +301,7 @@ export function makeNibs(hostage: HTMLCanvasElement) {
   const ACTS: Record<Act, (t: number) => Pose> = {
     stare: t => ({ ...COLD, z: 0.9, headRoll: Math.sin(t * 0.5) * 0.03, lhx: -0.2, lhy: 0.56, lhz: 0.72, lhr: 1.1, rhx: 0.2, rhy: 0.62, rhz: 0.78, rhr: 1.1, curl: 0.45 + Math.max(0, Math.sin(t * 5)) * 0.25 * pulse(t, 2.5, 4.5) }),
     steeple: t => ({ ...COLD, z: 1.0, headPitch: 0.12, smirk: 0.55, lhx: -0.17, lhy: 0.7, lhz: 0.78, lhr: 3.42, rhx: 0.17, rhy: 0.7, rhz: 0.78, rhr: 3.42, curl: 0.05 + Math.abs(Math.sin(t * 3.2)) * 0.3 }),
-    point: t => ({ ...COLD, z: 1.05 + pulse(t, 0.4, 3.4) * 0.15, headPitch: 0.1, smirk: 0.3, rhx: 0.26, rhy: 1.0 + Math.sin(t * 5) * 0.03, rhz: 0.74 + Math.max(0, Math.sin(t * 5)) * 0.12, rht: 1.45, point: 1, curl: 1.45, ...WAIST_L }),
+    point: t => ({ ...COLD, z: 1.05 + pulse(t, 0.4, 3.4) * 0.15, headPitch: 0.1, smirk: 0.3, rhx: 0.26, rhy: 1.0 + Math.sin(t * 5) * 0.03, rhz: 0.74 + Math.max(0, Math.sin(t * 5)) * 0.12, rht: 1.2, point: 1, curl: 1.9, ...WAIST_L }),
     count: t => { const n = Math.min(3, Math.floor(t / 1.05) + 1); return { z: 1.0, headRoll: 0.08 * n, headYaw: 0.16, lookX: 0.35, lookY: -0.05, browL: 0.3, browR: 0.05, browY: 0.03, lidL: 0.3, lidR: 0.3, smirk: 0.8, rhx: 0.44, rhy: 0.82 + (t % 1.05 < 0.2 ? 0.07 : 0), rhz: 0.74, rhr: Math.PI, count: n, curl: 1.5, lhx: -0.2, lhy: 0.42, lhz: 0.74, lhr: 0.8 }; },
     cocoa: t => { const dip = pulse(t, 2.4, 4.6, 0.7); return { ...COLD, z: 0.85, headPitch: 0.1 + dip * 0.1, headYaw: -0.12, lookX: 0, lookY: dip * -0.5, smirk: 0.4 + dip * 0.6, still: 0, prop: 1, mug: 1, rhx: 0.12, rhy: 1.4 - dip * 0.16, rhz: 0.68, rhr: Math.sin(t * 2.6) * 0.13, curl: 1.1, lhx: -0.3, lhy: 0.62, lhz: 0.76, lhr: 0.7 }; },
     // total menace, then the bell
@@ -365,7 +365,7 @@ export function makeNibs(hostage: HTMLCanvasElement) {
     // hands
     const place = (H: typeof HL, arm: typeof armL, x: number, y: number, z: number, r: number, s: number, t: number) => { tmp.set(x, y, z); arm(tmp); H.g.position.copy(tmp); q.setFromAxisAngle(new V(0, 0, 1), r * -s).multiply(qt.setFromAxisAngle(new V(1, 0, 0), -t)); H.g.quaternion.slerp(q, 0.5); };
     place(HL, armL, c.lhx, c.lhy, c.lhz, c.lhr, 1, c.lht); place(HR, armR, c.rhx, c.rhy, c.rhz, c.rhr, -1, c.rht);
-    HL.fingers.forEach((f, i) => { f.rotation.x = -(i === 1 ? c.curl * (1 - c.press) : c.curl) * (1 + i * 0.08); }); HR.fingers.forEach((f, i) => { f.rotation.x = -(i < c.count - 0.5 ? 0 : i === 1 ? c.curl * (1 - c.point) : c.curl) * (1 + i * 0.08); });
+    HL.fingers.forEach((f, i) => { f.rotation.x = -(i === 1 ? c.curl * (1 - c.press) : c.curl) * (1 + i * 0.08); }); HR.fingers.forEach((f, i) => { f.scale.setScalar(i === 1 ? 1 + 0.45 * c.point * clamp(c.rht) : 1); f.rotation.x = -(i < c.count - 0.5 ? 0 : i === 1 ? c.curl * (1 - c.point) : c.curl) * (1 + i * 0.08); });
     biscuit.visible = c.biscuit > 0.05; biscuit.scale.setScalar(clamp(c.biscuit, 0.01, 1.2)); needle.visible = c.needle > 0.05; needle.scale.setScalar(clamp(c.needle, 0.01, 1.2)); photo.visible = c.prop > 0.05; photo.scale.setScalar(clamp(c.prop, 0.01, 1.2)); seat.visible = !photo.visible; card.visible = c.card > 0.05; card.scale.setScalar(clamp(c.card, 0.01, 1.2)); heldTape.visible = c.tape > 0.05; heldTape.scale.setScalar(clamp(c.tape, 0.01, 1.2) * 1.35); photo.rotation.z = Math.cos(c.rhr) > 0 ? 0 : Math.PI;
     mug.visible = c.mug > 0.05; mug.scale.setScalar(clamp(c.mug, 0.01, 1.2)); steam.forEach((s, i) => { s.rotation.y = time * 1.4 + i * 2; });
     // face
