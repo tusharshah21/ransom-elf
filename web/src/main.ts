@@ -15,7 +15,11 @@ const wait = (s: number) => new Promise<void>(r => setTimeout(r, s * 1000));
 
 const NOTES = ['We have your photo. Do the thing or somebody sees it', 'Day two. The hostage misses you. We do not', 'No police. No snooze button', 'We know what you did not do yesterday', 'Every excuse is a stitch. Look at my jumper', 'Nearly there. How annoying', 'Last day. The elf is nervous. The elf is me'];
 
-function caption(text: string, calm = false) { cap.textContent = text; cap.classList.toggle('calm', calm); }
+function caption(text: string, calm = false) {
+  cap.textContent = text; cap.classList.toggle('calm', calm); cap.style.fontSize = '';
+  for (let px = parseFloat(getComputedStyle(cap).fontSize); cap.scrollHeight > cap.clientHeight && px > 12;) cap.style.fontSize = --px + 'px';
+}
+addEventListener('resize', () => caption(cap.textContent ?? '', cap.classList.contains('calm')));
 /** NIBS speaks. Resolves when he shuts up, or at once if something newer has begun. */
 async function speak(text: string, act: Act, id = ++job, calm = false) {
   line = say(text, performance.now() / 1000, calm); caption(text, calm); void nibs.play(act, line.dur + 0.4); dolly(1); idleAt = clockNow + line.dur + 24;

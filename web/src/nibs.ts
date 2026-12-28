@@ -75,11 +75,11 @@ export function makeNibs(hostage: HTMLCanvasElement) {
   mesh(bulb, new THREE.CylinderGeometry(0.012, 0.012, 1.1, 6), felt(INK), [0, -0.55, 0]);
   const shade = mesh(bulb, new THREE.ConeGeometry(0.42, 0.3, 24, 1, true), new THREE.MeshStandardMaterial({ color: '#2a5b4a', side: THREE.DoubleSide, roughness: 0.6 }), [0, -1.12, 0]); shade.castShadow = false;
   mesh(bulb, new THREE.SphereGeometry(0.09, 14, 10), new THREE.MeshBasicMaterial({ color: new THREE.Color(6, 4.4, 2.4) }), [0, -1.2, 0]).castShadow = false;
-  const lamp = new THREE.SpotLight('#ffdca3', 19, 10, 0.98, 0.5, 1); lamp.position.set(0, -1.12, 0); lamp.castShadow = true;
+  const lamp = new THREE.SpotLight('#ffdca3', 11.5, 10, 0.98, 0.5, 1); lamp.position.set(0, -1.12, 0); lamp.castShadow = true;
   lamp.shadow.mapSize.setScalar(LITE ? 512 : 1024); lamp.shadow.bias = -0.002; lamp.shadow.normalBias = 0.03;
   bulb.add(lamp); lamp.target.position.set(0, -4, 0.3); bulb.add(lamp.target);
   const rim = new THREE.DirectionalLight('#4fd0c4', 2.4); rim.position.set(-3, 2.5, -2.5); scene.add(rim);
-  const ir = new THREE.PointLight('#ffe9cf', 4.4, 6, 1.6); ir.position.set(-0.5, 1.7, 3.1); scene.add(ir);
+  const ir = new THREE.PointLight('#ffe9cf', 3.7, 6, 1.6); ir.position.set(-0.5, 1.7, 3.1); scene.add(ir);
   scene.add(new THREE.HemisphereLight('#6fa7a0', '#40281c', 0.5));
 
   // ---------- puppet ----------
@@ -140,7 +140,7 @@ export function makeNibs(hostage: HTMLCanvasElement) {
   }));
   const eye = (x: number, y: number, r: number, iris: string) => {
     const g = group(head, [x, y, 0.4]);
-    const ball = mesh(g, new THREE.SphereGeometry(r, 28, 20), new THREE.MeshPhysicalMaterial({ map: eyeTex(iris), roughness: 0.25, clearcoat: 1, clearcoatRoughness: 0.1 }));
+    const ball = mesh(g, new THREE.SphereGeometry(r, 28, 20), new THREE.MeshPhysicalMaterial({ map: eyeTex(iris), emissive: '#ffffff', emissiveMap: eyeTex(iris), emissiveIntensity: 0.5, roughness: 0.25, clearcoat: 1, clearcoatRoughness: 0.1 }));
     ball.castShadow = false;
     const lidM = felt('#a8708a', 1);
     const up = mesh(g, new THREE.SphereGeometry(r * 1.1, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2), lidM), lo = mesh(g, new THREE.SphereGeometry(r * 1.09, 24, 12, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), lidM);
@@ -344,7 +344,7 @@ export function makeNibs(hostage: HTMLCanvasElement) {
     nose.rotation.x = 0.06 + Math.max(0, Math.sin(time * 0.9) - 0.93) * Math.sin(time * 40) * 1.2;
     for (const p of patches) { const a = time - p.born, s = a < 0.9 ? 1 + Math.exp(-a * 5) * Math.cos(a * 19) * 0.75 : 1; p.g.scale.setScalar(Math.max(0.05, s)); p.bulbs.forEach((b, i) => { b.emissiveIntensity = CALM || Math.sin(time * 4 + i * 1.6 + p.id) > 0 ? 3.2 : 0.15; }); }
     bulb.rotation.z = CALM ? 0 : Math.sin(time * 0.9) * 0.045; bulb.rotation.x = CALM ? 0 : Math.cos(time * 0.73) * 0.03;
-    lamp.intensity = 19 * (stress && !CALM && Math.sin(time * 23) * Math.sin(time * 7.1) > 0.75 ? 0.55 : 1);
+    lamp.intensity = 11.5 * (stress && !CALM && Math.sin(time * 23) * Math.sin(time * 7.1) > 0.75 ? 0.55 : 1);
   }
 
   function frame(tight: number) { cam.position.set(0, 1.85, 3.45 - tight * 0.3); cam.lookAt(0, 1.4 + tight * 0.1, 0.2); cam.updateMatrixWorld(); }

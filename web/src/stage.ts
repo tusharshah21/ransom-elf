@@ -52,8 +52,10 @@ if (!LITE) {
 const look = new THREE.Vector3(), base = new THREE.Vector3(), aim = new THREE.Vector3(), eye = new THREE.Vector3();
 let push = 0, pushT = 0, trauma = 0, mx = 0, my = 0, px = 0, py = 0, dpr = Math.min(devicePixelRatio, LITE ? 1.25 : 1.5);
 export let tall = false; const near = new THREE.Vector3();
+/** The strip under the picture belongs to the captions, like the black bar under a film. Nothing in the room is ever drawn behind them. */
+const strip = document.querySelector<HTMLElement>('#caption')!, vh = () => innerHeight - strip.offsetHeight;
 function resize() {
-  const w = innerWidth, h = innerHeight, a = w / h; tall = a < 0.85;
+  const w = innerWidth, h = vh(), a = w / h; tall = a < 0.85;
   camera.aspect = a; camera.fov = tall ? 38 : 34;
   if (tall) { base.set(0, 7.6, 17.6 * Math.max(1, 0.5 / a)); look.set(0, 2.95, 0.6); } else { base.set(0, 3.7, 14.3 * Math.max(1, 1.72 / a)); look.set(0, 2.38, 0); }
   camera.updateProjectionMatrix(); renderer.setPixelRatio(dpr); renderer.setSize(w, h, false); composer?.setPixelRatio(dpr); composer?.setSize(w, h); room.layout(tall); dirty = true;
@@ -74,9 +76,10 @@ export function prop(o: THREE.Object3D, label: string, act: (() => void) | null,
 }
 const v = new THREE.Vector3();
 function place() {
+  const high = vh();
   for (const p of props) {
     let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; const { min, max } = p.box.setFromObject(p.o);
-    for (let i = 0; i < 8; i++) { v.set(i & 1 ? max.x : min.x, i & 2 ? max.y : min.y, i & 4 ? max.z : min.z).project(camera); const x = (v.x + 1) / 2 * innerWidth, y = (1 - v.y) / 2 * innerHeight; x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+    for (let i = 0; i < 8; i++) { v.set(i & 1 ? max.x : min.x, i & 2 ? max.y : min.y, i & 4 ? max.z : min.z).project(camera); const x = (v.x + 1) / 2 * innerWidth, y = (1 - v.y) / 2 * high; x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
     const w = Math.max(44, x1 - x0), h = Math.max(24, y1 - y0); Object.assign(p.b.style, { left: x0 + 'px', top: y0 + 'px', width: w + 'px', height: h + 'px' });
   }
 }
@@ -85,7 +88,7 @@ export const moved = () => { dirty = true; };
 // A click on the monitor goes through the glass and into the basement.
 const ray = new THREE.Raycaster(), ptr = new THREE.Vector2();
 export function patchUnder(cx: number, cy: number): number | null {
-  ptr.set(cx / innerWidth * 2 - 1, 1 - cy / innerHeight * 2); ray.setFromCamera(ptr, camera);
+  ptr.set(cx / innerWidth * 2 - 1, 1 - cy / vh() * 2); ray.setFromCamera(ptr, camera);
   const hit = ray.intersectObject(room.screen)[0]; if (!hit?.uv) return null;
   const c = hit.uv.clone().subScalar(0.5), q = c.multiplyScalar(1 + c.lengthSq() * 0.16); ptr.set(q.x * 2, q.y * 2); ray.setFromCamera(ptr, nibs.cam);
   for (const h of ray.intersectObjects(nibs.patches.map(p => p.g), true)) if (h.object.userData.patch !== undefined) return h.object.userData.patch as number;
@@ -94,13 +97,23 @@ export function patchUnder(cx: number, cy: number): number | null {
 
 // ---------- frame ----------
 const timer = new THREE.Timer(); timer.connect(document);
-let slow = 0, still = 0, feedAt = 1; export const perf = { ms: 0, frames: 0, dpr: () => dpr };
+let still = 0, feedAt = 1, level = 0, spent = 0, counted = 0, lastAt = 0; export const perf = { frames: 0, dpr: () => dpr, level: () => level };
+/** One notch cheaper each time the average falls under about 28 frames a second. Aims for a steady 30, never climbs back, so it cannot flicker. */
+function stepDown() {
+  level++;
+  if (level === 1) dpr = Math.max(0.75, dpr - 0.25);
+  if (level === 2) { dpr = 0.75; for (const s of [room.scene, nibs.scene]) s.traverse(o => { const f = o as THREE.InstancedMesh; if (f.isInstancedMesh && (f.material as THREE.Material).customProgramCacheKey() === 'fuzz') f.count = Math.ceil(f.count / 2); }); }
+  if (level === 3) for (const s of [room.scene, nibs.scene]) s.traverse(o => { const l = o as THREE.SpotLight; if (l.isSpotLight) l.shadow.autoUpdate = false; }); // shadows stay where they fell
+  if (level === 4) { dpr = 0.6; feed.setSize(384, 288); }
+  resize();
+}
 export function run(tick: (dt: number, now: number) => number) {
   resize();
   renderer.setAnimationLoop(() => {
+    const t0 = performance.now(); if (level >= 2 && t0 - lastAt < 30) return; lastAt = t0; // an even 30 looks better than a wobbling 40
     timer.update(); const raw = timer.getDelta(), dt = clamp(raw, 0, 0.05), now = performance.now() / 1000;
     const mouth = tick(dt, now);
-    nibs.update(dt, mouth); room.update(dt);
+    feedAt += raw; const film30 = feedAt >= (level >= 4 ? 1 / 16 : 1 / 31); nibs.update(dt, mouth); room.update(dt, level < 3 && (!film30 || level >= 2)); // shadows and CCTV take turns
     const before = push + px + py;
     push += (pushT - push) * (1 - Math.exp(-(CALM ? 30 : 2.6) * dt)); px += ((CALM || tall ? 0 : mx) - px) * (1 - Math.exp(-3 * dt)); py += ((CALM || tall ? 0 : my) - py) * (1 - Math.exp(-3 * dt));
     trauma = Math.max(0, trauma - raw * 1.3); const k = trauma * trauma;
@@ -110,10 +123,10 @@ export function run(tick: (dt: number, now: number) => number) {
     const mv = Math.abs(push + px + py - before) > 1e-5 || k > 0; if (mv) still = 0; else still++;
     if (dirty || (mv && perf.frames % 6 === 0) || still === 2) { place(); dirty = false; }
     // CAM 1 films at 30 frames a second, like it says on the tin. That is also half the work.
-    feedAt += raw; if (feedAt >= 1 / 31) { feedAt = 0; renderer.toneMapping = THREE.NoToneMapping; renderer.setRenderTarget(feed); renderer.render(nibs.scene, nibs.cam); renderer.setRenderTarget(null); renderer.toneMapping = THREE.ACESFilmicToneMapping; }
+    if (film30) { feedAt = 0; renderer.toneMapping = THREE.NoToneMapping; renderer.setRenderTarget(feed); renderer.render(nibs.scene, nibs.cam); renderer.setRenderTarget(null); renderer.toneMapping = THREE.ACESFilmicToneMapping; }
     if (composer) { film!.uniforms.time.value = CALM ? 0.5 : now % 10; composer.render(raw); } else renderer.render(room.scene, camera);
     // drop resolution when the machine cannot keep up
-    perf.ms = perf.ms * 0.95 + raw * 50; perf.frames++; slow = raw > 0.024 && raw < 0.2 ? slow + 1 : Math.max(0, slow - 1);
-    if (slow > 90 && dpr > 0.75) { dpr = Math.max(0.75, dpr - 0.25); slow = 0; resize(); }
+    perf.frames++; if (raw < 0.25 && perf.frames > 30) { spent += raw; counted++; }
+    if (spent > 2) { if (spent / counted > 0.036 && level < 4) stepDown(); spent = counted = 0; }
   });
 }

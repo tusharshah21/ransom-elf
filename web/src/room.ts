@@ -1,7 +1,7 @@
 // The room you sit in: one continuous set. Every control is an object.
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { CALM, HAND, LITE, canvas, cardEdge, cardboard, clamp, felt, fuzz, group, knit, knitMat, mesh, paper, pick, ransom, range, rnd, tex, tinsel, yarn } from './felt.ts';
+import { CALM, HAND, LITE, bake, canvas, cardEdge, cardboard, clamp, felt, fuzz, group, knit, knitMat, mesh, paper, pick, ransom, range, rnd, tex, tinsel, yarn } from './felt.ts';
 
 const V = THREE.Vector3;
 type P3 = [number, number, number];
@@ -39,7 +39,7 @@ export function makeRoom(feed: THREE.Texture, hostage: HTMLCanvasElement) {
   yarn(bez, Array.from({ length: 49 }, (_, i) => { const a = i / 48 * Math.PI * 2, c = Math.cos(a), s = Math.sin(a), e = 0.32; return [Math.sign(c) * Math.abs(c) ** e * (hw + 0.07), oy + Math.sign(s) * Math.abs(s) ** e * (hh + 0.07), 0.23] as P3; }), 0.042, '#26211f', 160);
   const scr = new THREE.PlaneGeometry(SW + 0.1, SH + 0.1, 28, 20), sp = scr.attributes.position; for (let i = 0; i < sp.count; i++) { const x = sp.getX(i) / hw, y = sp.getY(i) / hh; sp.setZ(i, 0.16 * (1 - (x * x + y * y) * 0.5)); } scr.computeVertexNormals();
   const osdC = canvas(640, 480, () => {}), osdT = tex(osdC); osdT.minFilter = THREE.LinearFilter; osdT.generateMipmaps = false;
-  const screenU = { feed: { value: feed }, osd: { value: osdT }, time: { value: 0 }, glitch: { value: 0 }, calm: { value: CALM ? 1 : 0 }, gain: { value: 1.55 } };
+  const screenU = { feed: { value: feed }, osd: { value: osdT }, time: { value: 0 }, glitch: { value: 0 }, calm: { value: CALM ? 1 : 0 }, gain: { value: 1.42 } };
   const screen = mesh(tv, scr, new THREE.ShaderMaterial({
     uniforms: screenU, vertexShader: 'varying vec2 u; varying vec3 n,e; void main(){u=uv; vec4 p=modelViewMatrix*vec4(position,1.); n=normalMatrix*normal; e=-p.xyz; gl_Position=projectionMatrix*p;}',
     fragmentShader: `uniform sampler2D feed,osd; uniform float time,glitch,calm,gain; varying vec2 u; varying vec3 n,e;
@@ -52,8 +52,8 @@ export function makeRoom(feed: THREE.Texture, hostage: HTMLCanvasElement) {
         q.x+=jig+tear;
         vec3 a=texture2D(feed,q).rgb, l=texture2D(feed,q+vec2(-.005,0.)).rgb, r=texture2D(feed,q+vec2(.006,.001)).rgb;
         vec3 v=vec3(l.r*.6+a.r*.4,a.g,r.b*.6+a.b*.4);
-        float y=dot(v,vec3(.3,.59,.11)); v=mix(vec3(y),v,1.18); v=pow(max(v,0.),vec3(.92))*vec3(1.02,1.04,.97)+vec3(.004,.016,.017);
-        v=v*1.22/(1.+v*.42); float g=h(q*vec2(640.,480.)+floor(t*30.)*7.3); v+=(g-.5)*(.05+band*.22+glitch*.6)*(.25+y);
+        float y=dot(v,vec3(.3,.59,.11)); v=mix(vec3(y),v,1.18); v=pow(max(v,0.),vec3(1.16))*vec3(1.03,1.03,.98);
+        v=v*1.45/(1.+v*.45); float g=h(q*vec2(640.,480.)+floor(t*30.)*7.3); v+=(g-.5)*(.05+band*.22+glitch*.6)*(.25+y);
         v+=band*vec3(.05,.07,.07);
         vec4 o=texture2D(osd,q+vec2(tear*.5,0.)); v=mix(v,o.rgb*1.15,o.a);
         float sl=q.y*170.; v*=1.-.34*(.5+.5*sin(sl*6.28318))*smoothstep(.62,.22,fwidth(sl)); float gx=u.x*420.; v*=1.-.12*(.5+.5*sin(gx*6.28318))*smoothstep(.5,.2,fwidth(gx));
@@ -61,7 +61,7 @@ export function makeRoom(feed: THREE.Texture, hostage: HTMLCanvasElement) {
         float edge=smoothstep(0.,.012,q.x)*smoothstep(1.,.988,q.x)*smoothstep(0.,.014,q.y)*smoothstep(1.,.986,q.y);
         float f=pow(1.-max(dot(normalize(n),normalize(e)),0.),3.);
         vec2 w=u-vec2(.17,.84); float win=smoothstep(.11,.0,abs(w.x+w.y*.4))*smoothstep(.1,.0,abs(w.y));
-        gl_FragColor=vec4(v*edge*gain+vec3(.55,.5,.4)*(win*.09+f*.12),1.);
+        gl_FragColor=vec4(v*edge*gain+vec3(.55,.5,.4)*(win*.07+f*.04),1.);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }`,
@@ -128,6 +128,7 @@ export function makeRoom(feed: THREE.Texture, hostage: HTMLCanvasElement) {
   const jar = mesh(odds, new THREE.CylinderGeometry(0.33, 0.33, 0.8, 24, 1, true), new THREE.MeshPhysicalMaterial({ color: '#cfe8e2', transparent: true, opacity: 0.2, roughness: 0.08, clearcoat: 1, side: THREE.DoubleSide, depthWrite: false }), [0.85, 0.42, 0]); jar.castShadow = false;
   mesh(odds, new THREE.CylinderGeometry(0.36, 0.36, 0.1, 24), felt('#b3231d', 1), [0.85, 0.86, 0]);
   for (let i = 0; i < 34; i++) mesh(odds, new THREE.CylinderGeometry(0.075, 0.075, 0.03, 12), felt(pick(['#ff4fa0', '#ffb81f', '#19c2b0', '#ff5b2e', '#f3ead2', '#c8e03a']), 1), [0.85 + range(-0.22, 0.22), 0.06 + i * 0.017, range(-0.2, 0.22)], [rnd() * 3, rnd() * 3, 0]);
+  bake(odds, felt('#ffffff', 2) as THREE.MeshStandardMaterial);
   const tapes: { g: THREE.Group; label: string; home: THREE.Vector3; t: number; from: THREE.Vector3; out: number }[] = [];
   const TAPE_HUES = ['#c8402f', '#e0a325', '#2b7a78', '#d8567c', '#6b4fa0', '#4d8a3a'];
   function tapeMesh(label: string, i: number) {
@@ -209,11 +210,13 @@ export function makeRoom(feed: THREE.Texture, hostage: HTMLCanvasElement) {
 
   // ---------- proof stamp ----------
   const proof = group(scene);
-  mesh(proof, new RoundedBoxGeometry(1.35, 0.1, 0.95, 2, 0.03), cardboard('#caa06c', 0.5), [0, 0.09, 0]);
-  const prC = canvas(540, 380, () => {}), prT = tex(prC); mesh(proof, new THREE.PlaneGeometry(1.2, 0.82), new THREE.MeshStandardMaterial({ map: prT, roughness: 0.95, color: '#b9ad93' }), [0, 0.146, 0], [-Math.PI / 2, 0, 0.04]).castShadow = false;
-  function setProof(done: string) { const g = prC.getContext('2d')!; g.fillStyle = '#f3ead2'; g.fillRect(0, 0, 540, 380); g.fillStyle = '#17110f'; g.textAlign = 'center'; g.font = '900 78px Impact, sans-serif'; g.fillText('I DID IT', 270, 118); g.font = '700 28px "Courier New", monospace'; g.fillText('proof of resolution', 270, 162); g.strokeStyle = '#17110f'; g.lineWidth = 3; g.setLineDash([12, 9]); g.strokeRect(70, 200, 400, 140); g.setLineDash([]); if (done) { g.save(); g.translate(270, 270); g.rotate(-0.12); g.strokeStyle = g.fillStyle = '#b3231d'; g.lineWidth = 9; g.strokeRect(-185, -56, 370, 108); g.font = '900 70px Impact, sans-serif'; g.fillText(done, 0, 26, 340); g.restore(); } prT.needsUpdate = true; }
+  // propped up like a menu, so it reads from the chair
+  const clip = group(proof, [0, 0.07, 0.36]); clip.rotation.x = 0.88; mesh(clip, new RoundedBoxGeometry(1.42, 0.1, 1.02, 2, 0.03), cardboard('#caa06c', 0.5), [0, 0, -0.5]);
+  mesh(proof, new THREE.BoxGeometry(0.3, 0.7, 0.05), cardboard('#a9804f', 0.5), [0, 0.32, -0.42], [-0.35, 0, 0]);
+  const prC = canvas(540, 380, () => {}), prT = tex(prC); mesh(clip, new THREE.PlaneGeometry(1.28, 0.9), new THREE.MeshStandardMaterial({ map: prT, roughness: 0.95, color: '#a59a82' }), [0, 0.056, -0.5], [-Math.PI / 2, 0, 0.02]).castShadow = false;
+  function setProof(done: string) { const g = prC.getContext('2d')!; g.fillStyle = '#f3ead2'; g.fillRect(0, 0, 540, 380); g.fillStyle = '#17110f'; g.textAlign = 'center'; g.font = '900 138px Impact, sans-serif'; g.fillText('I DID IT', 270, 148, 500); g.strokeStyle = '#17110f'; g.lineWidth = 3; g.setLineDash([12, 9]); g.strokeRect(70, 200, 400, 140); g.setLineDash([]); if (done) { g.save(); g.translate(270, 270); g.rotate(-0.12); g.strokeStyle = g.fillStyle = '#b3231d'; g.lineWidth = 9; g.strokeRect(-185, -56, 370, 108); g.font = '900 70px Impact, sans-serif'; g.fillText(done, 0, 26, 340); g.restore(); } prT.needsUpdate = true; }
   setProof('');
-  const stamp = group(proof, [0.95, 0.05, 0.15]);
+  const stamp = group(proof, [1.0, 0.05, 0.2]);
   mesh(stamp, new RoundedBoxGeometry(0.5, 0.2, 0.36, 3, 0.04), felt('#b3231d', 1), [0, 0.12, 0]); mesh(stamp, new THREE.CylinderGeometry(0.06, 0.09, 0.3, 14), felt('#7d4f2b'), [0, 0.36, 0]); fuzz(mesh(stamp, new THREE.SphereGeometry(0.15, 18, 14), felt('#7d4f2b', 1), [0, 0.58, 0]), 0.02, 60, 4);
 
   // ---------- time machine: an alarm clock with ideas ----------
@@ -260,7 +263,7 @@ export function makeRoom(feed: THREE.Texture, hostage: HTMLCanvasElement) {
   // ---------- where things stand, per screen shape ----------
   const parts = { tv, phone, shelf, board, fuse, typer, proof, clock, quit };
   type Name = keyof typeof parts; type Place = [P3, number, number];
-  const WIDE: Record<Name, Place> = { tv: [[-0.15, 0, 0], 0.03, 1], phone: [[4.1, 0, 2.2], -0.32, 1.16], shelf: [[-5.15, 2.6, -1.45], 0.16, 0.9], board: [[5.05, 4.2, -1.9], -0.1, 0.92], fuse: [[0, 0, 0], 0, 1], typer: [[-4.6, 0, 2.2], 0.42, 0.96], proof: [[-1.7, 0, 3.05], 0.16, 1], clock: [[1.62, 0, 3.0], -0.12, 0.86], quit: [[-3.2, 0, 0.55], 0.12, 0.84] };
+  const WIDE: Record<Name, Place> = { tv: [[-0.15, 0, 0], 0.03, 1], phone: [[4.1, 0, 2.2], -0.32, 1.16], shelf: [[-5.15, 2.6, -1.45], 0.16, 0.9], board: [[5.05, 4.2, -1.9], -0.1, 0.92], fuse: [[0, 0, 0], 0, 1], typer: [[-4.6, 0, 2.2], 0.42, 0.96], proof: [[-1.02, 0, 3.05], 0.1, 0.94], clock: [[1.62, 0, 3.0], -0.12, 0.86], quit: [[-3.12, 0, 0.6], 0.12, 0.84] };
   const TALL: Record<Name, Place> = { tv: [[0, 0, 0], 0, 1], phone: [[1.15, 0, 1.85], -0.2, 1], shelf: [[-1.5, 5.25, -1.4], 0.05, 0.78], board: [[1.55, 6.55, -1.7], -0.05, 0.72], fuse: [[0, 0, 0], 0, 1], typer: [[-1.4, 0, 2.1], 0.2, 0.9], proof: [[-1.78, 0, 4.7], 0.1, 0.78], clock: [[-0.02, 0, 4.9], 0, 0.74], quit: [[1.32, 0, 5.05], -0.1, 0.74] };
   const FUSE_W: P3[] = [[-7.2, 5.3, -1.6], [-5.6, 6.35, -1.7], [-3.4, 5.6, -1.5], [-1.2, 6.2, -1.6], [0.8, 5.35, -1.3], [2.6, 6.25, -1.6], [4.6, 6.55, -1.5], [6.0, 6.2, -1.3]];
   const FUSE_T: P3[] = [[-2.9, 8.6, -1.6], [-1.6, 8.1, -1.4], [0, 8.65, -1.6], [1.4, 8.2, -1.4], [2.7, 7.6, -1.2], [2.75, 5.9, -1.1], [1.75, 5.0, -0.7]];
@@ -274,8 +277,8 @@ export function makeRoom(feed: THREE.Texture, hostage: HTMLCanvasElement) {
   key.shadow.autoUpdate = false;
   let time = 0, tickNo = 0;
   const o3 = new THREE.Object3D(), sm = (a: number, b: number, k: number, dt: number) => a + (b - a) * (1 - Math.exp(-k * dt));
-  function update(dt: number) {
-    time += dt; if (tickNo++ % 3 === 0) key.shadow.needsUpdate = true; screenU.time.value = time; screenU.glitch.value = Math.max(0, screenU.glitch.value - dt * 1.9);
+  function update(dt: number, shadows = true) {
+    time += dt; if (shadows && ++tickNo % 2 === 0) key.shadow.needsUpdate = true; screenU.time.value = time; screenU.glitch.value = Math.max(0, screenU.glitch.value - dt * 1.9);
     // handset spring and cord swing
     const ringing = lift.ring > 0 && !CALM; lift.ring = Math.max(0, lift.ring - dt);
     const f = (lift.v - lift.x) * 60; lift.vv = (lift.vv + f * dt) * Math.exp(-11 * dt); lift.x += lift.vv * dt;

@@ -1,5 +1,6 @@
 // Hand-made materials: everything visible is drawn in code, no image files.
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 export const LITE = new URLSearchParams(location.search).has('lite') || (matchMedia('(pointer: coarse)').matches && !new URLSearchParams(location.search).has('full'));
 export const CALM = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -104,6 +105,13 @@ export function knitMat(k: { col: HTMLCanvasElement; hgt: HTMLCanvasElement }, r
 }
 
 // Loose wool standing off a surface: one instanced draw call of thin shells.
+/** Glues a pile of small still objects into one mesh, colours kept, so the processor sends one draw call instead of dozens. */
+export function bake(g: THREE.Group, mat: THREE.MeshStandardMaterial) {
+  g.updateMatrixWorld(true); const inv = g.matrixWorld.clone().invert(), geos: THREE.BufferGeometry[] = [], old: THREE.Mesh[] = [];
+  g.traverse(o => { const m = o as THREE.Mesh, c = m.material as THREE.MeshStandardMaterial; if (!m.isMesh || c.transparent) return; const q = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry.clone(); q.applyMatrix4(inv.clone().multiply(m.matrixWorld)); const n = q.attributes.position.count, a = new Float32Array(n * 3); for (let i = 0; i < n; i++) c.color.toArray(a, i * 3); q.setAttribute('color', new THREE.BufferAttribute(a, 3)); geos.push(q); old.push(m); });
+  const one = new THREE.Mesh(mergeGeometries(geos), mat); mat.color.set('#ffffff'); mat.vertexColors = true; one.castShadow = one.receiveShadow = true; old.forEach(m => m.removeFromParent()); g.add(one); return one;
+}
+
 export function fuzz(mesh: THREE.Mesh, len = 0.05, dens = 60, layers = LITE ? 5 : 12, tint: THREE.ColorRepresentation = '#ffffff') {
   const src = mesh.material as THREE.MeshStandardMaterial;
   const m = new THREE.MeshStandardMaterial({ color: src.color.clone().multiply(new THREE.Color(tint)), roughness: 1, vertexColors: src.vertexColors });
