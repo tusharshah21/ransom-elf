@@ -3,7 +3,7 @@
 import type { Status } from '../vault/rules.ts';
 
 export type Mood = 'new' | 'repeat' | 'talk' | 'gloat' | 'distress';
-export interface Tape { theme: string; label: string; text: string; times: number }
+export interface Tape { theme: string; label: string; text: string; times: number; /** When it was first used, in the room's own calendar. */ date?: string }
 export interface Reply { line: string; mood: Mood; tape: number | null }
 
 // Fixed text. No model writes this, and nothing funny happens until the caller says something else.
@@ -51,13 +51,13 @@ const FRESH: Record<string, string[]> = {
 };
 const again = (t: Tape) => ['Stop. I know this tune. Tape says: "' + t.text + '". New hat, same excuse.', 'Wait. Wait. I have this one on cassette. "' + t.text + '". You are doing covers of yourself now.', 'That is excuse number ' + (t.times + 1) + ' wearing a moustache. Roll the tape. "' + t.text + '".'][t.times % 3];
 
-export function respond(raw: string, tapes: readonly Tape[], status: Readonly<Status>, turn = 0): { reply: Reply; tapes: Tape[] } {
+export function respond(raw: string, tapes: readonly Tape[], status: Readonly<Status>, turn = 0, match?: number): { reply: Reply; tapes: Tape[] } {
   const plea = raw.normalize('NFKC').replace(/\p{Cf}/gu, '').replace(/\p{Cc}/gu, ' ').trim().slice(0, 280), same = [...tapes];
   if (DISTRESS.test(plea)) return { reply: { line: CARE, mood: 'distress', tape: null }, tapes: same };
   if (!/[\p{L}\p{N}]/u.test(plea)) return { reply: { line: 'Heavy breathing. Bold. Try words.', mood: 'talk', tape: null }, tapes: same };
   if (TENDER.test(plea)) return { reply: { line: 'That one I do not sew on. Look after yourself first. If the deal is too much right now, the red lever ends it, no questions.', mood: 'talk', tape: null }, tapes: same };
   if (status.phase !== 'ACTIVE' && status.phase !== 'FINAL_WARNING') return { reply: { line: 'It is over, friend. The rules decided. They never once asked me.', mood: 'talk', tape: null }, tapes: same };
-  const i = recall(plea, tapes);
+  const i = match ?? recall(plea, tapes); // Pinecone's answer when there is one
   if (i >= 0) { const t = tapes[i]; same[i] = { ...t, times: t.times + 1 }; return { reply: { line: again(t), mood: 'repeat', tape: i }, tapes: same }; }
   const theme = themeOf(plea) ?? 'other', pool = FRESH[theme];
   same.push({ theme, label: label(plea), text: plea.slice(0, 90), times: 0 });

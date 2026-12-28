@@ -1,10 +1,14 @@
-// ELF's only server. It hands out the room and passes on two read-only facts from VAULT. It holds no key, no photo and no route that changes anything.
-import { readFileSync, readdirSync, statSync } from 'node:fs';
-import { createServer } from 'node:http';
+// ELF's only server. It hands out the room, passes on two read-only facts from VAULT, and lets visitors talk to NIBS. It holds no key, no photo and no route that changes a contract.
+import { existsSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
+import { createServer, type IncomingMessage } from 'node:http';
 import { join } from 'node:path';
+import type { Status } from '../vault/rules.ts';
+import type { Tape } from './nibs.ts';
+import { partners, type Partners, type Service } from './partners.ts';
+import { talk } from './talk.ts';
 
 const TYPES: Record<string, string> = { html: 'text/html; charset=utf-8', js: 'text/javascript', css: 'text/css' };
-const HEADERS = { 'x-content-type-options': 'nosniff', 'referrer-policy': 'no-referrer', 'content-security-policy': "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'" };
+const HEADERS = { 'x-content-type-options': 'nosniff', 'referrer-policy': 'no-referrer', 'permissions-policy': 'microphone=(self), camera=(), geolocation=()', 'content-security-policy': "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'" };
 
 /** VAULT may be asleep, so the first call can be slow or fail. Each answer is kept for a minute: every call can wake VAULT and cost money. */
 export function reader(base: string, ask: typeof fetch = fetch, now = Date.now, tries = 3, pause = 1500) {
@@ -16,15 +20,43 @@ export function reader(base: string, ask: typeof fetch = fetch, now = Date.now, 
   };
 }
 
-export function elfServer(dist: string, facts: string, owner: string, standIn = false) {
+/** Calls a day to each service. Kept in a file so a restart does not reset it. A restore of ELF does, so the real ceiling belongs at the service. */
+export const DAILY: Record<Service, number> = { deepgram: 600, pinecone: 300, gemini: 300 };
+export function budget(file: string, now = Date.now, max = DAILY) {
+  const day = () => new Date(now()).toISOString().slice(0, 10); let u: { day: string; n: Partial<Record<Service, number>> } = { day: day(), n: {} }; try { u = JSON.parse(readFileSync(file, 'utf8')) as typeof u; } catch { if (existsSync(file)) u.n = { ...max }; } // unreadable: assume it is spent
+  return (s: Service) => { if (u.day !== day()) u = { day: day(), n: {} }; if ((u.n[s] ?? 0) >= max[s]) throw new Error(s + ' budget is spent'); u.n[s] = (u.n[s] ?? 0) + 1; writeFileSync(file, JSON.stringify(u)); };
+}
+const MAX_BODY = 700e3, MAX_AUDIO = 400e3, TURNS = 25, PER_MINUTE = 12, AUDIO = /^audio\/(webm|mp4|ogg|wav)(;[\w=. ,"-]{0,40})?$/;
+/** The page is not trusted: every field is checked, and whatever fails is dropped or refused. */
+export function readAsk(v: unknown) {
+  const o = (v && typeof v === 'object' ? v : {}) as Record<string, unknown>, str = (x: unknown, n: number) => typeof x === 'string' ? x.slice(0, n) : '', num = (x: unknown) => Number.isInteger(x) && (x as number) >= 0 && (x as number) < 1000 ? x as number : 0, s = (o.status ?? {}) as Record<string, unknown>;
+  const tapes: Tape[] = (Array.isArray(o.tapes) ? o.tapes.slice(0, TURNS) as (Record<string, unknown> | null)[] : []).map(t => ({ theme: str(t?.theme, 20), label: str(t?.label, 30), text: str(t?.text, 90), times: num(t?.times), date: str(t?.date, 20) })), phase = str(s.phase, 20) as Status['phase'];
+  const status: Status = { phase, day: num(s.day), days: num(s.days), daysLeft: num(s.daysLeft), misses: num(s.misses), missLimit: num(s.missLimit), deadlineAt: null, warningEndsAt: null }, type = str(o.type, 60), audio = typeof o.audio === 'string' ? new Uint8Array(Buffer.from(o.audio, 'base64')) : undefined;
+  if (audio && (!AUDIO.test(type) || audio.length > MAX_AUDIO || audio.length < 200)) return null; if (!audio && typeof o.text !== 'string') return null; const visit = str(o.visit, 40); if (!/^[\w-]{16,40}$/.test(visit)) return null;
+  return { visit, live: o.live === true, ask: { ...(audio ? { audio, type } : { text: str(o.text, 280) }), tapes, status, turn: num(o.turn) } };
+}
+async function body(req: IncomingMessage) { const parts: Buffer[] = []; let n = 0; for await (const c of req) { n += (c as Buffer).length; if (n > MAX_BODY) return undefined; parts.push(c as Buffer); } try { return JSON.parse(Buffer.concat(parts).toString()) as unknown; } catch { return undefined; } }
+
+export function elfServer(dist: string, facts: string, owner: string, standIn = false, nibs: Partners | null = null, now = Date.now) {
+  const visits = new Map<string, number>(), minute = new Map<string, number>(); let since = 0;
+  /** Turns per visit and tries per address and minute. Counts only: nothing anybody said. */
+  const tooMany = (who: string, visit: string) => { if (now() - since > 60e3) { since = now(); minute.clear(); if (visits.size > 5000) visits.clear(); } const m = (minute.get(who) ?? 0) + 1; minute.set(who, m); if (m > PER_MINUTE) return 'Slow down. I am one elf with one phone. Give it a minute.'; const t = (visits.get(visit) ?? 0) + 1; visits.set(visit, t); return t > TURNS ? 'That is all my tape for one visit. The rest of the time is for doing it. Go.' : ''; };
   const files = new Map<string, Buffer>(), walk = (d: string, at: string) => { for (const f of readdirSync(d)) { const p = join(d, f); if (statSync(p).isDirectory()) walk(p, at + f + '/'); else files.set(at + f, readFileSync(p)); } }; walk(dist, '/');
   const read = reader(facts);
   return createServer(async (req, res) => {
     const path = (req.url ?? '').split('?')[0], json = (code: number, v: unknown) => { res.writeHead(code, { ...HEADERS, 'content-type': 'application/json', 'cache-control': 'no-store' }).end(JSON.stringify(v)); };
+    if (path === '/api/plea' && req.method === 'POST') {
+      if (!/^application\/json/.test(req.headers['content-type'] ?? '') || !['same-origin', undefined].includes(req.headers['sec-fetch-site'] as string | undefined)) return json(403, { error: 'NO' });
+      const ok = readAsk(await body(req).catch(() => undefined)); if (!ok) { res.setHeader('connection', 'close'); return json(400, { error: 'BAD' }); }
+      const full = tooMany(String(req.headers['fly-client-ip'] ?? req.socket.remoteAddress), ok.visit); if (full) return json(429, { error: 'FULL', line: full });
+      try { if (ok.live) ok.ask.status = await read('/status') as Status ?? ok.ask.status; } catch { /* the page's own copy is only used to word a joke */ }
+      try { return json(200, await talk(nibs, ok.ask)); } catch { return json(503, { error: 'EARS', line: 'The line is terrible. Type it instead, I will read it with contempt.' }); }
+    }
     if (req.method !== 'GET' && req.method !== 'HEAD') return json(405, { error: 'read only' });
+    if (path === '/api/nibs') return json(200, { ears: !!nibs && await nibs.ready() });
     if (path === '/api/live') { try { const [status, picture] = await Promise.all([read('/status'), read('/proof-of-life')]); return json(200, { owner, status, picture, ...(standIn ? { standIn } : {}) }); } catch { return json(503, { owner, error: 'VAULT did not answer' }); } }
     const file = files.get(path === '/' ? '/index.html' : path); if (!file) return json(404, { error: 'not here' });
     res.writeHead(200, { ...HEADERS, 'content-type': TYPES[path === '/' ? 'html' : path.split('.').at(-1)!] ?? 'application/octet-stream', 'cache-control': path.startsWith('/assets/') ? 'public, max-age=31536000, immutable' : 'no-cache' }).end(file);
   });
 }
-if (import.meta.main) elfServer('dist', process.env.VAULT_STATUS ?? 'http://127.0.0.1:8081', process.env.OWNER_URL ?? 'http://localhost:8080/', !!process.env.BOX_STAND_IN).listen(Number(process.env.PORT ?? 8082), process.env.HOST ?? '127.0.0.1', () => console.log('ELF is up'));
+if (import.meta.main) elfServer('dist', process.env.VAULT_STATUS ?? 'http://127.0.0.1:8081', process.env.OWNER_URL ?? 'http://localhost:8080/', !!process.env.BOX_STAND_IN, process.env.GATEWAY ? partners(process.env.GATEWAY, budget(process.env.USAGE ?? 'usage.json')) : null).listen(Number(process.env.PORT ?? 8082), process.env.HOST ?? '127.0.0.1', () => console.log('ELF is up'));

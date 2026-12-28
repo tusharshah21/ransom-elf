@@ -54,8 +54,20 @@ export const fx = {
   crunch() { for (let i = 0; i < 4; i++) hiss(i * 0.23, 0.09, 1700, 1.2, 0.35); },
 };
 
+// Recorded sound: NIBS's real voice, and a visitor's own old excuse.
+let playing: AudioBufferSourceNode | null = null;
+export const hush = () => { try { playing?.stop(); } catch { /* it had finished */ } playing = null; };
+/** Starts at once. Resolves with how long it lasts and how loud it is every 40 ms, so a mouth can follow it. */
+export async function playSound(data: ArrayBuffer, old = false) {
+  unlock(); const b = await ctx!.decodeAudioData(data), src = ctx!.createBufferSource(), ch = b.getChannelData(0), n = Math.floor(b.sampleRate * 0.04), env: number[] = []; let top = 0.02;
+  for (let i = 0; i < ch.length; i += n) { let s = 0; const end = Math.min(ch.length, i + n); for (let j = i; j < end; j++) s += ch[j] * ch[j]; const v = Math.sqrt(s / (end - i)); env.push(v); top = Math.max(top, v); }
+  hush(); src.buffer = b; playing = src; const g = ctx!.createGain(); g.gain.value = Math.min(6, (old ? 0.3 : 0.36) / top); // a quiet microphone is brought up to match him
+  if (old) { const lo = ctx!.createBiquadFilter(), hi = ctx!.createBiquadFilter(); lo.type = 'highpass'; lo.frequency.value = 380; hi.type = 'lowpass'; hi.frequency.value = 3000; src.connect(lo).connect(hi).connect(g).connect(out); hiss(0, b.duration, 5200, 0.6, 0.03); } else src.connect(g).connect(out); // a worn cassette
+  src.start(); return { dur: b.duration, env: env.map(v => clamp(v / top * 1.25)) };
+}
+
 // MOCK VOICE: a synthetic mumble with real syllable timing, so his mouth has something honest to follow until Deepgram arrives.
-export interface Line { text: string; start: number; dur: number; syl: { t: number; d: number; a: number }[] }
+export interface Line { text: string; start: number; dur: number; syl: { t: number; d: number; a: number }[]; env?: number[] }
 const FORM: Record<string, [number, number]> = { a: [760, 1250], e: [520, 1850], i: [330, 2250], o: [500, 900], u: [360, 780] };
 export function say(text: string, now: number, soft = false): Line {
   const syl: Line['syl'] = []; let t = 0.12;
@@ -81,7 +93,7 @@ function voice(at: number, d: number, a: number, [f1, f2]: [number, number], pit
   if (Math.random() < 0.35) hiss(at - 0.03, 0.035, 4200, 1.5, 0.05);
 }
 export function mouthAt(l: Line | null, now: number) {
-  if (!l) return 0; const t = now - l.start;
+  if (!l) return 0; const t = now - l.start; if (l.env) return l.env[Math.floor(t / 0.04)] ?? 0;
   for (const s of l.syl) if (t >= s.t && t < s.t + s.d) return clamp(Math.sin((t - s.t) / s.d * Math.PI) * s.a);
   return 0;
 }

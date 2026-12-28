@@ -1,0 +1,6 @@
+// Runs INSIDE ELF. Six voices read the same three lines. Upload it, run it with node, then download /tmp/voices.
+import { mkdirSync, writeFileSync } from 'node:fs';
+const LINES = { threat: 'I have your photo. Seven days. Do the thing, or somebody sees it.', mocking: 'It rained? I am made of felt, and I am less worried than you. Shoes on.', repeat: 'Tired. Again. You were this tired on the third of January. I kept the tape.' };
+const list = await (await fetch('http://sprite.internal/v1/gateway/list')).json(), base = list.connections?.find(c => c.provider === 'deepgram')?.gateway_base_url.replace(/\/$/, ''); if (!base) throw new Error('Deepgram is not connected');
+mkdirSync('/tmp/voices', { recursive: true });
+for (const v of ['draco', 'jupiter', 'hermes', 'saturn', 'hyperion', 'zeus']) for (const [k, text] of Object.entries(LINES)) { const t = performance.now(), r = await fetch(base + '/v1/speak?model=aura-2-' + v + '-en&encoding=mp3&mip_opt_out=true', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ text }) }); if (!r.ok) throw new Error(v + ' ' + r.status + ' ' + (await r.text()).slice(0, 200)); writeFileSync('/tmp/voices/' + v + '-' + k + '.mp3', Buffer.from(await r.arrayBuffer())); console.log(v, k, Math.round(performance.now() - t) + ' ms'); }
