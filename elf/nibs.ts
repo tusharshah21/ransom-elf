@@ -66,6 +66,9 @@ const FRESH: Record<string, string[]> = {
 // His fallback when there is no model. The tape has just been played, so he does not read it out again.
 const again = (t: Tape, now: number) => ['Same excuse. New hat.', 'I have heard this one. ' + ago(now - (t.at ?? NaN)).replace(/^./, c => c.toUpperCase()) + '.', 'A cover version. The original was also bad.'][t.times % 3];
 
+const ORDINARY = /\b(forgot\w*|remember\w*|reminded|bhool\w*|yaad|traffic|bus|train|metro|auto|tram|lift|stairs|road|late|early|eat|ate|eaten|dinner|lunch|breakfast|food|pizza|curry|khana|biryani|parathe|chai|coffee|tea|episodes?|series|film|movie|match|game|tv|reels|video|phone|app|laptop|computer|printer|watch|keys?|bag|socks?|umbrella|book|yoga|gym|bike|bicycle|parade|pigeon|horoscope|technically|half|plan|perfect|ready|rest day|workout|verbs|skip\w*|day off|chhutti|neighbours?|neighbors?|noise|alarm|snow|fog\w*|juta|mood|homework|exam|release|photo|hostage|vault|contract|elf|nibs)\b/i;
+/** Without a model to read it, only a message that is clearly an everyday excuse (or a try at tricking him) may be joked about. A list of worrying words always misses some; this way round, what it misses is a joke. */
+export function ordinary(s: string) { const t = themeOf(s); return !worrying(s) && ((!!t && t !== 'guilt') || ORDINARY.test(s) || RECORDS.some(r => r.text.toLowerCase() === s.trim().toLowerCase())); }
 /** `alone`: no model will read this message, so the wider list applies. `after`: the message before this one was distress, so this one gets a plain answer too. */
 export function respond(raw: string, tapes: readonly Tape[], status: Readonly<Status>, turn = 0, match?: number, now = NaN, { alone = true, after = false } = {}): { reply: Reply; tapes: Tape[] } {
   const plea = raw.normalize('NFKC').replace(/\p{Cf}/gu, '').replace(/\p{Cc}/gu, ' ').trim(), same = [...tapes];
@@ -74,6 +77,7 @@ export function respond(raw: string, tapes: readonly Tape[], status: Readonly<St
   if (!/[\p{L}\p{N}]/u.test(plea)) return { reply: { line: 'Heavy breathing. Bold. Try words.', mood: 'talk', tape: null }, tapes: same };
   if (TENDER.test(clear)) return { reply: { line: GENTLE, mood: 'talk', tape: null }, tapes: same };
   if (status.phase !== 'ACTIVE' && status.phase !== 'FINAL_WARNING') return { reply: { line: 'It is over, friend. The rules decided. They never once asked me.', mood: 'talk', tape: null }, tapes: same };
+  if (alone && !ordinary(plea)) return { reply: { line: GENTLE, mood: 'talk', tape: null }, tapes: same };
   const i = match ?? recall(plea, tapes); // Pinecone's answer when there is one
   if (i >= 0) { const t = tapes[i]; same[i] = { ...t, times: t.times + 1 }; return { reply: { line: again(t, now), mood: 'repeat', tape: i }, tapes: same }; }
   const theme = themeOf(plea) ?? 'other', pool = FRESH[theme];

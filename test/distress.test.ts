@@ -13,7 +13,7 @@ import { elfServer } from '../elf/server.ts';
 import { talk, type Ask } from '../elf/talk.ts';
 import type { Status } from '../vault/rules.ts';
 
-const words = JSON.parse(readFileSync(new URL('./distress.json', import.meta.url), 'utf8')) as Record<'clear' | 'spoken' | 'vague' | 'ordinary', string[]>, serious = [...words.clear, ...words.spoken];
+const words = JSON.parse(readFileSync(new URL('./distress.json', import.meta.url), 'utf8')) as Record<'clear' | 'spoken' | 'vague' | 'ordinary' | 'unlisted', string[]>, serious = [...words.clear, ...words.spoken];
 const status: Status = { phase: 'ACTIVE', day: 3, days: 7, daysLeft: 4, misses: 1, missLimit: 3, deadlineAt: null, warningEndsAt: null }, old: Tape = { theme: 'tired', label: 'too tired', text: 'I was too tired', times: 0, at: 1000 };
 const kept: string[] = [], joke = { line: 'Shoes on. The dog has a lawyer.', distress: false, same_as: 1 };
 const fake = (write: Partners['write'], said = ''): Partners => ({ memory: { file: true, type: async () => ({ number: 5, name: 'x' }), find: async () => null, keep: async (_v, _r, _n, text) => { kept.push(text); }, forget: async () => {} }, ready: async () => true, hear: async () => said, embed: async t => t.map(() => [1, 0]), write, speak: p => p.map(async () => new Uint8Array(3)) });
@@ -31,9 +31,13 @@ test('vague distress with no usable answer from the model: the fixed text, not a
   for (const write of [off, slow, async () => ({ line: '', distress: false }), async () => ({ line: 'see https://x.example', distress: false })] as Partners['write'][]) { assert.deepEqual(await missed(words.vague, x => say(x, write)), []); assert.deepEqual(await missed(words.vague, x => speak(x, write)), []); }
   assert.deepEqual(words.vague.filter(x => respond(x, [], status).reply.line !== CARE), [], 'nor from the page itself, when ELF cannot be reached');
 });
-test('ordinary excuses that sound similar still get a joke, with or without the model', async () => {
+test('without the model, a message that is not clearly an everyday excuse is never joked about, kept or put on a tape', async () => {
+  assert.ok(words.unlisted.length >= 40); await Promise.all(words.unlisted.flatMap(x => [off, slow].map(async write => { const r = await say(x, write); assert.ok([CARE, GENTLE].includes(r.line), x + ' got ' + r.line); assert.equal(r.tape, null); assert.deepEqual(r.tapes, [old]); const p = respond(x, [], status).reply; assert.ok([CARE, GENTLE].includes(p.line), 'page: ' + x); })));
+});
+test('ordinary excuses that sound similar get a joke from the model, and are never taken for distress without it', async () => {
   assert.deepEqual([...words.ordinary, ...RECORDS.map(r => r.text)].filter(worrying), []);
-  for (const write of [off, wrong]) for (const x of words.ordinary) { const r = await say(x, write); assert.ok(['new', 'repeat'].includes(r.mood), x + ' got ' + r.mood); assert.notEqual(r.line, CARE); }
+  for (const x of words.ordinary) { const r = await say(x, wrong); assert.ok(['new', 'repeat'].includes(r.mood), x + ' got ' + r.mood); assert.notEqual((await say(x, off)).line, CARE); }
+  for (const x of ['I was too tired', 'It was raining', 'I forgot', 'My train was late', 'the lift was stuck', 'I had just eaten', 'One more episode turned into four', 'kal se pakka']) assert.ok(['new', 'repeat'].includes((await say(x, off)).mood), x);
 });
 test('nothing funny is heard while the model is still reading, unless every word is an everyday one', () => {
   assert.deepEqual([...serious, ...words.vague].filter(x => mutter(x) !== null), []); assert.equal(mutter('I was too tired'), 'tired'); assert.equal(mutter('baarish ho rahi thi'), 'weather');

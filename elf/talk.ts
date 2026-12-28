@@ -2,7 +2,7 @@
 // Sound is never kept: the visitor's own page holds the recordings. Their words may go into a temporary file in Pinecone. See memory.ts.
 import type { Status } from '../vault/rules.ts';
 import { worrying } from './care.ts';
-import { ago, CARE, GENTLE, respond, type Mood, type Tape } from './nibs.ts';
+import { ago, CARE, GENTLE, ordinary, respond, type Mood, type Tape } from './nibs.ts';
 import { alike, type Type } from './memory.ts';
 import { pieces, type Partners } from './partners.ts';
 import { classic, demand, KEY, type PromiseId } from './phrases.ts';
@@ -96,7 +96,7 @@ export async function talk(p: Partners | null, a: Ask, tell: (n: News) => void =
   let { line, mood, tape } = out.reply, tapes = out.tapes, r = await fresh; const read = !!r && (r.distress || !!r.tender || !!fit(r.line));
   if (p && r && !r.distress && !r.tender && mood === 'repeat') { const old = tapesIn[tape!]; const line = () => soon(p.write(RULES + REPEAT, JSON.stringify({ they_said: heard, old_excuse: old.text, first_said: ago(a.now - (old.at ?? NaN)) })), THINK).catch(() => null); r = await timed('again', async () => { const r = await line(); return r && (r.distress || fit(r.line, 16)) ? r : line(); }); } // the tape is playing, so there is time for a second try
   if (r?.distress || (!read && worrying(heard))) { line = CARE; mood = 'distress'; tape = null; tapes = [...a.tapes]; } // the model may raise the alarm. It never writes the words. Without a usable answer from it, the wider list decides
-  else if (r?.tender && excuse) { line = GENTLE; mood = 'talk'; tape = null; tapes = [...a.tapes]; } // the same for bodies, health, money and grief
+  else if (excuse && (r?.tender || (!read && !ordinary(heard)))) { line = GENTLE; mood = 'talk'; tape = null; tapes = [...a.tapes]; } // the same for bodies, health, money and grief
   else if (r && excuse) { const s = fit(r.line, mood === 'repeat' ? 16 : undefined); if (s) { line = s; real.brain = true; } }
   if (mood === 'new' && type) line = real.brain ? line.replace(/^ah[.,!]* +(\p{L})/iu, (_, c: string) => c.toUpperCase()) : tape !== null && tapes[tape].theme === 'other' ? OLD[a.turn % OLD.length] : line; // the recording has said Ah already, and a classic is never new to him
   // Around the joke: the number from the archive, a demand from a fixed list, and once, early, the truth about the key. Our code adds these, never the model.

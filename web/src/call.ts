@@ -1,7 +1,7 @@
 // The page's side of the conversation: one call to ELF, and what the visitor is told about it. Shared by the room and the text version.
 import type { Answer as Answered } from '../../elf/breakout.ts';
-import { distress, worrying } from '../../elf/care.ts';
-import { respond, type Tape } from '../../elf/nibs.ts';
+import { distress } from '../../elf/care.ts';
+import { ordinary, respond, type Tape } from '../../elf/nibs.ts';
 import { demand, type PromiseId } from '../../elf/phrases.ts';
 import type { News, Told } from '../../elf/talk.ts';
 import type { Status } from '../../vault/rules.ts';
@@ -41,7 +41,7 @@ export async function ask(said: string | Blob, at: Scene, heard: (text: string) 
         void (async () => { try { for await (const s of news) { if (!('sound' in s)) continue; if (s.sound === null) told.real.voice = false; sounds.push(s.sound === null ? s.text : Uint8Array.from(atob(s.sound), c => c.charCodeAt(0)).buffer); wake(); } } catch { /* the line dropped: what arrived is still played */ } over = true; wake(); })();
         return { ...told, next: async () => { while (!sounds.length && !over) { let t; await new Promise<void>(w => { wake = w; t = setTimeout(() => { over = true; told.real.voice = false; stop.abort(); w(); }, 6e3); }); clearTimeout(t); } return sounds.shift() ?? null; } }; // a stalled voice is given up, so the words are not kept back
       }
-    } else if (r.status === 429) { if (!text) sorry = 'That one did not get through. Wait a minute, then try again.'; else if (!at.after && !worrying(text)) return plain((await r.json() as { line?: string }).line ?? sorry, at.tapes); }
+    } else if (r.status === 429) { if (!text) sorry = 'That one did not get through. Wait a minute, then try again.'; else if (!at.after && ordinary(text)) return plain((await r.json() as { line?: string }).line ?? sorry, at.tapes); }
   } catch { /* below */ } finally { clearTimeout(late); }
   if (!text) return plain(sorry, at.tapes);
   const { reply, tapes } = respond(text, at.tapes, at.status, at.turn, undefined, at.now, { after: at.after }); if (reply.mood !== 'distress') await new Promise(r => setTimeout(r, 900)); return { ...plain(reply.line + (reply.mood === 'new' ? ' ' + demand(at.promise, at.turn) : ''), tapes), heard: text, mood: reply.mood, tape: reply.tape };
