@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VAULT: the witness</title>
+<link rel="stylesheet" href="/page.css">
+<script type="module" src="/witness.js"></script>
+</head>
+<body>
+<main>
+<section>
+<h1>You are the <b>witness</b></h1>
+<p id="phase">Checking your link.</p>
+</section>
+
+<section id="ask" hidden>
+<h2>Will you do this?</h2>
+<p id="terms"></p>
+<p>Your friend locked up one silly photo of themselves. If they miss too many days, they get a last 24 hours, and then you may look at it here. You cannot see it now. You can say no.</p>
+<button id="accept">I will do it</button>
+<button id="decline">No thanks</button>
+</section>
+
+<section id="judge" hidden>
+<h2>Did they do it?</h2>
+<div id="proofs"></div>
+</section>
+
+<section id="look" hidden>
+<h2>The envelope</h2>
+<p id="when"></p>
+<button id="open" class="red">Open it</button>
+<canvas id="photo" hidden role="img" aria-label="The photo your friend locked up"></canvas>
+</section>
+</main>
+<p id="say" role="status" aria-live="polite"></p>
+</body>
+</html>

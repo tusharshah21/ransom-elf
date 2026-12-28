@@ -11,7 +11,8 @@
     "dev": "vite --host 127.0.0.1 --port 5173 --strictPort",
     "build": "tsc && vite build",
     "test": "node --test",
-    "shots": "node scripts/shots.mjs"
+    "shots": "node scripts/shots.mjs",
+    "vault": "node vault/main.ts"
   },
   "dependencies": {
     "three": "^0.188.0"

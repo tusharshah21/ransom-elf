@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VAULT: your side of the deal</title>
+<link rel="stylesheet" href="/page.css">
+<script type="module" src="/owner.js"></script>
+</head>
+<body>
+<main>
+<section>
+<h1>Vault <b>no elves</b></h1>
+<p>NIBS cannot open this page or anything on it. Only upload on this address.</p>
+</section>
+
+<section id="gate" hidden>
+<h2 id="gateTitle">Log in</h2>
+<form id="gateForm">
+<label id="codeRow" hidden>Setup code, from the file on VAULT <input id="code" autocomplete="one-time-code"></label>
+<label>Passphrase, 12 characters or more <input id="pass" type="password" minlength="12" maxlength="200" required autocomplete="current-password"></label>
+<button>Open up</button>
+</form>
+</section>
+
+<section id="now" hidden>
+<h2>The deal right now</h2>
+<p id="phase"></p>
+<ul id="days"></ul>
+<form id="proofForm" hidden>
+<label>What did you do? <input id="proofText" maxlength="200" required></label>
+<label>For which day <select id="proofDay"></select></label>
+<button>Hand in proof</button>
+</form>
+<h2>Quit</h2>
+<p>Works at any time. No elf, no pleading. It destroys VAULT's half of the key.</p>
+<button id="quit" class="red">Quit</button>
+</section>
+
+<section id="make" hidden>
+<h2>Make a deal</h2>
+<form id="makeForm">
+<label>One silly photo of yours <input id="photo" type="file" accept="image/*" required></label>
+<canvas id="preview" width="12" height="12" hidden></canvas>
+<p><small>It is locked in this browser before it leaves. VAULT, NIBS and Box never see it. NIBS gets this blur, 12 squares wide.</small></p>
+<label>How many days <input id="dayCount" type="number" min="1" max="30" value="7" required></label>
+<label>Missed days before your friend may look <input id="missLimit" type="number" min="1" max="30" value="3" required></label>
+<label>Proof <select id="proofKind"><option value="WITNESS">My friend checks</option><option value="GITHUB">Commits on GitHub</option></select></label>
+<div id="github" hidden>
+<label>Repository, as owner/name <input id="repo"></label>
+<label>Commits a day <input id="target" type="number" min="1" max="50" value="1"></label>
+</div>
+<label class="tick"><input type="checkbox" id="mine" required> It is my photo.</label>
+<label class="tick"><input type="checkbox" id="silly" required> It is only silly. Nobody could be hurt by it.</label>
+<label class="tick"><input type="checkbox" id="nobodyElse" required> Nobody else is in it, and no children.</label>
+<label class="tick"><input type="checkbox" id="notIntimate" required> Nothing intimate.</label>
+<button>Lock it up</button>
+</form>
+</section>
+
+<section id="invite" hidden>
+<h2>Send this to one friend you trust</h2>
+<p class="link" id="link"></p>
+<button id="copy">Copy</button>
+<p><b>This is the only copy.</b> It holds the other half of the key, and VAULT does not have it. If it is lost, nobody can ever open the photo, and that is fine. Anyone who has this link can act as your friend.</p>
+</section>
+</main>
+<p id="say" role="status" aria-live="polite"></p>
+</body>
+</html>

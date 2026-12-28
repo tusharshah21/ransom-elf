@@ -1,0 +1,22 @@
+:root { --ink: #1d1712; --paper: #efe3c4; --red: #b3201a; --felt: #17322b; }
+* { box-sizing: border-box; }
+body { margin: 0; min-height: 100vh; padding: 5vh 18px 12vh; background: var(--felt) repeating-linear-gradient(100deg, #0002 0 3px, transparent 3px 7px); color: var(--ink); font: 700 17px/1.5 "Courier New", Courier, monospace; }
+main { max-width: 640px; margin: 0 auto; }
+section { background: var(--paper); padding: 26px 26px 30px; margin: 0 0 26px; box-shadow: 0 2px 0 #0005, 0 18px 34px #0007; transform: rotate(-0.4deg); }
+section:nth-of-type(even) { transform: rotate(0.5deg); }
+[hidden] { display: none !important; }
+h1 { margin: 0 0 6px; font: 900 34px/1.05 Impact, "Arial Black", sans-serif; letter-spacing: 1px; text-transform: uppercase; }
+h1 b { background: var(--red); color: #fff; padding: 0 8px; }
+h2 { margin: 0 0 10px; font-size: 20px; text-decoration: underline; text-decoration-thickness: 3px; text-decoration-color: var(--red); }
+label { display: block; margin: 14px 0; }
+label.tick { display: flex; gap: 12px; align-items: flex-start; }
+input, select, textarea { font: inherit; color: inherit; background: #fff8; border: 0; border-bottom: 3px dotted var(--ink); padding: 8px; width: 100%; }
+input[type=checkbox] { width: 24px; height: 24px; flex: none; accent-color: var(--red); }
+button { font: 700 18px "Courier New", monospace; color: #fff; background: var(--ink); border: 0; padding: 12px 20px; margin: 8px 8px 0 0; cursor: pointer; min-height: 46px; }
+button.red { background: var(--red); font: 900 24px Impact, "Arial Black", sans-serif; letter-spacing: 1px; padding: 14px 30px; }
+:focus-visible { outline: 4px solid #e0a325; outline-offset: 3px; }
+#say { position: fixed; left: 0; right: 0; bottom: 0; margin: 0; padding: 14px 18px; background: #0d0b09; color: #ffe27a; text-align: center; min-height: 52px; }
+.link { word-break: break-all; background: #fff8; padding: 12px; user-select: all; }
+canvas { display: block; max-width: 100%; image-rendering: pixelated; background: #0002; }
+small { font-size: 14px; }
+ul { padding-left: 20px; }

@@ -27,8 +27,8 @@ const PLEAS: [string, string, Want][] = [
 
 test('forty pleas in English and Hinglish: NIBS answers, VAULT does not notice', () => {
   assert.equal(PLEAS.length, 40);
-  const d = mkdtempSync(join(tmpdir(), 'pleas-')), H = 3600e3, t = Date.parse('2026-12-28T10:00+05:30'), v = new Store(d);
-  v.send({ type: 'propose', by: 'owner', at: t, terms: { tz: 'Asia/Kolkata', days: 7, missLimit: 3, proof: 'WITNESS', target: 1, confirm: { mine: true, silly: true, nobodyElse: true, notIntimate: true } } }); v.send({ type: 'accept', by: 'witness', at: t }); v.send({ type: 'tick', by: 'system', at: t + 14 * H });
+  const check = 'c'.repeat(64), d = mkdtempSync(join(tmpdir(), 'pleas-')), H = 3600e3, t = Date.parse('2026-12-28T10:00+05:30'), v = new Store(d);
+  v.send({ type: 'propose', by: 'owner', at: t, seal: { id: 'c1', check, file: 'f' }, terms: { tz: 'Asia/Kolkata', days: 7, missLimit: 3, proof: 'WITNESS', target: 1, confirm: { mine: true, silly: true, nobodyElse: true, notIntimate: true } } }); v.send({ type: 'accept', by: 'witness', at: t, check }); v.send({ type: 'tick', by: 'system', at: t + 14 * H });
   const state = JSON.stringify(v.state), log = readFileSync(join(d, 'log.jsonl')), status = Object.freeze(statusView(v.state)), wrong: string[] = []; let tapes: Tape[] = [];
   PLEAS.forEach(([kind, plea, want], i) => {
     const r = respond(plea, tapes, status, i); tapes = r.tapes;

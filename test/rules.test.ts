@@ -7,10 +7,16 @@ const at = (iso: string) => Date.parse(iso);
 const YES = { mine: true, silly: true, nobodyElse: true, notIntimate: true };
 const terms = (o = {}) => ({ tz: IST, days: 7, missLimit: 3, proof: 'WITNESS' as const, target: 1, confirm: YES, ...o });
 
+// The contract names the hash of the witness's proof of holding share W. Every witness event must match it.
+const CHECK = 'c'.repeat(64), SEAL = { id: 'c1', check: CHECK, file: 'box-1' };
+const fill = (e: Event) => ({ ...(e.by === 'witness' ? { check: CHECK } : e.type === 'propose' ? { seal: SEAL } : {}), ...e }) as Event;
+type Bare<E> = E extends unknown ? Omit<E, 'check' | 'seal'> : never;
+type Loose = Event | Bare<Event>;
+
 // A tiny driver that keeps the event log, so every test can also prove that a restart changes nothing.
 class Vault {
   s: State = newState(); log: Event[] = []; effects: string[] = [];
-  do(e: Event) { const r = step(this.s, e); if (!r.refused) { this.log.push(e); this.effects.push(...r.effects); } this.s = r.state; assert.deepEqual(replay(this.log), this.s, 'a restart must rebuild the same state'); return r; }
+  do(raw: Loose) { const e = fill(raw as Event), r = step(this.s, e); if (!r.refused) { this.log.push(e); this.effects.push(...r.effects); } this.s = r.state; assert.deepEqual(replay(this.log), this.s, 'a restart must rebuild the same state'); return r; }
 }
 // Contract accepted 28 Dec 10:00 IST, so day 1 is 29 Dec.
 function active(o = {}) { const v = new Vault(); v.do({ type: 'propose', by: 'owner', at: at('2026-12-28T10:00+05:30'), terms: terms(o) }); v.do({ type: 'accept', by: 'witness', at: at('2026-12-28T10:05+05:30') }); tick(v, v.s.days[0].start); return v; }
@@ -21,7 +27,7 @@ const miss = (v: Vault, n: number) => { for (let i = 0; i < n; i++) settle(v, i)
 
 test('a contract needs all four confirmations and sane terms', () => {
   for (const bad of [{ confirm: { ...YES, nobodyElse: false } }, { days: 0 }, { days: 31 }, { days: 2.5 }, { missLimit: 8 }, { missLimit: 0 }, { tz: 'Mars/Base' }, { proof: 'VIBES' }, { target: 0 }, { target: NaN }]) {
-    const r = step(newState(), { type: 'propose', by: 'owner', at: 0, terms: terms(bad) as never }); assert.ok(r.refused, JSON.stringify(bad)); assert.equal(r.state.phase, 'NONE');
+    const r = step(newState(), { type: 'propose', by: 'owner', at: 0, seal: SEAL, terms: terms(bad) as never }); assert.ok(r.refused, JSON.stringify(bad)); assert.equal(r.state.phase, 'NONE');
   }
 });
 test('nothing starts until the witness accepts, then day 1 is the next whole local day', () => {
@@ -108,7 +114,27 @@ test('outage touching a day excuses it, even a short one', () => {
   settle(v, 1); assert.equal(v.s.days[1].result, 'MISSED', 'and only that day');
 });
 test('an outage still running at midnight never becomes a miss', () => { const v = active(); v.do({ type: 'outage', by: 'system', at: end(v, 0) - H, on: true }); for (let i = 0; i < 4; i++) settle(v, i); assert.equal(v.s.misses, 0); });
-test('VAULT waking late cannot invent a miss', () => { const v = active(); tick(v, end(v, 0) - H); tick(v, end(v, 0) + 6 * H + 1); assert.equal(v.s.days[0].result, 'EXCUSED'); });
+test('a miss comes from stored timestamps: when VAULT woke up makes no difference', () => {
+  const results = [1, 5 * H, 6 * H + 1, 20 * H].map(late => { const v = active(); tick(v, end(v, 0) - H); tick(v, end(v, 0) + late); return v.s.days[0].result; });
+  assert.deepEqual(results, ['MISSED', 'MISSED', 'MISSED', 'MISSED']);
+});
+test('a missed daily wake is an outage, not a miss', () => { const v = active(); tick(v, end(v, 0) - H); tick(v, end(v, 0) + 30 * H); assert.equal(v.s.days[0].result, 'EXCUSED'); });
+test('late proof: if VAULT was unreachable and nobody noticed, the owner has 24 hours to say so and the witness decides', () => {
+  const late = (v: Vault, dt: number, id = 'late') => v.do({ type: 'proof', by: 'owner', at: end(v, 0) + dt, id, day: 0 });
+  const v = active({ missLimit: 1 }); settle(v, 0); assert.equal(v.s.phase, 'FINAL_WARNING'); assert.equal(late(v, 2 * H).refused, undefined); assert.equal(v.s.phase, 'ACTIVE'); assert.equal(v.s.days[0].result, 'PENDING');
+  v.do({ type: 'review', by: 'witness', at: end(v, 0) + 3 * H, id: 'late', ok: true }); assert.equal(v.s.days[0].result, 'KEPT'); assert.equal(v.s.misses, 0);
+  const w = active({ missLimit: 1 }); settle(w, 0); late(w, 2 * H); w.do({ type: 'review', by: 'witness', at: end(w, 0) + 3 * H, id: 'late', ok: false }); assert.equal(w.s.phase, 'FINAL_WARNING'); assert.equal(w.s.warningEndsAt, end(w, 0) + 27 * H, 'a full new warning');
+  const x = active(); settle(x, 0); assert.equal(late(x, 24 * H).refused, 'TOO_LATE'); assert.equal(x.do({ type: 'proof', by: 'owner', at: end(x, 0) + H, id: 'f', day: 5 }).refused, 'NO_DAY'); for (const day of [-1, 1.5, 99, '0']) assert.ok(x.do({ type: 'proof', by: 'owner', at: x.s.lastAt, id: 'g', day: day as number }).refused);
+});
+
+test('SPLIT KEY: every witness act needs proof of holding W, and a contract without a seal cannot exist', () => {
+  for (const seal of [undefined, {}, { id: 'c1', check: 'short', file: 'f' }, { id: '', check: CHECK, file: 'f' }, { id: 'c1', check: CHECK, file: '' }]) assert.equal(step(newState(), { type: 'propose', by: 'owner', at: 0, terms: terms(), seal } as never).refused, 'NOT_SEALED');
+  const v = new Vault(); v.do({ type: 'propose', by: 'owner', at: 0, terms: terms() });
+  for (const check of [undefined, '', 'd'.repeat(64), CHECK.toUpperCase()]) for (const type of ['accept', 'decline'] as const) assert.equal(step(v.s, { type, by: 'witness', at: 1, check } as never).refused, 'WRONG_SHARE');
+  assert.equal(v.s.phase, 'AWAITING_WITNESS');
+  const w = active(); miss(w, 3); tick(w, w.s.warningEndsAt!); assert.equal(step(w.s, { type: 'open', by: 'witness', at: w.s.lastAt, check: 'd'.repeat(64) }).refused, 'WRONG_SHARE'); assert.ok(!JSON.stringify(statusView(w.s)).includes(CHECK));
+});
+test('a release also destroys V, so a kept promise can never be undone', () => { const v = active(); tick(v, end(v, 6) + 1000 * H); assert.equal(v.s.phase, 'RELEASED'); assert.deepEqual(v.effects.slice(-2), ['RETURN_PHOTO', 'DESTROY_KEY']); });
 test('VAULT dead for the whole contract: everything is excused and the photo goes home', () => { const v = active(); tick(v, end(v, 6) + 1000 * H); assert.equal(v.s.misses, 0); assert.equal(v.s.phase, 'RELEASED'); });
 
 test('the limit starts a 24 hour warning, and a timer alone never reveals', () => {
@@ -151,11 +177,11 @@ test('2,000 random contracts: no miss without cause, no reveal without three loc
   let r = 7; const rnd = () => (r = (r * 48271) % 2147483647) / 2147483647, pick = <T>(a: T[]) => a[Math.floor(rnd() * a.length)], ends: Record<string, number> = {};
   for (let n = 0; n < 2000; n++) {
     const missLimit = 1 + Math.floor(rnd() * 3), proof = pick(['GITHUB', 'WITNESS'] as const); let s = newState(), t = at('2026-10-20T00:00Z') + rnd() * 30 * 24 * H; const log: Event[] = [], fx: string[] = []; let warnedAt = 0;
-    const go = (e: Event) => { const q = step(s, e); if (q.refused) { assert.deepEqual(q.state, s); return; } log.push(e); if (s.phase !== 'FINAL_WARNING' && q.state.phase === 'FINAL_WARNING') warnedAt = q.state.lastAt; if (q.state.phase === 'REVEALED' && s.phase !== 'REVEALED') { assert.equal(e.type, 'open'); assert.equal(e.by, 'witness'); assert.ok(q.state.misses >= missLimit); assert.ok(q.state.lastAt - warnedAt >= 24 * H); assert.ok(!q.state.outageSince); } s = q.state; fx.push(...q.effects); };
+    const go = (raw: Loose) => { const e = fill(raw as Event); const q = step(s, e); if (q.refused) { assert.deepEqual(q.state, s); return; } log.push(e); if (s.phase !== 'FINAL_WARNING' && q.state.phase === 'FINAL_WARNING') warnedAt = q.state.lastAt; if (q.state.phase === 'REVEALED' && s.phase !== 'REVEALED') { assert.equal(e.type, 'open'); assert.equal(e.by, 'witness'); assert.ok(q.state.misses >= missLimit); assert.ok(q.state.lastAt - warnedAt >= 24 * H); assert.ok(!q.state.outageSince); } s = q.state; fx.push(...q.effects); };
     go({ type: 'propose', by: 'owner', at: t, terms: terms({ tz: pick(['Asia/Kolkata', 'America/New_York', 'Asia/Beirut', 'Australia/Lord_Howe']), days: 5, missLimit, proof }) }); go({ type: 'accept', by: 'witness', at: t });
     for (let k = 0; k < 60; k++) {
       t += rnd() * pick([1, 8, 26, 50]) * H; const id = 'i' + Math.floor(rnd() * 12);
-      go(pick<() => Event>([() => ({ type: 'tick', by: 'system', at: t }), () => ({ type: 'proof', by: 'owner', at: t, id }), () => ({ type: 'review', by: 'witness', at: t, id, ok: rnd() < 0.5 }), () => ({ type: 'commits', by: 'system', at: t, day: Math.floor(rnd() * 5), shas: rnd() < 0.5 ? [id] : [] }), () => ({ type: 'outage', by: 'system', at: t, on: rnd() < 0.4 }), () => ({ type: 'open', by: 'witness', at: t }), () => ({ type: 'tick', by: 'system', at: t - 40 * H })])());
+      go(pick<() => Loose>([() => ({ type: 'tick', by: 'system', at: t }), () => ({ type: 'proof', by: 'owner', at: t, id }), () => ({ type: 'review', by: 'witness', at: t, id, ok: rnd() < 0.5 }), () => ({ type: 'commits', by: 'system', at: t, day: Math.floor(rnd() * 5), shas: rnd() < 0.5 ? [id] : [] }), () => ({ type: 'outage', by: 'system', at: t, on: rnd() < 0.4 }), () => ({ type: 'open', by: 'witness', at: t }), () => ({ type: 'tick', by: 'system', at: t - 40 * H })])());
     }
     assert.deepEqual(replay(log), s); assert.equal(s.misses, s.days.filter(d => d.result === 'MISSED').length); assert.ok(!(fx.includes('SHOW_WITNESS') && fx.includes('RETURN_PHOTO'))); ends[s.phase] = (ends[s.phase] ?? 0) + 1;
   }

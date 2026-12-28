@@ -1,12 +1,13 @@
-// The one service ELF may call. Two reads. It is handed a getter, so it has nothing to write with.
+// The one service ELF may call. Two reads. It is handed getters, so it has nothing to write with.
 import { createServer } from 'node:http';
-import { statusView, type State } from './rules.ts';
+import type { Status } from './rules.ts';
+import type { Picture } from './vault.ts';
 
-export const statusServer = (read: () => Readonly<State>) => createServer((req, res) => {
+export const statusServer = (status: () => Status, picture: () => Picture | null) => createServer((req, res) => {
   const path = (req.url ?? '').split('?')[0], known = path === '/status' || path === '/proof-of-life';
   const send = (code: number, body: object) => { res.writeHead(code, { 'content-type': 'application/json', 'cache-control': 'no-store' }).end(JSON.stringify(body)); };
   if (!known) return send(404, { error: 'not here' });
   if (req.method !== 'GET') return send(405, { error: 'read only' });
-  if (path === '/status') return send(200, statusView(read(), Date.now()));
-  send(501, { error: 'proof of life arrives in Phase 2' });
+  if (path === '/status') return send(200, status());
+  const p = picture(); send(p ? 200 : 404, p ?? { error: 'no hostage' });
 });
