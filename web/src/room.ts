@@ -8,7 +8,7 @@ const V = THREE.Vector3;
 type P3 = [number, number, number];
 export interface Day { result: string }
 
-export function makeRoom(feed: THREE.Texture, hostage: HTMLCanvasElement) {
+export function makeRoom(feed: THREE.Texture, hostage: HTMLCanvasElement, photo: HTMLCanvasElement) {
   const scene = new THREE.Scene(); scene.background = new THREE.Color('#050404');
   const glow = new THREE.Group(); scene.add(glow);
 
@@ -264,6 +264,33 @@ export function makeRoom(feed: THREE.Texture, hostage: HTMLCanvasElement) {
   const drapes = [-1, 1].map(s => mesh(curtain, cu, felt('#8c1420', 6), [s * 14, 4, 0]));
   const cs = mesh(curtain, new THREE.PlaneGeometry(3.6, 2.3), paper(canvas(960, 612, (g, w, h) => { g.fillStyle = '#e6d9b8'; g.fillRect(0, 0, w, h); ransom(g, 'for the witness only', 40, 70, w - 80, 128); })), [0, 3, 0.4], [0, 0, -0.04]);
   let drape = 0, drapeT = 0;
+  // ---------- the endings: one big photo, and an envelope, a scarf or a broken key to go with it ----------
+  const finale = group(scene); finale.visible = false; let act = '', actT = 0;
+  const bigC = canvas(1000, 1200, () => {}), bigT = tex(bigC), big = group(finale), drawBig = (words: string) => { const g = bigC.getContext('2d')!; g.fillStyle = '#f7f1e2'; g.fillRect(0, 0, 1000, 1200); g.drawImage(photo, 60, 60, 880, 880); g.fillStyle = '#26211f'; g.textAlign = 'center'; const x = act === 'returned' ? 340 : 500, w = act === 'returned' ? 520 : 860; g.font = '700 58px ' + HAND; g.fillText(words, x, 1070, w); g.font = '700 34px ' + HAND; g.fillStyle = '#8a6a5a'; g.fillText('fictional. No tree was harmed', x, 1135, w); bigT.needsUpdate = true; };
+  mesh(big, new RoundedBoxGeometry(2.5, 3, 0.05, 2, 0.02), felt('#efe6d0', 1)); mesh(big, new THREE.PlaneGeometry(2.46, 2.96), new THREE.MeshStandardMaterial({ map: bigT, roughness: 0.55, emissiveMap: bigT, emissive: '#ffffff', emissiveIntensity: 0.3 }), [0, 0, 0.03]);
+  // the scarf he knitted, which stays on
+  const scarf = group(big), wool = knitMat(knit(20, 40, LITE ? 10 : 16, (_, r) => r % 10 < 5 ? '#c3202f' : '#f3ead2'), 1, 1, 8), band = mesh(scarf, new RoundedBoxGeometry(0.46, 2.75, 0.16, 3, 0.07), wool, [0, -0.72, 0.03], [0, 0, Math.PI / 2 + 0.05]); band.castShadow = true;
+  for (const [x, r, l] of [[0.62, 0.1, 1.05], [0.9, -0.12, 0.8]] as const) { const t = group(scarf, [x, -0.74, 0.13], [0, 0, r]); mesh(t, new RoundedBoxGeometry(0.4, l, 0.1, 3, 0.04), wool, [0, -l / 2, 0]); for (let i = 0; i < 6; i++) yarn(t, [[-0.16 + i * 0.064, -l, 0], [-0.17 + i * 0.068, -l - 0.2, 0.02]], 0.014, i % 2 ? '#c3202f' : '#f3ead2', 4); }
+  fuzz(mesh(scarf, new THREE.SphereGeometry(0.2, 20, 16), felt('#c3202f', 2), [0.76, -0.72, 0.17], [0, 0, 0], [1.1, 0.9, 0.7]), 0.03, 50, LITE ? 3 : 6);
+  const envelope = group(finale), manila = paper(canvas(256, 200, (g, w, h) => { g.fillStyle = '#c99a5b'; g.fillRect(0, 0, w, h); for (let i = 0; i < 900; i++) { g.fillStyle = rnd() < 0.5 ? 'rgba(255,230,180,.12)' : 'rgba(70,35,5,.12)'; g.fillRect(rnd() * w, rnd() * h, range(2, 9), 1); } }));
+  const lid = (y: number) => { const s = new THREE.Shape(); s.moveTo(-1.5, 0); s.lineTo(1.5, 0); s.lineTo(0, y); s.closePath(); const g = new THREE.ShapeGeometry(s), q = g.attributes.position, u = g.attributes.uv; for (let i = 0; i < q.count; i++) u.setXY(i, q.getX(i) / 3 + 0.5, Math.abs(q.getY(i)) / 2); return g; };
+  mesh(envelope, new RoundedBoxGeometry(3, 2.1, 0.03, 2, 0.01), manila, [0, 0, -0.12]); mesh(envelope, new RoundedBoxGeometry(3, 2.1, 0.03, 2, 0.01), manila, [0, 0, 0.1]); // the photo travels between the two
+  manila.side = THREE.DoubleSide; const flap = group(envelope, [0, 1.04, 0.13]); mesh(flap, lid(-1.25), manila); const seal = mesh(flap, new THREE.CylinderGeometry(0.24, 0.27, 0.07, 26), new THREE.MeshPhysicalMaterial({ color: '#a8121c', roughness: 0.35, clearcoat: 0.8 }), [0, -1.08, 0.04], [Math.PI / 2, 0, 0]); seal.castShadow = true;
+  mesh(envelope, new THREE.PlaneGeometry(1.9, 0.5), paper(canvas(760, 200, (g, w) => { g.fillStyle = '#f3ead2'; g.fillRect(0, 0, 760, 200); ransom(g, 'open me', 20, 34, w - 40, 104); })), [0, -0.66, 0.125], [0, 0, 0.03]);
+  // the key, in the two halves it was always in
+  const key2 = group(finale), gold = new THREE.MeshStandardMaterial({ color: '#e0a325', metalness: 0.85, roughness: 0.3, emissive: '#5a3a05', emissiveIntensity: 0.5 }), halves = [0, 1].map(() => group(key2));
+  mesh(halves[0], new THREE.TorusGeometry(0.46, 0.13, 14, 36), gold, [0, 0.98, 0]); mesh(halves[0], new THREE.CylinderGeometry(0.1, 0.1, 0.62, 16), gold, [0, 0.25, 0]); mesh(halves[1], new THREE.CylinderGeometry(0.1, 0.1, 0.95, 16), gold, [0, -0.53, 0]); for (const [y, w] of [[-0.62, 0.34], [-0.86, 0.46]]) mesh(halves[1], new THREE.BoxGeometry(w, 0.15, 0.13), gold, [0.08 + w / 2, y, 0]);
+  for (const [i, y] of [[0, -0.06], [1, -0.06]]) mesh(halves[i], new THREE.ConeGeometry(0.1, 0.16, 7), gold, [0, y, 0], [i ? 0 : Math.PI, 0, 0]);
+  const flick = (n: number) => { const g = bigC.getContext('2d')!; for (let i = 0; i < n; i++) { const x = 60 + Math.floor(rnd() * 44) * 20, y = 60 + Math.floor(rnd() * 44) * 20, v = rnd() < 0.5 ? 24 : 205 + rnd() * 40; g.fillStyle = 'rgb(' + v + ',' + v + ',' + v * 0.95 + ')'; g.fillRect(x, y, 20, 20); } bigT.needsUpdate = true; };
+  /** Shows one of the endings. '' puts it all away. */
+  function finish(kind: '' | 'sealed' | 'opened' | 'returned' | 'broken') { if (kind && kind === act) return; act = kind; actT = 0; finale.visible = !!kind; envelope.visible = kind === 'sealed' || kind === 'opened'; big.visible = kind !== 'sealed'; scarf.visible = kind === 'returned'; key2.visible = kind === 'broken'; if (kind) drawBig(kind === 'returned' ? 'Home again' : kind === 'broken' ? 'the hostage' : 'Opening night. The line was: "I am a tree."'); }
+  function playEnd(dt: number) {
+    actT += dt; const t = CALM ? 99 : actT, S = (a: number, b: number) => { const x = clamp((t - a) / (b - a)); return x * x * (3 - 2 * x); }, tall = shape === 'tall', y0 = tall ? 4.75 : 3.05, back = (x: number) => 1 + 2.2 * (x - 1) ** 3 + 1.2 * (x - 1) ** 2;
+    if (act === 'sealed') { envelope.position.set(0, y0 - 0.55 + (1 - S(1, 2)) * 7, 6.35); envelope.rotation.set(0, 0, Math.sin(t * 1.7) * (CALM ? 0 : 0.025) - 0.03); envelope.scale.setScalar(tall ? 0.92 : 0.95); flap.rotation.x = 0; }
+    if (act === 'opened') { const o = S(0, 0.6), up = S(0.6, 1.8), out = S(1.7, 2.7); flap.rotation.x = -o * 2.75; envelope.position.set(0, y0 - 0.55 - out * 8, 6.35); envelope.rotation.z = -0.03 * (1 - o); big.scale.setScalar(0.8 + out * (tall ? 0.42 : 0.5)); big.position.set(0, y0 - 0.65 + up * 2.05 - out * 1.35, 6.34 + out * 0.25); big.rotation.set(0, 0, 0.02 + out * 0.02); }
+    if (act === 'returned') { const f = S(0.5, 1.7); big.position.set((tall ? 0 : 3.05) * f, 2.4 + ((tall ? 5.6 : 3.1) - 2.4) * f + Math.sin(f * Math.PI) * 1.2, 0.6 + 4.9 * f); big.scale.setScalar(0.12 + (tall ? 0.68 : 0.86) * back(f)); big.rotation.set(0, (1 - f) * 9, -0.05 + Math.sin(t * 1.4) * (CALM ? 0 : 0.02)); }
+    if (act === 'broken') { const inn = S(0.2, 1), crack = S(1.7, 1.95), fall = clamp(t - 1.95, 0, 3); key2.position.set(tall ? 0 : -1.45, (tall ? 2.6 : 3.1) + (1 - inn) * 6, 6.1); key2.rotation.set(0, 0, 0.25); key2.scale.setScalar(tall ? 0.8 : 1.15); halves.forEach((h, i) => { const s = i ? 1 : -1; h.position.set(s * crack * 0.24 + s * fall * 0.03, -s * crack * 0.12, 0); h.rotation.z = -s * crack * 0.42; }); big.position.set(tall ? 0 : 1.75, (tall ? 5.5 : 3.05) + (1 - inn) * 7, 5.9); big.scale.setScalar(tall ? 0.8 : 1); big.rotation.set(0, 0, -0.05); if (t > 1.95 && actT < (CALM ? 0.2 : 4.6)) flick(CALM ? 14000 : Math.ceil(dt * 2600)); }
+  }
   const DN = LITE ? 90 : 300, dp = new Float32Array(DN * 3); for (let i = 0; i < DN; i++) { dp[i * 3] = range(-6, 6); dp[i * 3 + 1] = range(0, 7); dp[i * 3 + 2] = range(-1, 5); }
   const dg = new THREE.BufferGeometry(); dg.setAttribute('position', new THREE.BufferAttribute(dp, 3));
   scene.add(new THREE.Points(dg, new THREE.PointsMaterial({ map: spotT, size: 0.035, color: '#ffe2b0', transparent: true, opacity: 0.5, blending: THREE.AdditiveBlending, depthWrite: false })));
@@ -283,13 +310,14 @@ export function makeRoom(feed: THREE.Texture, hostage: HTMLCanvasElement) {
   const parts = { tv, phone, shelf, board, fuse, typer, proof, clock, quit, cutters };
   type Name = keyof typeof parts; type Place = [P3, number, number];
   const WIDE: Record<Name, Place> = { tv: [[-0.15, 0, 0], 0.03, 1.24], phone: [[4.4, 0, 2.2], -0.32, 1.16], shelf: [[-5.5, 2.6, -1.45], 0.16, 0.9], board: [[5.55, 4.2, -1.9], -0.1, 0.92], fuse: [[0, 0, 0], 0, 1], typer: [[-5.0, 0, 2.3], 0.42, 0.94], proof: [[-1.02, 0, 3.05], 0.1, 0.94], clock: [[2.12, 0, 3.15], -0.14, 0.72], quit: [[-3.72, 0, 0.45], 0.12, 0.84], cutters: [[-2.85, 0, 4.15], 0.16, 0.95] };
-  const TALL: Record<Name, Place> = { tv: [[0, 0, 0], 0, 1.16], phone: [[1.15, 0, 2.5], -0.2, 1], shelf: [[-1.5, 5.75, -1.4], 0.05, 0.74], board: [[1.55, 6.9, -1.7], -0.05, 0.72], fuse: [[0, 0, 0], 0, 1], typer: [[-1.4, 0, 2.75], 0.2, 0.86], proof: [[-1.78, 0, 4.7], 0.1, 0.78], clock: [[-0.02, 0, 4.9], 0, 0.74], quit: [[1.32, 0, 5.05], -0.1, 0.74], cutters: [[-0.15, 0, 6.0], 0.04, 0.86] };
+  const TALL: Record<Name, Place> = { tv: [[0, 0, 0], 0, 1.16], phone: [[1.15, 0, 2.5], -0.2, 1], shelf: [[-1.5, 5.75, -1.4], 0.05, 0.74], board: [[1.55, 6.9, -1.7], -0.05, 0.72], fuse: [[0, 0, 0], 0, 1], typer: [[-1.4, 0, 2.75], 0.2, 0.86], proof: [[-1.78, 0, 4.7], 0.1, 0.78], clock: [[-0.02, 0, 4.55], 0, 0.74], quit: [[1.32, 0, 5.05], -0.1, 0.74], cutters: [[-0.15, 0, 6.0], 0.04, 0.86] };
   const FUSE_W: P3[] = [[-3.6, 5.95, -1.3], [-2.6, 6.3, -1.3], [-1.5, 5.95, -1.3], [-0.4, 6.35, -1.3], [0.7, 6.0, -1.3], [1.75, 6.2, -1.2]];
   const FUSE_T: P3[] = [[-2.9, 5.35, -0.9], [-2.0, 5.62, -0.8], [-1.1, 5.35, -0.8], [-0.2, 5.62, -0.8], [0.7, 5.38, -0.7], [1.3, 5.45, -0.6]];
   let shape = '';
   function layout(tall: boolean) {
     const s = tall ? 'tall' : 'wide'; if (s === shape) return; shape = s;
     for (const k in parts) { const o = parts[k as Name], [p, ry, sc] = (tall ? TALL : WIDE)[k as Name]; o.position.set(...p); o.rotation.y = ry; o.scale.setScalar(sc); }
+    tag.position.y = tall ? 0.32 : 0.42;
     cards.forEach((c, i) => { c.position.set(tall ? 0 : (i - 1) * 2.85, tall ? 5.9 - i * 1.65 : i === 1 ? 1.85 : 3.05, tall ? 5.4 : 5.2 - (i === 1 ? 0 : 0.2)); c.scale.setScalar(0.88); c.rotation.set(0, tall ? 0 : (1 - i) * 0.12, [0.04, -0.02, 0.03][i]); });
     layFuse(tall ? FUSE_T : FUSE_W); coil();
   }
@@ -334,13 +362,14 @@ export function makeRoom(feed: THREE.Texture, hostage: HTMLCanvasElement) {
     // confetti
     if (conf.visible) { let alive = false; cf.forEach((c, i) => { if (c.p.y > 0.03) { alive = true; c.v.y -= dt * 5; c.v.multiplyScalar(Math.exp(-1.5 * dt)); c.p.addScaledVector(c.v, dt); c.p.x += Math.sin(time * 3 + i) * dt * 0.5; c.r += dt * 6; } else c.p.y = Math.max(c.p.y, c.p.z < 6.7 ? 0.03 : -9); o3.position.copy(c.p); o3.rotation.set(c.p.y > 0.05 ? c.r : 1.57, c.r * 0.7, 0); o3.updateMatrix(); conf.setMatrixAt(i, o3.matrix); }); if (alive) conf.instanceMatrix.needsUpdate = true; }
     drape = sm(drape, drapeT, 2.2, dt); curtain.visible = drape > 0.01; drapes.forEach((d, i) => { d.position.x = (i ? 1 : -1) * (14 - drape * 9.7); }); cs.position.y = 11 - smoothT(drape) * 8.2;
+    if (act) playEnd(dt);
     if (!CALM) { for (let i = 0; i < DN; i++) { dp[i * 3] += Math.sin(time * 0.3 + i) * dt * 0.05; dp[i * 3 + 1] -= dt * 0.045; if (dp[i * 3 + 1] < 0) dp[i * 3 + 1] = 7; } dg.attributes.position.needsUpdate = true; }
   }
   const smoothT = (x: number) => clamp((x - 0.75) / 0.25);
 
   return {
     setHostage: (c: HTMLCanvasElement) => { drawPol(polC.getContext('2d')!, c); (pol.material as THREE.MeshStandardMaterial).map!.needsUpdate = true; },
-    /** The boards alone, without their strings. */ cards: cards.map(c => c.children[0]), deal: (on: boolean) => { dealtT = on ? 1 : 0; },
+    /** The boards alone, without their strings. */ finish, envelope, cards: cards.map(c => c.children[0]), deal: (on: boolean) => { dealtT = on ? 1 : 0; },
     scene, parts, screen, knobs, layout, update, addTape, tapes, setNote, setDays, setTyped, setProof, osdC, osdT,
     setDim: (d: number) => { dim = d; },
     phoneTip: () => handset.getWorldPosition(new V()),

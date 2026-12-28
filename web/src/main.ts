@@ -2,6 +2,7 @@ import { ago, mutter, type Mood, type Tape } from '../../elf/nibs.ts';
 import { CARDS, fileOf, HUMS, NEUTRAL, PROMISES, SAY, type PromiseId } from '../../elf/phrases.ts';
 import { ask, breakOut, elf, findElf, kept, label, LIVE, type Answer } from './call.ts';
 import { CALM, canvas, clamp } from './felt.ts';
+import { GONE, PIXELS, STATIC } from './hostage.ts';
 import * as live from './liveVault.ts';
 import * as demo from './mockVault.ts';
 import { REPEAT, type Act } from './nibs.ts';
@@ -54,7 +55,7 @@ async function hum(id: number, about: () => string | null | undefined) {
   const b = await phrase(name); if (!b || id !== job) return; const l = await voiced(HUMS[name], false, b); if (id !== job) return hush(); line = l; if (timing.release && !timing.hum) timing.hum = performance.now(); await wait(l.dur + 0.1);
 }
 /** For the timing test: when the phone was let go, when he moved, his first sound, and his first real words. */
-const timing = { release: 0, react: 0, hum: 0, sound: 0 };
+const timing = { release: 0, react: 0, hum: 0, sound: 0, told: null as object | null };
 /** Picked at the start. Until then he asks for "the thing". */
 let promise: PromiseId = 'any'; const sentence = () => PROMISES[promise].card.replace(/^./, c => c.toUpperCase());
 const played = (t: Tape) => 'TAPE, ' + ago(vault.now() - (t.at ?? NaN));
@@ -79,7 +80,7 @@ async function hear(said: string | Blob) {
   if (typeof said === 'string') Object.assign(timing, { release: performance.now(), hum: 0, sound: 0 }); timing.react = performance.now();
   let about = typeof said === 'string' ? mutter(said) : undefined; const hummed = elf.ears === false ? null : hum(id, () => about);
   const r = await ask(said, { tapes, status: vault.status(), turn: turn++, now: vault.now(), promise }, t => { about = mutter(t); }); if (id !== job && r.mood !== 'distress') return; await hummed; if (id !== job && r.mood !== 'distress') return;
-  const i = r.tape; tapes = r.tapes;
+  timing.told = { heard: r.heard, line: r.line, real: r.real, ms: r.ms }; const i = r.tape; tapes = r.tapes;
   if (r.mood === 'new' && i !== null) {
     tapes[i] = { ...tapes[i], at: vault.now() }; clips[i] = typeof said === 'string' ? null : said;
     const done = answer(r, id, false, () => { caption(r.line); void nibs.play('new', 40); dolly(1); }); await Promise.race([done, wait(0.05)]); room.addTape(tapes[i].label, room.phoneTip()); fx.tape(); const n = i;
@@ -201,19 +202,31 @@ quitP.classList.add('stay');
 // ---------- endings ----------
 async function ending(kind: 'RELEASED' | 'REVEALED' | 'QUIT') {
   over = true; room.ring(false); if (choosing) cardsOut(false); const id = ++job; refresh(); clockP.say('Start again (demo)'); room.setBurn(1);
+  const show = (k: Parameters<typeof room.finish>[0], small: HTMLCanvasElement | null) => { if (LIVE) return; room.finish(k); if (small) { room.setHostage(small); nibs.setHostage(small); } }; // the fictional hostage only: a real photo is never in this page
+  if (!LIVE) only(/^Start again/);
   if (kind === 'RELEASED') {
-    room.setNote('Fine. Take it'); fx.cannon(); room.confetti(); shake(1); void nibs.play('good', 3); caption('RELEASED. The rules on VAULT gave the photo back.'); await wait(3.2); if (id !== job) return;
-    await speak(SAY.released, 'sulk', id);
-    if (id === job) caption('RELEASED. The photo is yours again. Turn the clock to start over.');
+    room.setNote('Fine. Take it'); dolly(0); fx.cannon(); room.confetti(); shake(1); show('returned', GONE); void nibs.play('good', 3); caption('RELEASED. The rules on VAULT gave the photo back.'); await wait(3.2); if (id !== job) return;
+    void nibs.play('sulk', 9); await voice(SAY.released, id);
+    if (id === job) caption('RELEASED. You kept your word, so the photo is yours again. The scarf is a gift. Turn the clock to start over.');
   } else if (kind === 'REVEALED') {
-    room.setNote('Too late'); void speak(SAY.looking, 'talk', id); await wait(2.6); if (id !== job) return; fx.curtain(); room.curtain(true); only(/^Start again/); await wait(2); dolly(0); moved();
-    if (id === job) caption('REVEALED, but only to the witness who agreed to it. This room never shows the photo. Turn the clock to start over.');
+    room.setNote('Too late'); void speak(SAY.looking, 'talk', id); await wait(2.6); if (id !== job) return; fx.curtain(); room.curtain(true); await wait(1.4); dolly(0); if (id !== job) return; show('sealed', null); await wait(2.4); if (id !== job) return; fx.drop();
+    if (LIVE) return caption('REVEALED, but only to the witness who agreed to it. This room never shows the photo.');
+    envelopeP.hidden = false; delete envelopeP.dataset.off; moved(); caption('REVEALED, but only to the witness. Be the witness: open the envelope.');
   } else {
-    room.setNote('Deal is off'); line = null; dolly(1); void nibs.play('shrug', 9); caption('You quit. The key is destroyed, so nobody can open the photo now. The unreadable file stays in Box until you delete it.', true); await wait(2.2); if (id === job) fx.crunch(); await wait(2.2); if (id === job) { fx.crunch(); dolly(0); }
+    room.setNote('Deal is off'); line = null; dolly(0); void nibs.play('shrug', 9); show('broken', null); caption('You quit. The key is destroyed, so nobody can open the photo now. The unreadable file stays in Box until you delete it.', true);
+    await wait(1.8); if (id !== job) return; fx.crunch(); shake(0.4); await wait(1.4); if (id !== job) return; show('broken', STATIC); room.glitch(1); fx.crunch(); await wait(5); if (id === job && !LIVE) caption('You quit. The key is destroyed and the photo is only noise. Nobody saw a thing, and nobody won. Turn the clock to start over.', true);
   }
 }
+/** A set phrase without moving the camera. */
+async function voice(text: string, id: number) { hush(); caption(text); const l = await voiced(text, false, await phrase(fileOf(text)!)); if (id !== job) return hush(); line = l; await wait(l.dur + 0.8); }
+/** Demo only. In a real contract this happens on VAULT's page, with the half of the key that only the chosen friend has. */
+const envelopeP = prop(room.envelope, 'Be the witness: open the envelope', async () => {
+  unlock(); if (!over || LIVE || envelopeP.hidden) return; const id = ++job; envelopeP.hidden = true; envelopeP.dataset.off = '1'; room.finish('opened'); fx.tape(); caption('...'); await wait(CALM ? 0.4 : 1.7); if (id !== job) return; fx.good(); shake(0.3); await wait(1); if (id !== job) return;
+  await voice(SAY.witness, id); if (id === job) { moved(); caption('In a real contract only the friend you chose could open this, with their half of the key. Turn the clock to start over.'); }
+});
+envelopeP.hidden = true; envelopeP.dataset.off = '1';
 function begin() {
-  job++; hush(); over = false; tapes = []; clips = []; seenDay = -1; line = null; tapeProps.forEach(p => p.gone()); tapeProps = []; room.clearTapes(); nibs.clearPatches(); room.curtain(false); only(null); room.quitPull(false); room.quitOpen(false); quitP.say('QUIT: lift the glass'); clockP.say('Time machine (demo): skip one day'); dolly(0);
+  job++; hush(); over = false; tapes = []; clips = []; seenDay = -1; line = null; tapeProps.forEach(p => p.gone()); tapeProps = []; room.clearTapes(); nibs.clearPatches(); room.curtain(false); room.finish(''); if (!LIVE) { room.setHostage(PIXELS); nibs.setHostage(PIXELS); } envelopeP.hidden = true; envelopeP.dataset.off = '1'; only(null); room.quitPull(false); room.quitOpen(false); quitP.say('QUIT: lift the glass'); clockP.say('Time machine (demo): skip one day'); dolly(0);
   if (!LIVE) demo.start(); refresh(); promise = 'any'; room.setNote(LIVE ? NOTES()[0] : 'We have your photo'); idleAt = clockNow + 22; void open();
 }
 /** His voice for the opening. A browser may keep it silent until the first touch, so his mouth follows the recording's length either way. */

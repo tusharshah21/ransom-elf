@@ -59,6 +59,8 @@ export function fit(raw: string, most = 32): string | null {
   return s;
 }
 
+/** Pinecone usually needs 0.2 s. Now and then it stalls, and nobody waits six seconds for a joke. */
+const RECALL = 2200;
 export async function talk(p: Partners | null, a: Ask, tell: (n: News) => void = () => {}): Promise<Told> {
   const real = { ears: false, memory: false, brain: false, voice: !!p }, ms: Record<string, number> = {}, timed = async <T>(k: string, f: () => Promise<T>) => { const t = performance.now(); try { return await f(); } finally { ms[k] = Math.round(performance.now() - t); } };
   let heard = a.text ?? ''; if (a.audio) { if (!p) throw new Error('no ears'); heard = await timed('ears', () => p.hear(a.audio!, a.type!)); real.ears = true; }
@@ -69,13 +71,15 @@ export async function talk(p: Partners | null, a: Ask, tell: (n: News) => void =
   // He thinks of a line while Pinecone looks for the excuse. If it turns out to be an old one he needs another line, and the tape gives him the time.
   const fresh = p && out.reply.mood !== 'distress' && /\p{L}/u.test(heard) ? timed('brain', () => p.write(RULES, JSON.stringify({ they_said: heard, ...day }))).catch(() => null) : null;
   if (p && excuse) try {
-    await timed('memory', async () => {
-      const v = await p.embed([heard, ...tapesIn.map(t => t.text)]); type = await p.memory.type(v[0]).catch(() => null); const n = type?.number;
+    const look = async (tapesIn: Tape[]) => {
+      const v = await p.embed([heard, ...tapesIn.map(t => t.text)]); const type = await p.memory.type(v[0]).catch(() => null), n = type?.number;
       tapesIn = await Promise.all(tapesIn.map(async (t, i) => t.type ? t : { ...t, type: (await p.memory.type(v[i + 1]).catch(() => null))?.number })); // a tape made while Pinecone was away has none yet
       let match = nearest(v, [n, ...tapesIn.map(t => t.type)]); const old = match < 0 ? await p.memory.find(a.visit, v[0], n, tapesIn.map(t => t.text)).catch(() => null) : null; // Pinecone needs up to a minute to show a new record, so the tapes on the page are compared as well
       if (match < 0 && old) { match = tapesIn.findIndex(t => t.text === old.text); if (match < 0) { tapesIn = [...tapesIn, { theme: 'other', label: old.text.slice(0, 26).toLowerCase(), text: old.text, times: 0, at: old.at, type: old.type }]; match = tapesIn.length - 1; } }
-      out = respond(heard, tapesIn, a.status, a.turn, match, a.now); real.memory = true; if (match < 0 && out.reply.tape !== null) { out.tapes[out.reply.tape] = { ...out.tapes[out.reply.tape], type: n }; file = () => p.memory.keep(a.visit, a.live, v[0], heard.slice(0, 90)).catch(() => {}); }
-    });
+      const out = respond(heard, tapesIn, a.status, a.turn, match, a.now); let file: (() => Promise<void>) | null = null; if (match < 0 && out.reply.tape !== null) { out.tapes[out.reply.tape] = { ...out.tapes[out.reply.tape], type: n }; file = () => p.memory.keep(a.visit, a.live, v[0], heard.slice(0, 90)).catch(() => {}); }
+      return { out, type, tapesIn, file };
+    };
+    ({ out, type, tapesIn, file } = await timed('memory', () => Promise.race([look(a.tapes), new Promise<never>((_, no) => { setTimeout(() => no(new Error('slow')), RECALL).unref(); })]))); real.memory = true;
   } catch { /* word matching answers instead */ }
   let { line, mood, tape } = out.reply, tapes = out.tapes, r = await fresh;
   if (p && r && !r.distress && mood === 'repeat') { const old = tapesIn[tape!]; const line = () => p.write(RULES + REPEAT, JSON.stringify({ they_said: heard, old_excuse: old.text, first_said: ago(a.now - (old.at ?? NaN)) })).catch(() => null); r = await timed('again', async () => { const r = await line(); return r && (r.distress || fit(r.line, 16)) ? r : line(); }); } // the tape is playing, so there is time for a second try

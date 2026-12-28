@@ -115,7 +115,7 @@
    "gemini",
    "pinecone"
   ],
-  "box": "http://sprite.internal/v1/gateway/box/private-number-hidden",
+  "box": "http://sprite.internal/v1/gateway/box/[private number]",
   "boxCode": 200
  },
  "seenByElf": {

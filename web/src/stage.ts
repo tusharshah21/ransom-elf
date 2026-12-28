@@ -6,20 +6,10 @@ import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { CALM, LITE, canvas, clamp } from './felt.ts';
+import { CALM, LITE, clamp } from './felt.ts';
+import { PHOTO, PIXELS } from './hostage.ts';
 import { makeNibs } from './nibs.ts';
 import { makeRoom } from './room.ts';
-
-// FICTIONAL HOSTAGE: a school-play tree with stage fright, drawn here and crushed to 18 pixels.
-const hostage = canvas(18, 18, (g) => {
-  const big = canvas(180, 180, b => {
-    b.fillStyle = '#6a2f6b'; b.fillRect(0, 0, 180, 180); b.fillStyle = '#d9a441'; b.fillRect(0, 138, 180, 42);
-    b.fillStyle = '#6b4022'; b.fillRect(70, 96, 40, 70); b.fillStyle = '#3f9a4a'; for (const [x, y, r] of [[90, 62, 48], [52, 78, 28], [128, 78, 28], [90, 30, 26]]) { b.beginPath(); b.arc(x, y, r, 0, 7); b.fill(); }
-    b.fillStyle = '#ffd9b0'; b.beginPath(); b.arc(90, 74, 27, 0, 7); b.fill(); b.fillStyle = '#20120c'; b.fillRect(74, 64, 11, 11); b.fillRect(96, 64, 11, 11); b.fillStyle = '#c2303a'; b.fillRect(78, 86, 24, 9);
-    b.fillStyle = '#ff5a4a'; b.fillRect(48, 50, 12, 12); b.fillRect(122, 46, 12, 12);
-  });
-  g.imageSmoothingQuality = 'high'; g.drawImage(big, 0, 0, 18, 18);
-});
 
 const el = document.querySelector<HTMLCanvasElement>('#c')!;
 export const renderer = new THREE.WebGLRenderer({ canvas: el, antialias: LITE, powerPreference: 'high-performance' });
@@ -28,7 +18,7 @@ renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure
 document.documentElement.classList.toggle('lite', LITE);
 
 const feed = new THREE.WebGLRenderTarget(LITE ? 512 : 800, LITE ? 384 : 600, { type: THREE.HalfFloatType, samples: LITE ? 0 : 2 });
-export const nibs = makeNibs(hostage), room = makeRoom(feed.texture, hostage);
+export const nibs = makeNibs(PIXELS), room = makeRoom(feed.texture, PIXELS, PHOTO);
 const env = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
 room.scene.environment = nibs.scene.environment = env; room.scene.environmentIntensity = 0.1; nibs.scene.environmentIntensity = 0.12;
 
