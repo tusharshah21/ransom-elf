@@ -13,7 +13,7 @@ async function call(path, data = {}) {
 const on = (id, type, f) => $(id).addEventListener(type, async (/** @type {Event} */ e) => { e.preventDefault(); try { await f(e); } catch (x) { say(/** @type {Error} */ (x).message); } });
 const SAID = /** @type {Record<string, string>} */ ({ NONE: 'No deal yet.', AWAITING_WITNESS: 'Waiting for your friend to accept. Nothing counts until they do.', ACTIVE: 'The deal is on.', FINAL_WARNING: 'Final warning. After 24 hours your friend may open the photo.', RELEASED: 'You kept your word. VAULT destroyed its half of the key.', REVEALED: 'Your friend may open the photo now. Quit still destroys the key.', QUIT: 'You quit. VAULT destroyed its half of the key. The unreadable file stays in Box until you delete it.', DECLINED: 'Your friend said no. VAULT destroyed its half of the key.' });
 
-let door = '', again = 0;
+let door = '', again = /** @type {any} */ (0);
 async function refresh() {
   const me = await call('auth/me'); door = me.witnessUrl; show('standIn', me.standIn); show('gate', !me.in); show('codeRow', !me.claimed); $('gateTitle').textContent = me.claimed ? 'Log in' : 'First visit: choose a passphrase';
   if (!me.in) { show('now', false); show('make', false); return; }

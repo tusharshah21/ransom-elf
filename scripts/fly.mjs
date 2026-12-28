@@ -1,5 +1,5 @@
 // Shared by deploy.mjs and evidence.mjs: runs the Fly CLI, reads settings back from Fly, and stops when the budget is nearly used.
-import { spawnSync } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
@@ -15,4 +15,9 @@ export const change = (name, body) => fly('api', '', '/v1/sprites/' + name, '-X'
 export function spent(stop = 0.7) {
   const by = {}; for (const u of JSON.parse(fly('usage', '', '--group-by', 'sprite', '--start', '7d', '--json')).usage) by[u.sprite_ref] = u.cpu_time_sec / 3600 * 0.0385 + u.reserved_memory_byte_sec / 1e9 / 3600 * 0.021875 + u.hot_storage_byte_sec / 2 ** 30 / 3600 * 0.000683 + (u.storage_byte_sec + (u.suspend_storage_byte_sec ?? 0)) / 2 ** 30 / 3600 * 0.000027 + u.storage_write_requests / 1000 * 0.005;
   const total = Object.values(by).reduce((a, b) => a + b, 0); console.log('Recorded usage at list price: $' + total.toFixed(4) + ' ' + JSON.stringify(by)); if (total >= stop) throw new Error('usage has reached $' + stop + '. Stopping.'); return { by, total };
+}
+/** Reaches a private port through the Fly login of whoever runs this. Returns a function that closes it. */
+export async function tunnel(sprite, local, remote) {
+  const k = spawn(bin, ['sprites', 'proxy', ...O, '-s', sprite, local + ':' + remote], { stdio: 'ignore' });
+  for (let i = 0; i < 60; i++) { try { await fetch('http://127.0.0.1:' + local + '/', { signal: AbortSignal.timeout(20e3) }); return () => k.kill(); } catch { await new Promise(r => setTimeout(r, 500)); } } k.kill(); throw new Error('no tunnel to ' + sprite);
 }
