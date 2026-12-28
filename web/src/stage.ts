@@ -134,6 +134,7 @@ export function run(tick: (dt: number, now: number) => number) {
     // CAM 1 films at 30 frames a second, like it says on the tin. That is also half the work.
     if (film30) { feedAt = 0; renderer.toneMapping = THREE.NoToneMapping; renderer.setRenderTarget(feed); renderer.render(nibs.scene, nibs.cam); renderer.setRenderTarget(null); renderer.toneMapping = THREE.ACESFilmicToneMapping; }
     if (composer) { film!.uniforms.time.value = CALM ? 0.5 : now % 10; composer.render(raw); } else renderer.render(room.scene, camera);
+    if (perf.frames === 40) { const was = renderer.getRenderTarget(); renderer.setRenderTarget(composer?.readBuffer ?? null); void renderer.compileAsync(room.scene, camera); renderer.setRenderTarget(was); } // the endings are prepared now, so they do not stutter when they come
     // drop resolution when the machine cannot keep up
     perf.frames++; if (raw < 0.25 && t0 - bornAt > 5000) { spent += raw; counted++; } // the first seconds are shader compiling, not the machine
     if (spent > 2.5) { if (spent / counted > (level >= 2 ? 0.041 : 0.036)) { if (++bad >= 2 && level < 4) { stepDown(); bad = 0; } } else bad = 0; spent = counted = 0; }

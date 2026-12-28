@@ -23,7 +23,7 @@ type Palette = typeof OLD;
 const NOIR: Palette = {
   wall: ['#471a2a', '#4e1f2f', '#562131', '#5a2a34', '#5c2432', '#582b33', '#411626'], desk: '#6a3a26', runner: '#3c0b18', tv: '#8a6248', bezel: '#9c7254', shelf: '#805840', shelfSide: '#6c4a36', frame: '#62402e', boardEdge: '#5c3322', sign: '#5c3525', plank: '#a87a58',
   garland: ['#6e1620', '#c39a50', '#a89c90'], shelfTinsel: ['#b08a4a', '#8d8078'], fuseTinsel: ['#e8b866', '#f6dcae', '#c08a34', '#7a1a22'], lights: ['#ff8a1c', '#ff9a30', '#ff1c10', '#ff8a1c', '#ff9a30', '#18a838', '#ff9428'], wire: '#1c1613', cane: '#8f1a24', tape: '#8a8286',
-  phone: '#c40812', cord: '#9c0812', lever: '#a01822', red: '#6c1620', stamp: '#6c1a1e', knobs: ['#7a2a26', '#b58a48', '#4a5464'], yarnA: '#7c3148', yarnB: '#a87a3c', buttons: ['#a84860', '#c8963c', '#56707a', '#b05a38', '#e6d8c0', '#7a7a48'],
+  phone: '#d00a14', cord: '#9c0812', lever: '#a01822', red: '#6c1620', stamp: '#6c1a1e', knobs: ['#7a2a26', '#b58a48', '#4a5464'], yarnA: '#7c3148', yarnB: '#a87a3c', buttons: ['#a84860', '#c8963c', '#56707a', '#b05a38', '#e6d8c0', '#7a7a48'],
   typer: '#3d4552', keys: ['#e6d8c4', '#e6d8c4', '#b08078', '#b08a50'], brass: '#b88c48', clock: '#a87c3e', hazard: '#d09a34', curtain: '#6c0f1c', paper: '#e6d8c0', card: '#e8dac4', cork: ['#8a5c3c', '#74492c', '#a27450', '#5c3822', '#b08460'],
   days: '#2a1826', dayDone: '#160c15', dayNow: '#9a2424', scraps: ['#9c2a28', '#c89a48', '#3c5666', '#c08e8c'],
   key: '#ffcfa0', sky: '#8a7a98', ground: '#3a1a18', crt: '#9db4e4', gain: [1.03, 1.0, 1.0],

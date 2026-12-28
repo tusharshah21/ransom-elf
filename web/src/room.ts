@@ -97,7 +97,8 @@ export function makeRoom(feed: THREE.Texture, hostage: HTMLCanvasElement, photo:
   const pb = new RoundedBoxGeometry(1.75, 0.82, 1.45, 6, 0.16), pp = pb.attributes.position; for (let i = 0; i < pp.count; i++) { const k = (pp.getY(i) + 0.41) / 0.82; pp.setX(i, pp.getX(i) * (1 - k * 0.24)); pp.setZ(i, pp.getZ(i) * (1 - k * 0.42) - k * 0.13); } pb.computeVertexNormals();
   mesh(phone, pb, red, [0, 0.45, 0]);
   const dial = group(phone, [0, 0.56, 0.43], [-0.66, 0, 0]);
-  mesh(dial, new THREE.CylinderGeometry(0.47, 0.5, 0.07, 40), felt('#f3ead2', 1), [0, 0, 0], [Math.PI / 2, 0, 0]);
+  const lamp = on('light') ? { emissive: new THREE.Color('#ffd9a4'), emissiveIntensity: 0.3 } : {}; // a dial with a little bulb behind it, so the phone is found second, after his face
+  mesh(dial, new THREE.CylinderGeometry(0.47, 0.5, 0.07, 40), Object.assign(felt('#f3ead2', 1).clone(), lamp), [0, 0, 0], [Math.PI / 2, 0, 0]);
   const wheel = group(dial, [0, 0, 0.05]); mesh(wheel, new THREE.TorusGeometry(0.33, 0.125, 10, 40), red, [0, 0, 0], [0, 0, 0], [1, 1, 0.24]);
   const holes = group(wheel); for (let i = 0; i < 10; i++) { const a = i / 10 * 5.3 + 0.8; mesh(holes, new THREE.CylinderGeometry(0.066, 0.066, 0.03, 14), felt('#1b1413'), [Math.cos(a) * 0.33, Math.sin(a) * 0.33, 0.03], [Math.PI / 2, 0, 0]); } bake(holes, felt('#ffffff', 2).clone());
   mesh(dial, new THREE.CircleGeometry(0.19, 24), paper(canvas(160, 160, g => { g.fillStyle = '#f3ead2'; g.fillRect(0, 0, 160, 160); g.fillStyle = '#b3231d'; g.textAlign = 'center'; g.font = '900 70px Impact, sans-serif'; g.fillText('HOLD', 80, 106, 146); }), { color: '#ffffff' }), [0, 0, 0.09]);
@@ -105,7 +106,7 @@ export function makeRoom(feed: THREE.Texture, hostage: HTMLCanvasElement, photo:
   const handset = group(phone, [0, 1.15, -0.14]);
   mesh(handset, new THREE.TubeGeometry(new THREE.CatmullRomCurve3([new V(-0.78, 0, 0), new V(-0.45, 0.17, 0), new V(0.45, 0.17, 0), new V(0.78, 0, 0)]), 30, 0.125, 14), red);
   for (const s of [-1, 1]) { mesh(handset, new THREE.CylinderGeometry(0.24, 0.27, 0.24, 26), red, [s * 0.8, -0.08, 0]); mesh(handset, new THREE.CylinderGeometry(0.2, 0.2, 0.02, 20), felt('#2a0b0d'), [s * 0.8, -0.205, 0]); }
-  tinsel(phone, new THREE.CatmullRomCurve3(Array.from({ length: 9 }, (_, i) => new V(Math.cos(i / 8 * 6.283) * 0.95, 0.07, Math.sin(i / 8 * 6.283) * 0.8))), 420, 0.2, on('colour') ? ['#8a6a34', '#b89a68'] : ['#e0b13a', '#fff0b0'], 0.02);
+  const ruff = tinsel(phone, new THREE.CatmullRomCurve3(Array.from({ length: 9 }, (_, i) => new V(Math.cos(i / 8 * 6.283) * 0.95, 0.07, Math.sin(i / 8 * 6.283) * 0.8))), 420, 0.2, on('colour') ? ['#8a6a34', '#b89a68'] : ['#e0b13a', '#fff0b0'], 0.02); (ruff.material as THREE.MeshStandardMaterial).roughness = 0.6; // one mirror-bright strand here outshone the dial
   // coiled cord, rebuilt as it swings
   const CT = 26, CN = CT * (LITE ? 8 : 12), CR = 5, cg = new THREE.BufferGeometry(), cp = new Float32Array((CN + 1) * CR * 3), cn = new Float32Array(cp.length), ci: number[] = [];
   for (let i = 0; i < CN; i++) for (let j = 0; j < CR; j++) { const a = i * CR + j, b = i * CR + (j + 1) % CR; ci.push(a, a + CR, b, b, a + CR, b + CR); }
@@ -160,7 +161,7 @@ export function makeRoom(feed: THREE.Texture, hostage: HTMLCanvasElement, photo:
   for (const [x, y, w, h] of [[0, 2.27, 4.3, 0.2], [0, -2.27, 4.3, 0.2], [-2.05, 0, 0.2, 4.6], [2.05, 0, 0.2, 4.6]]) mesh(board, new RoundedBoxGeometry(w, h, 0.22, 3, 0.05), wood(C.frame, 0.6), [x, y, 0.04]);
   const noteC = canvas(700, 820, () => {}), noteT = tex(noteC);
   const curl = (w: number, h: number, k: number) => { const g = new THREE.PlaneGeometry(w, h, 12, 12), q = g.attributes.position; for (let i = 0; i < q.count; i++) { const x = q.getX(i) / w, y = q.getY(i) / h; q.setZ(i, Math.max(0, -y) ** 2 * k + Math.abs(x) ** 3 * k * 1.6); } g.computeVertexNormals(); return g; };
-  const note = mesh(board, curl(2.35, 2.75, 0.42), new THREE.MeshStandardMaterial({ map: noteT, color: on('colour') ? '#aaa096' : '#ffffff', roughness: 0.95, side: THREE.DoubleSide }), [-0.72, 0.62, 0.09], [0, 0, 0.045]);
+  const note = mesh(board, curl(2.35, 2.75, 0.42), new THREE.MeshStandardMaterial({ map: noteT, color: on('colour') ? '#8c8378' : '#ffffff', roughness: 0.95, side: THREE.DoubleSide }), [-0.72, 0.62, 0.09], [0, 0, 0.045]);
   let noteText = '';
   function setNote(text: string) { if (text === noteText) return; noteText = text; const g = noteC.getContext('2d')!; g.fillStyle = C.paper; g.fillRect(0, 0, 700, 820); g.strokeStyle = 'rgba(90,130,170,.35)'; g.lineWidth = 2; for (let y = 60; y < 820; y += 44) { g.beginPath(); g.moveTo(0, y); g.lineTo(700, y); g.stroke(); } g.fillStyle = 'rgba(120,70,20,.18)'; g.beginPath(); g.arc(560, 700, 70, 0, 7); g.arc(560, 700, 60, 0, 7, true); g.fill(); let size = 104; const lines = (z: number) => { let n = 1, l = 0; for (const w of text.split(' ')) { if (l && (l + 1 + w.length) * z * 0.86 > 620) { n++; l = w.length; } else l += (l ? 1 : 0) + w.length; } return n; }; while (lines(size) * size * 1.38 > 690 || Math.max(...text.split(' ').map(w => w.length)) * size * 0.86 > 640) size -= 4; ransom(g, text, 40, 44, 620, size); noteT.needsUpdate = true; note.scale.setScalar(1.12); }
   const drawPol = (g: CanvasRenderingContext2D, hostage: HTMLCanvasElement) => { g.fillStyle = '#f7f1e2'; g.fillRect(0, 0, 300, 350); g.imageSmoothingEnabled = false; g.drawImage(hostage, 20, 20, 260, 260); g.fillStyle = '#26211f'; g.font = '700 27px ' + HAND; g.textAlign = 'center'; g.fillText('the hostage', 150, 325); };
@@ -168,7 +169,7 @@ export function makeRoom(feed: THREE.Texture, hostage: HTMLCanvasElement, photo:
   const pin = (x: number, y: number, c: string) => mesh(board, new THREE.SphereGeometry(0.065, 12, 10), new THREE.MeshPhysicalMaterial({ color: c, roughness: 0.3, clearcoat: 1 }), [x, y, 0.2]);
   pin(-0.75, 1.93, '#ff4f4f'); pin(1.22, 1.78, '#ffce3a');   yarn(board, [[-0.75, 1.93, 0.24], [0.2, 1.8, 0.22], [1.22, 1.78, 0.24]], 0.014, '#d01f2d', 14);   // the day card: seven doors, stars, coal
   const dayC = canvas(840, 380, () => {}), dayT = tex(dayC);
-  mesh(board, new THREE.PlaneGeometry(3.4, 1.54), paper(dayC, { map: dayT }), [0.02, -1.32, 0.12], [0, 0, -0.02]);
+  mesh(board, new THREE.PlaneGeometry(3.4, 1.54), paper(dayC, { map: dayT, ...(on('colour') ? { color: '#8c8378' } : {}) }), [0.02, -1.32, 0.12], [0, 0, -0.02]);
   function setDays(days: string[], today: number, misses: number, limit: number) {
     const g = dayC.getContext('2d')!; g.fillStyle = C.days; g.fillRect(0, 0, 840, 380); g.strokeStyle = C.brass; g.lineWidth = 9; g.setLineDash([20, 12]); g.strokeRect(12, 12, 816, 356); g.setLineDash([]);
     const n = days.length, w = 780 / n;
@@ -344,7 +345,7 @@ export function makeRoom(feed: THREE.Texture, hostage: HTMLCanvasElement, photo:
     time += dt; if (shadows && ++tickNo % 2 === 0) key.shadow.needsUpdate = true; screenU.time.value = time; screenU.glitch.value = Math.max(0, screenU.glitch.value - dt * 1.9);
     // handset spring and cord swing
     const beat = time % 2.8, ringing = lift.ring > 0 && beat < 1.4 && !CALM; if (lift.ring && beat < dt) rang = true;
-    alarm = sm(alarm, lift.ring ? (CALM ? 0.6 : beat < 1.4 ? 0.75 + 0.25 * Math.sin(time * 9) : 0.3) : 0, 9, dt); red.emissiveIntensity = alarm * (on('colour') ? 0.2 : 0.55); halo.material.opacity = alarm * 0.34; phone.rotation.z = ringing ? Math.sin(time * 61) * 0.022 : 0; phone.position.y = ringing ? Math.abs(Math.sin(time * 30)) * 0.05 : 0; light();
+    alarm = sm(alarm, lift.ring ? (CALM ? 0.6 : beat < 1.4 ? 0.75 + 0.25 * Math.sin(time * 9) : 0.3) : 0, 9, dt); red.emissiveIntensity = on('colour') ? 0.1 + alarm * 0.17 : alarm * 0.55; halo.material.opacity = alarm * 0.34; phone.rotation.z = ringing ? Math.sin(time * 61) * 0.022 : 0; phone.position.y = ringing ? Math.abs(Math.sin(time * 30)) * 0.05 : 0; light();
     const f = (lift.v - lift.x) * 60; lift.vv = (lift.vv + f * dt) * Math.exp(-11 * dt); lift.x += lift.vv * dt;
     const wob = ringing ? Math.sin(time * 70) * 0.045 : 0;
     handset.position.set(-lift.x * 0.35 + wob, 1.15 + lift.x * 1.25, -0.14 + lift.x * 0.75); handset.rotation.set(lift.x * 0.5, lift.x * 0.35, lift.x * 0.55 + wob);
