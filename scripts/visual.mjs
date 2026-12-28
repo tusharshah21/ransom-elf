@@ -7,6 +7,7 @@ const SIZES = { desktop: { viewport: { width: 1600, height: 900 } }, phone: { ..
 const EXCUSES = ['I was too tired after work', 'It was raining sideways', 'My dog hid one shoe', 'I forgot, sorry', 'I will do it tomorrow, I promise'];
 const VIEWS = { // name: [seconds to wait, what to do, only the monitor?]
   opening: [3, ''], rest: [12, ''], stare: [2.5, 'elf.dolly(1); elf.nibs.play("stare", 30)', true], listen: [2.5, 'elf.dolly(1); elf.nibs.play("listen", 30)'], talk: [2.5, 'elf.dolly(1); elf.nibs.play("talk", 30)', true], hostage: [2.4, 'elf.dolly(1); elf.nibs.play("hostage", 30)', true],
+  smirk: [1.2, 'elf.dolly(1); elf.nibs.play("distress", 30); elf.nibs.pose({ smirk: 0.8 })', true], small: [1.2, 'elf.dolly(1); elf.nibs.play("distress", 30); elf.nibs.pose({ open: 0.3 })', true], wide: [1.2, 'elf.dolly(1); elf.nibs.play("distress", 30); elf.nibs.pose({ open: 1 })', true], oh: [1.2, 'elf.dolly(1); elf.nibs.play("distress", 30); elf.nibs.pose({ oh: 1 })', true], grit: [1.2, 'elf.dolly(1); elf.nibs.play("distress", 30); elf.nibs.pose({ grit: 1 })', true],
   sweater1: [1.5, 'elf.dolly(1); elf.nibs.addPatch(0); elf.nibs.play("distress", 30)', true], sweater3: [1.5, 'elf.dolly(1); for (const i of [0,1,2]) elf.nibs.addPatch(i); elf.nibs.play("distress", 30)', true], sweater5: [1.5, 'elf.dolly(1); for (const i of [0,1,2,3,4]) elf.nibs.addPatch(i); elf.nibs.play("distress", 30)', true],
 };
 try {

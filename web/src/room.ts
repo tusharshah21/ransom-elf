@@ -39,21 +39,21 @@ export function makeRoom(feed: THREE.Texture, hostage: HTMLCanvasElement) {
   yarn(bez, Array.from({ length: 49 }, (_, i) => { const a = i / 48 * Math.PI * 2, c = Math.cos(a), s = Math.sin(a), e = 0.32; return [Math.sign(c) * Math.abs(c) ** e * (hw + 0.07), oy + Math.sign(s) * Math.abs(s) ** e * (hh + 0.07), 0.23] as P3; }), 0.042, '#26211f', 160);
   const scr = new THREE.PlaneGeometry(SW + 0.1, SH + 0.1, 28, 20), sp = scr.attributes.position; for (let i = 0; i < sp.count; i++) { const x = sp.getX(i) / hw, y = sp.getY(i) / hh; sp.setZ(i, 0.16 * (1 - (x * x + y * y) * 0.5)); } scr.computeVertexNormals();
   const osdC = canvas(640, 480, () => {}), osdT = tex(osdC); osdT.minFilter = THREE.LinearFilter; osdT.generateMipmaps = false;
-  const screenU = { feed: { value: feed }, osd: { value: osdT }, time: { value: 0 }, glitch: { value: 0 }, calm: { value: CALM ? 1 : 0 }, gain: { value: 1.42 } };
+  const screenU = { feed: { value: feed }, osd: { value: osdT }, time: { value: 0 }, glitch: { value: 0 }, calm: { value: CALM ? 1 : 0 }, gain: { value: 1.34 } };
   const screen = mesh(tv, scr, new THREE.ShaderMaterial({
     uniforms: screenU, vertexShader: 'varying vec2 u; varying vec3 n,e; void main(){u=uv; vec4 p=modelViewMatrix*vec4(position,1.); n=normalMatrix*normal; e=-p.xyz; gl_Position=projectionMatrix*p;}',
     fragmentShader: `uniform sampler2D feed,osd; uniform float time,glitch,calm,gain; varying vec2 u; varying vec3 n,e;
       float h(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
       void main(){
         vec2 c=u-.5; vec2 q=.5+c*(1.+dot(c,c)*.16); float t=calm>.5?0.:time;
-        float band=smoothstep(.07,0.,abs(fract(q.y+t*.043)-.5))*(1.-calm);
+        float band=smoothstep(.07,0.,abs(fract(q.y+t*.043)-.5))*min(glitch*1.6,1.)*(1.-calm); // tape damage only when something is meant to go wrong
         float tear=glitch*(h(vec2(floor(q.y*38.),floor(t*24.)))-.5)*.16;
-        float jig=(h(vec2(floor(q.y*240.),floor(t*30.)))-.5)*(.0016+band*.02);
+        float jig=(h(vec2(floor(q.y*240.),floor(t*30.)))-.5)*(.0005+band*.02+glitch*.002);
         q.x+=jig+tear;
-        vec3 a=texture2D(feed,q).rgb, l=texture2D(feed,q+vec2(-.005,0.)).rgb, r=texture2D(feed,q+vec2(.006,.001)).rgb;
+        vec3 a=texture2D(feed,q).rgb, l=texture2D(feed,q+vec2(-.0022-glitch*.004,0.)).rgb, r=texture2D(feed,q+vec2(.0026+glitch*.004,.0005)).rgb;
         vec3 v=vec3(l.r*.6+a.r*.4,a.g,r.b*.6+a.b*.4);
         float y=dot(v,vec3(.3,.59,.11)); v=mix(vec3(y),v,1.18); v=pow(max(v,0.),vec3(1.16))*vec3(1.03,1.03,.98);
-        v=v*1.45/(1.+v*.45); float g=h(q*vec2(640.,480.)+floor(t*30.)*7.3); v+=(g-.5)*(.05+band*.22+glitch*.6)*(.25+y);
+        v=v*1.45/(1.+v*.45); float g=h(q*vec2(640.,480.)+floor(t*30.)*7.3); v+=(g-.5)*(.035+band*.22+glitch*.6)*(.25+y);
         v+=band*vec3(.05,.07,.07);
         vec4 o=texture2D(osd,q+vec2(tear*.5,0.)); v=mix(v,o.rgb*1.15,o.a);
         float sl=q.y*170.; v*=1.-.34*(.5+.5*sin(sl*6.28318))*smoothstep(.62,.22,fwidth(sl)); float gx=u.x*420.; v*=1.-.12*(.5+.5*sin(gx*6.28318))*smoothstep(.5,.2,fwidth(gx));

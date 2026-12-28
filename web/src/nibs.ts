@@ -12,7 +12,7 @@ const REST = {
   x: 0, z: 0, yaw: 0, lean: 0.05, roll: 0, crouch: 0,
   headYaw: 0, headPitch: 0, headRoll: 0,
   browL: 0, browR: 0, browY: 0, lidL: 0.34, lidR: 0.26, squint: 0.25, lookX: 0, lookY: 0,
-  smirk: 0.5, frown: 0, earL: 0, earR: 0,
+  smirk: 0.5, frown: 0, oh: 0, grit: 0, earL: 0, earR: 0,
   lhx: -0.62, lhy: -0.05, lhz: 0.2, rhx: 0.62, rhy: -0.05, rhz: 0.2,
   lhr: 0, rhr: 0, lht: 0, rht: 0, curl: 0.5, point: 0, prop: 0, card: 0, tape: 0, needle: 0, biscuit: 0,
 };
@@ -75,11 +75,11 @@ export function makeNibs(hostage: HTMLCanvasElement) {
   mesh(bulb, new THREE.CylinderGeometry(0.012, 0.012, 1.1, 6), felt(INK), [0, -0.55, 0]);
   const shade = mesh(bulb, new THREE.ConeGeometry(0.42, 0.3, 24, 1, true), new THREE.MeshStandardMaterial({ color: '#2a5b4a', side: THREE.DoubleSide, roughness: 0.6 }), [0, -1.12, 0]); shade.castShadow = false;
   mesh(bulb, new THREE.SphereGeometry(0.09, 14, 10), new THREE.MeshBasicMaterial({ color: new THREE.Color(6, 4.4, 2.4) }), [0, -1.2, 0]).castShadow = false;
-  const lamp = new THREE.SpotLight('#ffdca3', 11.5, 10, 0.98, 0.5, 1); lamp.position.set(0, -1.12, 0); lamp.castShadow = true;
+  const lamp = new THREE.SpotLight('#ffdca3', 8.5, 10, 0.98, 0.5, 1); lamp.position.set(0, -1.12, 0); lamp.castShadow = true;
   lamp.shadow.mapSize.setScalar(LITE ? 512 : 1024); lamp.shadow.bias = -0.002; lamp.shadow.normalBias = 0.03;
   bulb.add(lamp); lamp.target.position.set(0, -4, 0.3); bulb.add(lamp.target);
   const rim = new THREE.DirectionalLight('#4fd0c4', 2.4); rim.position.set(-3, 2.5, -2.5); scene.add(rim);
-  const ir = new THREE.PointLight('#ffe9cf', 3.7, 6, 1.6); ir.position.set(-0.5, 1.7, 3.1); scene.add(ir);
+  const ir = new THREE.PointLight('#ffe2c0', 2.7, 6, 1.4); ir.position.set(-0.7, 1.5, 3.4); scene.add(ir);
   scene.add(new THREE.HemisphereLight('#6fa7a0', '#40281c', 0.5));
 
   // ---------- puppet ----------
@@ -122,13 +122,13 @@ export function makeNibs(hostage: HTMLCanvasElement) {
   }
   hg.setAttribute('color', new THREE.BufferAttribute(col, 3)); hg.computeVertexNormals();
   const skinV = felt(SKIN, 3).clone(); skinV.color.set('#ffffff'); skinV.vertexColors = true;
-  fuzz(mesh(head, hg, skinV), 0.035, 85);
+  fuzz(mesh(head, hg, skinV), 0.026, 105);
   const skin = felt(SKIN, 2), blush = felt(BLUSH, 2);
   // nib nose: long, split at the tip like the pen he signs his notes with
   const nose = group(head, [0, 0.42, 0.45], [0.06, 0, 0]);
   const ng = new THREE.ConeGeometry(0.105, 0.46, 22, 10); ng.rotateX(Math.PI / 2); ng.translate(0, 0, 0.2);
   const np = ng.attributes.position; for (let i = 0; i < np.count; i++) { const z = np.getZ(i); np.setY(i, np.getY(i) + z * z * 0.12); } ng.computeVertexNormals();
-  fuzz(mesh(nose, ng, blush), 0.028, 90);
+  fuzz(mesh(nose, ng, blush), 0.014, 130);
   yarn(nose, [[0, 0.062, 0.24], [0, 0.042, 0.34], [0, 0.03, 0.43]], 0.009, INK, 10);
   // eyes
   const eyeTex = (iris: string) => tex(canvas(512, 256, (g) => {
@@ -151,20 +151,34 @@ export function makeNibs(hostage: HTMLCanvasElement) {
   const eL = eye(-0.2, 0.57, 0.175, '#d08a12'), eR = eye(0.2, 0.555, 0.138, '#c97a10');
   // one long eyebrow, two opinions
   const browM = felt('#5e2716', 3);
-  const brow = [-1, 1].map(s => { const g = group(head, [0, 0.77, 0.56]); fuzz(mesh(g, new THREE.CapsuleGeometry(0.046, 0.32, 6, 12).rotateZ(Math.PI / 2).translate(s * 0.185, 0, -0.03), browM), 0.05, 60, LITE ? 4 : 9); return g; });
+  const brow = [-1, 1].map(s => { const g = group(head, [0, 0.77, 0.56]); fuzz(mesh(g, new THREE.CapsuleGeometry(0.046, 0.32, 6, 12).rotateZ(Math.PI / 2).translate(s * 0.185, 0, -0.03), browM), 0.028, 90, LITE ? 4 : 9); return g; });
   // mouth
   const mouth = group(head, [0, 0.17, 0.545], [-0.1, 0, 0]);
-  const hole = mesh(mouth, new THREE.SphereGeometry(0.2, 24, 14), new THREE.MeshStandardMaterial({ color: '#2a0709', roughness: 0.8 }), [0, 0, -0.03], [0, 0, 0], [1, 0.1, 0.3]);
-  const tongue = mesh(mouth, new THREE.SphereGeometry(0.11, 14, 10), felt('#c8505a', 1), [0, -0.04, 0], [0, 0, 0], [1, 0.3, 0.4]);
-  const lipPts = Array.from({ length: 15 }, () => new V()), lip = mesh(mouth, new THREE.BufferGeometry(), felt('#7c3350', 5));
-  const tooth = mesh(mouth, new RoundedBoxGeometry(0.066, 0.085, 0.03, 2, 0.012), felt('#f6ecc9', 1), [0.06, 0, 0.05], [0, 0, 0.14]);
+  // One outline, two edges: the lip follows both, and the dark fills whatever lies between them. Shut means the edges meet, so there is never a second line.
+  const MN = 17, upper = Array.from({ length: MN }, () => new V()), lower = Array.from({ length: MN }, () => new V());
+  const strip = () => { const g = new THREE.BufferGeometry(), ix: number[] = []; g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(MN * 6), 3)); g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(MN * 6).map((_, i) => i % 3 === 2 ? 1 : 0), 3)); g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(MN * 4).map((_, i) => i % 2 ? (i >> 1) % 2 : (i >> 2) / (MN - 1)), 2)); for (let i = 0; i < MN - 1; i++) { const a = i * 2; ix.push(a, a + 1, a + 2, a + 2, a + 1, a + 3); } g.setIndex(ix); return g; };
+  const hole = mesh(mouth, strip(), new THREE.MeshBasicMaterial({ color: '#1c0507', side: THREE.DoubleSide })); hole.castShadow = false; hole.frustumCulled = false;
+  const teeth = mesh(mouth, strip(), new THREE.MeshStandardMaterial({ map: tex(canvas(512, 96, g => { g.fillStyle = '#f0e4bd'; g.fillRect(0, 0, 512, 96); g.strokeStyle = '#4a2a20'; g.lineWidth = 9; for (let x = 64; x < 512; x += 64) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x + 5, 96); g.stroke(); } g.lineWidth = 11; g.beginPath(); g.moveTo(0, 50); g.lineTo(512, 46); g.stroke(); })), roughness: 0.6, side: THREE.DoubleSide })); teeth.castShadow = false; teeth.frustumCulled = false;
+  const tongue = mesh(mouth, new THREE.SphereGeometry(0.1, 14, 10), felt('#c8505a', 1)); tongue.castShadow = false;
+  const lip = mesh(mouth, new THREE.BufferGeometry(), felt('#7c3350', 5)); lip.castShadow = false; let lipKey = -1;
+  const tooth = mesh(mouth, new RoundedBoxGeometry(0.07, 0.09, 0.03, 2, 0.012), felt('#f6ecc9', 1), [0, 0, 0], [0, 0, 0.1]); let say = 0, wasOpen = 0, round = 0, ohNow = 0;
+  function shapeMouth(open: number, smirk: number, frown: number, oh: number, grit: number, dt: number) {
+    if (wasOpen < 0.05 && open >= 0.05) round = [0, 0.15, 1, 0, 0.7, 0.1][say++ % 6]; wasOpen = open; ohNow += (Math.max(oh, open > 0.05 ? round : 0) - ohNow) * Math.min(1, dt * 22); // every syllable picks a shape
+    const o = Math.max(clamp(open), oh * 0.75), u = ohNow * smooth(0.02, 0.2, o), w = (0.235 + smirk * 0.035) * (1 - u * 0.52) + grit * 0.02 - o * 0.015, up = o * 0.03 + u * o * 0.035 + grit * 0.045, down = o * 0.155 + grit * 0.05, curve = (smirk * 0.085 - frown * 0.08) * (1 - u) * (1 - grit * 0.7);
+    for (let i = 0; i < MN; i++) { const a = i / (MN - 1) * 2 - 1, x = Math.sin(a * Math.PI / 2), r = Math.sqrt(Math.max(0, 1 - x * x)), y = x * x * curve * (x > 0 ? 1 + smirk * 0.55 : 1), z = 0.066 - (x * w / 0.24) ** 2 * 0.115; upper[i].set(x * w, y + r * up, z); lower[i].set(x * w, y - r * down, z - r * down * 0.12); }
+    const shut = up + down < 0.02; hole.visible = !shut; teeth.visible = grit > 0.3; tongue.visible = o > 0.3 && grit < 0.3;
+    if (!shut) for (const [m, z] of [[hole, 0], [teeth, 0.005]] as const) if (m.visible) { const q = m.geometry.attributes.position; for (let i = 0; i < MN; i++) { q.setXYZ(i * 2, upper[i].x, upper[i].y, upper[i].z + z); q.setXYZ(i * 2 + 1, lower[i].x, lower[i].y, lower[i].z + z); } q.needsUpdate = true; }
+    tongue.position.set(0, -down * 0.72, 0.045 - down * 0.1); tongue.scale.set((w / 0.24) * 0.95, 0.36 * o, 0.3);
+    const key = Math.round(o * 24) + Math.round(u * 8) * 100 + Math.round((smirk - frown) * 14) * 1e4 + Math.round(grit * 8) * 1e7; if (key !== lipKey) { lipKey = key; lip.geometry.dispose(); lip.geometry = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(shut ? upper : [...upper, ...lower.slice(1, -1).reverse()], !shut), shut ? 24 : 40, 0.016, 6, !shut); }
+    const ti = 0.27, tx = ti * w, tr = Math.sqrt(1 - ti * ti); tooth.position.set(tx, ti * ti * curve * (1 + smirk * 0.55) + tr * up - 0.043, 0.082 - (tx / 0.24) ** 2 * 0.115); // it hangs from the gum, whatever the jaw does
+  }
   // ears: long, one notched and pinned back together
   const ears = [-1, 1].map(s => {
     const g = group(head, [s * 0.52, 0.42, -0.04]);
     const sh = new THREE.Shape(); sh.moveTo(0, -0.13); sh.quadraticCurveTo(0.36, -0.17, 0.66, 0.1); if (s > 0) { sh.lineTo(0.46, 0.1); sh.lineTo(0.5, 0.17); } sh.quadraticCurveTo(0.3, 0.25, 0, 0.15);
     const eg = new THREE.ExtrudeGeometry(sh, { depth: 0.045, bevelSize: 0.022, bevelThickness: 0.022, bevelSegments: 3, curveSegments: 12 });
     const m = mesh(g, eg, felt(SKIN, 4), [0, 0, 0], [0, s > 0 ? -0.35 : Math.PI + 0.35, 0]); if (s < 0) m.position.z = 0.04;
-    fuzz(m, 0.03, 80, LITE ? 3 : 7);
+    fuzz(m, 0.015, 120, LITE ? 3 : 7);
     const inner = new THREE.Shape(); inner.moveTo(0.05, -0.07); inner.quadraticCurveTo(0.3, -0.09, 0.47, 0.07); inner.quadraticCurveTo(0.25, 0.15, 0.05, 0.09);
     mesh(m, new THREE.ExtrudeGeometry(inner, { depth: 0.01, bevelEnabled: false }), blush, [0, 0, s > 0 ? 0.088 : -0.056]);
     if (s > 0) mesh(m, new THREE.TorusGeometry(0.045, 0.008, 6, 18), new THREE.MeshStandardMaterial({ color: '#e8c46a', metalness: 0.9, roughness: 0.3 }), [0.5, 0.14, 0.05]);
@@ -305,12 +319,13 @@ export function makeNibs(hostage: HTMLCanvasElement) {
   let idleAt = 0;
   function play(a: Act, hold = 0) { done?.(); done = null; act = a; t0 = time; dur = Math.max(LEN[a], hold); queue = []; return new Promise<void>(r => { done = r; }); }
 
+  let forced: Pose & { open?: number } = {}; // held still for photographs
   const tmp = new V(), q = new THREE.Quaternion();
   function update(dt: number, mouthOpen: number) {
     time += dt; const t = time - t0;
     if (t > dur) { done?.(); done = null; act = queue.shift() ?? (mood < 0 ? 'sulk' : IDLE[idleAt++ % IDLE.length]); t0 = time; dur = LEN[act]; }
     const p = ACTS[act](time - t0);
-    for (const k in REST) tgt[k] = p[k as Ch] ?? REST[k as Ch];
+    for (const k in REST) tgt[k] = forced[k as Ch] ?? p[k as Ch] ?? REST[k as Ch]; mouthOpen = forced.open ?? mouthOpen;
     if (mouthOpen > 0.02) { tgt.headPitch -= mouthOpen * 0.12; tgt.browY += mouthOpen * 0.03; }
     for (const k in REST) { const [ks, d] = SOFT[k as Ch] ?? [170, 15]; for (let i = 0; i < 2; i++) { vel[k] += ((tgt[k] - cur[k]) * ks - vel[k] * d) * dt / 2; cur[k] += vel[k] * dt / 2; } }
     const c = cur as typeof REST;
@@ -335,21 +350,17 @@ export function makeNibs(hostage: HTMLCanvasElement) {
     const j = CALM ? 0 : Math.sin(time * 13) * 0.012 * (Math.sin(time * 0.7) > 0.6 ? 1 : 0);
     for (const [e, lid, k] of [[eL, c.lidL, 1], [eR, c.lidR, 0.85]] as const) { e.ball.rotation.set(-c.lookY * 0.55 + j, c.lookX * 0.55 + j, 0); const cl = Math.max(lid, blink * k); e.up.rotation.x = -0.75 + cl * 1.75; e.lo.rotation.x = 0.85 - Math.max(c.squint * 0.75, blink * 0.5); }
     const by = 0.755 + Math.min(c.browY, 0.055); brow[0].position.y = by + 0.005; brow[1].position.y = by; brow[0].rotation.z = c.browL * 0.8 + 0.08; brow[1].rotation.z = -c.browR * 0.8 - 0.08;
-    const o = clamp(mouthOpen), w = 0.24 - o * 0.05 + c.smirk * 0.03, hgt = 0.012 + o * 0.12, curve = c.smirk * 0.085 - c.frown * 0.08;
-    hole.scale.set(w * 4.4, hgt * 6.4, 0.22); hole.position.y = -o * 0.05 + curve * 0.12; tongue.visible = o > 0.12; tongue.position.set(0, -o * 0.11, 0.015);
-    for (let i = 0; i < 15; i++) { const a = i / 14 * 2 - 1, side = a > 0 ? 1 + c.smirk * 0.55 : 1; lipPts[i].set(a * w, a * a * curve * side + 0.006 + (1 - a * a) * hgt * 0.75, 0.045 - a * a * 0.12); }
-    if (!lip.userData.k || Math.abs(lip.userData.k - (o * 9 + c.smirk * 3 + c.frown * 5 + 1)) > 0.03) { lip.geometry.dispose(); lip.geometry = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(lipPts), 22, 0.017, 6); lip.userData.k = o * 9 + c.smirk * 3 + c.frown * 5 + 1; }
-    tooth.position.y = 0.006 + hgt * 0.75 - 0.03;
+    shapeMouth(mouthOpen, c.smirk, c.frown, clamp(c.oh), clamp(c.grit), dt);
     ears[0].rotation.set(0, -vel.headYaw * 0.03, -0.12 - c.earL * 0.45 - vel.headPitch * 0.03 + Math.sin(time * 2.3) * 0.02); ears[1].rotation.set(0, -vel.headYaw * 0.03, 0.12 + c.earR * 0.45 + vel.headPitch * 0.03);
     tail.forEach((g, i) => { g.rotation.z = -0.36 - i * 0.05 - vel.headRoll * 0.05 - vel.x * 0.09 + Math.sin(time * 1.7 - i * 0.6) * 0.03; g.rotation.x = -vel.headPitch * 0.045 - vel.z * 0.05 + (i ? 0.12 : 0); });
     nose.rotation.x = 0.06 + Math.max(0, Math.sin(time * 0.9) - 0.93) * Math.sin(time * 40) * 1.2;
     for (const p of patches) { const a = time - p.born, s = a < 0.9 ? 1 + Math.exp(-a * 5) * Math.cos(a * 19) * 0.75 : 1; p.g.scale.setScalar(Math.max(0.05, s)); p.bulbs.forEach((b, i) => { b.emissiveIntensity = CALM || Math.sin(time * 4 + i * 1.6 + p.id) > 0 ? 3.2 : 0.15; }); }
     bulb.rotation.z = CALM ? 0 : Math.sin(time * 0.9) * 0.045; bulb.rotation.x = CALM ? 0 : Math.cos(time * 0.73) * 0.03;
-    lamp.intensity = 11.5 * (stress && !CALM && Math.sin(time * 23) * Math.sin(time * 7.1) > 0.75 ? 0.55 : 1);
+    lamp.intensity = 8.5 * (stress && !CALM && Math.sin(time * 23) * Math.sin(time * 7.1) > 0.75 ? 0.55 : 1);
   }
 
   function frame(tight: number) { cam.position.set(0, 1.66, 3.0 - tight * 0.3); cam.lookAt(0, 1.5 + tight * 0.1, 0.2); cam.updateMatrixWorld(); }
   frame(0);
   return {
-    setHostage: (c: HTMLCanvasElement) => { drawPhoto(photoC.getContext('2d')!, c); const m = photo.material as THREE.MeshStandardMaterial; m.map!.needsUpdate = m.emissiveMap!.needsUpdate = true; }, scene, cam, update, play, skip: (s: number) => { t0 -= s; dur += s; }, clearPatches() { for (const p of patches) torso.remove(p.g); patches.length = 0; }, addPatch, shamePatch, patches, setDate, setTape, frame, setMood: (m: number) => { mood = m; }, setStress: (s: number) => { stress = s; }, busy: () => !!done, get act() { return act; }, spot: (id: number) => patches.find(p => p.id === id) };
+    setHostage: (c: HTMLCanvasElement) => { drawPhoto(photoC.getContext('2d')!, c); const m = photo.material as THREE.MeshStandardMaterial; m.map!.needsUpdate = m.emissiveMap!.needsUpdate = true; }, scene, cam, update, play, pose: (p: Pose & { open?: number }) => { forced = p; }, skip: (s: number) => { t0 -= s; dur += s; }, clearPatches() { for (const p of patches) torso.remove(p.g); patches.length = 0; }, addPatch, shamePatch, patches, setDate, setTape, frame, setMood: (m: number) => { mood = m; }, setStress: (s: number) => { stress = s; }, busy: () => !!done, get act() { return act; }, spot: (id: number) => patches.find(p => p.id === id) };
 }
