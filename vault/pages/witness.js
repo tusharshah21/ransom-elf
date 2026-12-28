@@ -10,8 +10,8 @@ const forget = (/** @type {string} */ t) => { localStorage.removeItem(KEY); for 
 /** @param {string} act @param {object} [more] @returns {Promise<any>} */
 async function call(act, more = {}) {
   const r = await fetch('/api/witness/' + act, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id, proof, ...more }) }), v = await r.json();
-  if (r.status === 403 && v.error === 'NOT_YOURS') { forget('This link no longer opens anything. This browser has deleted its half of the key.'); throw new Error(''); }
-  if (!r.ok) throw new Error(v.error === 'STORAGE_DOWN' ? 'The storage did not answer. Nothing has changed. Try again later.' : v.error === 'TOO_EARLY' ? 'Not yet. They still have time.' : 'VAULT said no: ' + v.error); return v;
+  if (r.status === 404 || (r.status === 403 && v.error === 'NOT_YOURS')) { forget('This link no longer opens anything. This browser has deleted its half of the key.'); throw new Error(''); }
+  if (!r.ok) throw new Error(v.error === 'STORAGE_DOWN' ? 'The storage did not answer. Nothing has changed. Try again later.' : v.error === 'SLOW_DOWN' ? 'Too many tries. Wait a minute.' : v.error === 'TOO_EARLY' ? 'Not yet. They still have time.' : 'VAULT said no: ' + v.error); return v;
 }
 const ENDED = /** @type {Record<string, string>} */ ({ RELEASED: 'They kept their word. There is nothing to see.', QUIT: 'Your friend quit. There is nothing to see.', DECLINED: 'You said no. Thank you for being honest.' });
 async function refresh() {

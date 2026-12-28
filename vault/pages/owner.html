@@ -31,6 +31,9 @@
 <section id="now" hidden>
 <h2>The deal right now</h2>
 <p id="phase"></p>
+<p id="pending" hidden><b>One step left.</b> The key is destroyed, but Box has not confirmed the ending. This page keeps trying while it is open. Until then, an old backup of VAULT could bring the deal back.</p>
+<p id="silent" hidden>Box is not answering. Nothing can be missed or opened until it does.</p>
+<p id="broken" hidden>The record in Box does not match. Nothing can be opened. Only Quit works.</p>
 <ul id="days"></ul>
 <form id="proofForm" hidden>
 <label>What did you do? <input id="proofText" maxlength="200" required></label>
@@ -52,7 +55,7 @@
 <label>Missed days before your friend may look <input id="missLimit" type="number" min="1" max="30" value="3" required></label>
 <label>Proof <select id="proofKind"><option value="WITNESS">My friend checks</option><option value="GITHUB">Commits on GitHub</option></select></label>
 <div id="github" hidden>
-<label>Repository, as owner/name <input id="repo"></label>
+<label>Public repository, as owner/name <input id="repo"></label>
 <label>Commits a day <input id="target" type="number" min="1" max="50" value="1"></label>
 </div>
 <label class="tick"><input type="checkbox" id="mine" required> It is my photo.</label>

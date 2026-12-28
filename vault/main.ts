@@ -1,15 +1,15 @@
-// Starts VAULT: `status` for ELF on 8081, `owner` for people on 8080. Two ports, so a grant for one can never reach the other.
+// Starts VAULT: `status` for ELF on 8081, `owner` on 8080, `witness` on 8082. Three ports, so opening one can never open another.
 import { join } from 'node:path';
 import { folder } from './folder.ts';
 import { box, github } from './gateway.ts';
-import { ownerServer } from './owner.ts';
+import { ownerServer, witnessServer } from './owner.ts';
 import { statusServer } from './status.ts';
 import { Vault } from './vault.ts';
 
-const dir = process.env.VAULT_DATA ?? 'data', host = process.env.VAULT_HOST ?? '127.0.0.1', boxFolder = process.env.BOX_FOLDER;
-// With no Box folder named, this is a laptop. In production a missing connector is an error on each call, never a quiet fallback to the mock.
-const files = boxFolder ? box(boxFolder) : folder(join(dir, 'mock-box'));
-const vault = new Vault(dir, files, boxFolder ? github() : null);
-statusServer(() => vault.status(), () => vault.picture()).listen(Number(process.env.STATUS_PORT ?? 8081), host);
-ownerServer(vault, dir, join(import.meta.dirname, 'pages')).listen(Number(process.env.OWNER_PORT ?? 8080), host, () => console.log('VAULT is up. Storage: ' + files.name));
+const E = process.env, dir = E.VAULT_DATA ?? 'data', host = E.VAULT_HOST ?? '127.0.0.1', pages = join(import.meta.dirname, 'pages');
+// Without BOX this is a laptop or a test. With it, a missing connector is an error on each call, never a quiet fallback to the stand-in.
+const files = E.BOX ? box(E.BOX) : folder(join(dir, 'mock-box')), vault = new Vault(dir, files, github());
+statusServer(() => vault.status(), () => vault.picture()).listen(Number(E.STATUS_PORT ?? 8081), host);
+witnessServer(vault, pages).listen(Number(E.WITNESS_PORT ?? 8082), host);
+ownerServer(vault, dir, pages, E.WITNESS_URL ?? 'http://localhost:' + (E.WITNESS_PORT ?? 8082)).listen(Number(E.OWNER_PORT ?? 8080), host, () => console.log('VAULT is up. Storage: ' + files.name));
 void vault.tick(); setInterval(() => void vault.tick(), 60e3); // the daily wake only has to start this program

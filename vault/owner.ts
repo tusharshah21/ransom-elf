@@ -1,12 +1,16 @@
-// VAULT's public service: the only place where a contract can be made, proved, judged, opened or quit. ELF has no grant for it.
+// VAULT's two services for people. `owner` makes, proves and quits a contract; it is private on Fly and has its own login too. `witness` judges and opens.
+// They are separate programs on separate ports, so opening one to the internet can never open the other. ELF has no grant for either.
 import { createHash, randomBytes, scrypt, timingSafeEqual } from 'node:crypto';
 import { existsSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
-import { createServer, type IncomingMessage } from 'node:http';
+import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import { join } from 'node:path';
+import { caller, harden, limiter } from './guard.ts';
 import type { Terms } from './rules.ts';
 import { Refused, type Picture, type Vault } from './vault.ts';
 
-const PAGES: Record<string, [string, string]> = { '/': ['owner.html', 'text/html'], '/w': ['witness.html', 'text/html'], '/owner.js': ['owner.js', 'text/javascript'], '/witness.js': ['witness.js', 'text/javascript'], '/split.js': ['split.js', 'text/javascript'], '/page.css': ['page.css', 'text/css'] };
+const SHARED: Pages = { '/split.js': ['split.js', 'text/javascript'], '/page.css': ['page.css', 'text/css'] };
+type Pages = Record<string, [string, string]>; type In = Record<string, unknown>; type Send = (code: number, v?: unknown, more?: Record<string, string>) => void;
+const s = (v: unknown) => typeof v === 'string' ? v : '';
 const HEADERS = { 'cache-control': 'no-store', 'referrer-policy': 'no-referrer', 'x-content-type-options': 'nosniff', 'strict-transport-security': 'max-age=31536000', 'content-security-policy': "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src blob:; form-action 'none'; base-uri 'none'; frame-ancestors 'none'" };
 const WEEK = 7 * 864e5, sha = (s: string) => createHash('sha256').update(s).digest('hex');
 interface Auth { salt: string; hash: string; sessions: Record<string, number> }
@@ -40,34 +44,47 @@ async function body(req: IncomingMessage, max: number) {
   throw new Refused('BAD_JSON', 400);
 }
 
-export function ownerServer(vault: Vault, dir: string, pages: string) {
-  const login = new Login(dir), files = new Map(Object.entries(PAGES).map(([p, [f, type]]) => [p, { type, data: readFileSync(join(pages, f)) }]));
-  type In = Record<string, unknown>; const s = (v: unknown) => typeof v === 'string' ? v : '', cookie = (t: string, age: number) => '__Host-vault=' + t + '; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age=' + age;
+/** Pages, then one POST route. Anything thrown becomes an answer that never contains the message or the body, because they could hold a secret. */
+function serve(pages: Pages, dir: string, allow: (req: IncomingMessage) => number, api: (path: string, req: IncomingMessage, send: Send) => Promise<void>, seconds?: number) {
+  const files = new Map(Object.entries({ ...pages, ...SHARED }).map(([p, [f, type]]) => [p, { type, data: readFileSync(join(dir, f)) }]));
+  return harden(createServer(async (req: IncomingMessage, res: ServerResponse) => {
+    const path = (req.url ?? '').split('?')[0], send: Send = (code, v, more = {}) => { if (!res.headersSent) res.writeHead(code, { ...HEADERS, 'content-type': 'application/json', ...(code >= 400 ? { connection: 'close' } : {}), ...more }).end(JSON.stringify(v ?? { ok: true })); };
+    try {
+      const no = allow(req); if (no) return send(no, { error: no === 429 ? 'SLOW_DOWN' : 'NOT_FOUND' });
+      const page = files.get(path); if (page) return void (req.method === 'GET' || req.method === 'HEAD' ? res.writeHead(200, { ...HEADERS, 'content-type': page.type + '; charset=utf-8' }).end(page.data) : send(405, { error: 'NO' }));
+      if (!/^\/api\/[a-z]+\/[a-z]+$/.test(path)) return send(404, { error: 'NOT_FOUND' }); if (req.method !== 'POST') return send(405, { error: 'POST_ONLY' });
+      if (req.headers['sec-fetch-site'] !== undefined && req.headers['sec-fetch-site'] !== 'same-origin') return send(403, { error: 'CROSS_SITE' });
+      await api(path.slice(5), req, send);
+    } catch (e) { if (e instanceof Refused) return send(e.code, { error: e.message }); console.error('request failed:', path, (e as Error).name); send(500, { error: 'BROKEN' }); }
+  }), seconds);
+}
+
+export function ownerServer(vault: Vault, dir: string, pages: string, witnessUrl = '', now = Date.now) {
+  const login = new Login(dir), limit = limiter(120, 300, now), guess = limiter(10, 20, now), cookie = (t: string, age: number) => '__Host-vault=' + t + '; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age=' + age;
   const OWNER: Record<string, (b: In) => unknown> = {
     contract: async () => { await vault.tick(); return vault.view(); }, draft: () => vault.draft(), quit: () => vault.quit(),
     propose: b => vault.propose({ id: s(b.id), terms: b.terms as Terms, check: s(b.check), box: s(b.box), picture: b.picture as Picture }), proof: b => vault.prove(s(b.text), typeof b.day === 'number' ? b.day : undefined),
   };
-  const WITNESS: Record<string, (b: In) => unknown> = {
-    state: async b => { vault.witnessView(s(b.id), s(b.proof)); await vault.tick(); return vault.witnessView(s(b.id), s(b.proof)); }, accept: b => vault.accept(s(b.id), s(b.proof)), decline: b => vault.decline(s(b.id), s(b.proof)),
-    review: b => vault.review(s(b.id), s(b.proof), s(b.proofId), b.ok === true), open: b => vault.open(s(b.id), s(b.proof)),
+  // Somebody who is logged in is never slowed down, so no flood can stand between the owner and QUIT.
+  return serve({ '/': ['owner.html', 'text/html'], '/owner.js': ['owner.js', 'text/javascript'] }, pages, req => limit(caller(req)) || login.has(req) ? 0 : 429, async (path, req, send) => {
+    const [kind, act] = path.split('/');
+    if (kind === 'auth') {
+      if (act === 'me') return send(200, { claimed: login.claimed, in: login.has(req), standIn: vault.standIn, witnessUrl });
+      if (act === 'claim' || act === 'login') { if (!guess(caller(req))) return send(429, { error: 'SLOW_DOWN' }); const b = await body(req, 4096); return send(200, { ok: true }, { 'set-cookie': cookie(act === 'claim' ? await login.claim(s(b.code), s(b.pass)) : await login.login(s(b.pass)), WEEK / 1e3) }); }
+      if (act === 'logout' && login.has(req)) { login.forget(); return send(200, { ok: true }, { 'set-cookie': cookie('', 0) }); }
+    }
+    if (kind !== 'owner') return send(404, { error: 'NOT_FOUND' }); if (!login.has(req)) return send(401, { error: 'LOG_IN' }); if (!Object.hasOwn(OWNER, act)) return send(404, { error: 'NOT_FOUND' });
+    send(200, await OWNER[act](await body(req, act === 'propose' ? 9e6 : 4096)));
+  }, 60);
+}
+
+/** Shut by itself unless a contract needs a witness, and shut on Fly as well until scripts/witness-door.mjs opens it. */
+export function witnessServer(vault: Vault, pages: string, now = Date.now) {
+  const limit = limiter(30, 120, now), WITNESS: Record<string, (id: string, proof: string, b: In) => unknown> = {
+    state: async (id, proof) => { vault.witnessView(id, proof); await vault.tick(); return vault.witnessView(id, proof); }, accept: (id, proof) => vault.accept(id, proof), decline: (id, proof) => vault.decline(id, proof),
+    review: (id, proof, b) => vault.review(id, proof, s(b.proofId), b.ok === true), open: (id, proof) => vault.open(id, proof),
   };
-  return createServer(async (req, res) => {
-    const path = (req.url ?? '').split('?')[0], send = (code: number, v: unknown, more = {}) => { res.writeHead(code, { ...HEADERS, 'content-type': 'application/json', ...more }).end(JSON.stringify(v ?? { ok: true })); };
-    try {
-      const page = files.get(path); if (page) return void (req.method === 'GET' || req.method === 'HEAD' ? res.writeHead(200, { ...HEADERS, 'content-type': page.type + '; charset=utf-8' }).end(page.data) : send(405, { error: 'NO' }));
-      const m = /^\/api\/(auth|owner|witness)\/([a-z]+)$/.exec(path); if (!m) return send(404, { error: 'NOT_FOUND' });
-      if (req.method !== 'POST') return send(405, { error: 'POST_ONLY' });
-      if (req.headers['sec-fetch-site'] !== undefined && req.headers['sec-fetch-site'] !== 'same-origin') return send(403, { error: 'CROSS_SITE' });
-      if (m[1] === 'auth') {
-        const b = await body(req, 4096);
-        if (m[2] === 'me') return send(200, { claimed: login.claimed, in: login.has(req), standIn: vault.standIn });
-        if (m[2] === 'claim' || m[2] === 'login') return send(200, { ok: true }, { 'set-cookie': cookie(m[2] === 'claim' ? await login.claim(s(b.code), s(b.pass)) : await login.login(s(b.pass)), WEEK / 1e3) });
-        if (m[2] === 'logout' && login.has(req)) { login.forget(); return send(200, { ok: true }, { 'set-cookie': cookie('', 0) }); }
-        return send(404, { error: 'NOT_FOUND' });
-      }
-      if (m[1] === 'owner' && !login.has(req)) return send(401, { error: 'LOG_IN' });
-      const act = m[1] === 'owner' ? OWNER : WITNESS; if (!Object.hasOwn(act, m[2])) return send(404, { error: 'NOT_FOUND' });
-      send(200, await act[m[2]](await body(req, m[2] === 'propose' ? 9e6 : 8192)));
-    } catch (e) { if (e instanceof Refused) return send(e.code, { error: e.message }); console.error('request failed:', path, (e as Error).name); send(500, { error: 'BROKEN' }); } // never the message or the body: they could hold a secret
+  return serve({ '/w': ['witness.html', 'text/html'], '/witness.js': ['witness.js', 'text/javascript'] }, pages, req => !limit(caller(req)) ? 429 : vault.wantsWitness ? 0 : 404, async (path, req, send) => {
+    const act = path.startsWith('witness/') ? path.slice(8) : ''; if (!Object.hasOwn(WITNESS, act)) return send(404, { error: 'NOT_FOUND' }); const b = await body(req, 4096); send(200, await WITNESS[act](s(b.id), s(b.proof), b));
   });
 }

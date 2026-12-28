@@ -3,7 +3,7 @@ import { lock, newShare, proofOf, toB64, fromB64 } from './split.js';
 /** @param {string} id @returns {any} */
 const $ = id => document.getElementById(id);
 const say = (/** @type {string} */ t) => { $('say').textContent = t; }, show = (/** @type {string} */ id, /** @type {boolean} */ on) => { $(id).hidden = !on; };
-const WORDS = /** @type {Record<string, string>} */ ({ LOG_IN: 'Log in first.', WRONG_CODE: 'That is not the setup code.', WRONG_PASSPHRASE: 'Wrong passphrase.', PASSPHRASE_TOO_SHORT: 'Use 12 characters or more.', STORAGE_DOWN: 'The storage did not answer, so nothing has started. Try again.', DUPLICATE: 'You already handed that in.', ALREADY_KEPT: 'That day is already kept.', TOO_LATE: 'That day is closed.', BAD_REPO: 'Write the repository as owner/name.', BAD_TERMS: 'The miss limit cannot be more than the number of days.' });
+const WORDS = /** @type {Record<string, string>} */ ({ LOG_IN: 'Log in first.', WRONG_CODE: 'That is not the setup code.', WRONG_PASSPHRASE: 'Wrong passphrase.', PASSPHRASE_TOO_SHORT: 'Use 12 characters or more.', STORAGE_DOWN: 'The storage did not answer, so nothing has started. Try again.', SLOW_DOWN: 'Too many tries. Wait a minute.', ENDING_PENDING: 'The last deal is not closed in Box yet. Wait a little.', HISTORY_DAMAGED: 'The record in Box does not match. Only Quit works now.', REPO_NOT_PUBLIC: 'GitHub did not show that repository. It must be public, and GitHub must be reachable.', DUPLICATE: 'You already handed that in.', ALREADY_KEPT: 'That day is already kept.', TOO_LATE: 'That day is closed.', BAD_REPO: 'Write the repository as owner/name.', BAD_TERMS: 'The miss limit cannot be more than the number of days.' });
 /** @param {string} path @param {object} [data] @returns {Promise<any>} */
 async function call(path, data = {}) {
   const r = await fetch('/api/' + path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(data) }), v = await r.json();
@@ -13,10 +13,13 @@ async function call(path, data = {}) {
 const on = (id, type, f) => $(id).addEventListener(type, async (/** @type {Event} */ e) => { e.preventDefault(); try { await f(e); } catch (x) { say(/** @type {Error} */ (x).message); } });
 const SAID = /** @type {Record<string, string>} */ ({ NONE: 'No deal yet.', AWAITING_WITNESS: 'Waiting for your friend to accept. Nothing counts until they do.', ACTIVE: 'The deal is on.', FINAL_WARNING: 'Final warning. After 24 hours your friend may open the photo.', RELEASED: 'You kept your word. VAULT destroyed its half of the key.', REVEALED: 'Your friend may open the photo now. Quit still destroys the key.', QUIT: 'You quit. VAULT destroyed its half of the key. The unreadable file stays in Box until you delete it.', DECLINED: 'Your friend said no. VAULT destroyed its half of the key.' });
 
+let door = '', again = 0;
 async function refresh() {
-  const me = await call('auth/me'); show('standIn', me.standIn); show('gate', !me.in); show('codeRow', !me.claimed); $('gateTitle').textContent = me.claimed ? 'Log in' : 'First visit: choose a passphrase';
+  const me = await call('auth/me'); door = me.witnessUrl; show('standIn', me.standIn); show('gate', !me.in); show('codeRow', !me.claimed); $('gateTitle').textContent = me.claimed ? 'Log in' : 'First visit: choose a passphrase';
   if (!me.in) { show('now', false); show('make', false); return; }
   const c = await call('owner/contract'), over = ['NONE', 'RELEASED', 'REVEALED', 'QUIT', 'DECLINED'].includes(c.phase);
+  clearTimeout(again); if (c.endingPending) again = setTimeout(() => refresh().catch(() => {}), 20000); // staying awake while the ending is not in Box yet
+  show('pending', c.endingPending); show('silent', c.boxSilent && !c.endingPending); show('broken', c.damaged);
   show('now', true); show('make', over); $('phase').textContent = SAID[c.phase] + (c.warningEndsAt ? ' It ends ' + new Date(c.warningEndsAt).toLocaleString() + '.' : '');
   $('days').replaceChildren(...c.dates.map((/** @type {string} */ d, /** @type {number} */ i) => { const li = document.createElement('li'); li.textContent = d + ': ' + c.results[i].toLowerCase(); return li; }));
   const open = c.dates.map((/** @type {string} */ d, /** @type {number} */ i) => ({ d, i })).filter((/** @type {{i: number}} */ { i }) => i === c.day - 1 || c.results[i] === 'MISSED');
@@ -31,7 +34,7 @@ let armed = false;
 on('quit', 'click', async () => {
   if (!armed) { armed = true; $('quit').textContent = 'Press again to quit'; setTimeout(() => { armed = false; $('quit').textContent = 'Quit'; }, 6000); return; }
   const r = await call('owner/quit'); armed = false; $('quit').textContent = 'Quit'; show('invite', false); await refresh();
-  say(r.marked ? 'Done. The key is destroyed on VAULT.' : 'Done. The key is destroyed on VAULT. Box did not answer, so the outside mark will be retried.');
+  say(r.marked ? 'Done. The key is destroyed on VAULT, and the ending is recorded in Box.' : 'The key is destroyed on VAULT. The ending is not in Box yet. Keep this page open.');
 });
 
 /** Draws the photo smaller, which also drops its location and camera data. @param {ImageBitmap} img @param {number} max */
@@ -46,7 +49,7 @@ on('makeForm', 'submit', async () => {
   const box = toB64(await lock(fromB64(V), W, id, new Uint8Array(await /** @type {Blob} */ (blob).arrayBuffer()))), hash = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(await proofOf(W, id))));
   const confirm = Object.fromEntries(['mine', 'silly', 'nobodyElse', 'notIntimate'].map(k => [k, $(k).checked]));
   await call('owner/propose', { id, box, picture: { w, h, rgb }, check: [...hash].map(b => b.toString(16).padStart(2, '0')).join(''), terms: { tz: Intl.DateTimeFormat().resolvedOptions().timeZone, days: Number($('dayCount').value), missLimit: Number($('missLimit').value), proof: $('proofKind').value, target: Number($('target').value), repo: $('repo').value.trim(), confirm } });
-  $('link').textContent = location.origin + '/w#' + id + '.' + toB64(W); show('invite', true); $('makeForm').reset(); $('preview').hidden = true; await refresh(); $('invite').scrollIntoView(); say('Locked. Send the link to your friend.');
+  $('link').textContent = (door || location.origin) + '/w#' + id + '.' + toB64(W); show('invite', true); $('makeForm').reset(); $('preview').hidden = true; await refresh(); $('invite').scrollIntoView(); say('Locked. Send the link to your friend.');
 });
 on('copy', 'click', async () => { await navigator.clipboard.writeText($('link').textContent); say('Copied. It is not saved anywhere else.'); });
 refresh().catch(e => say(e.message));

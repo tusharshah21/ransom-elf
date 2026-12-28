@@ -5,11 +5,11 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { chromium, devices } from 'playwright';
 import { folder } from '../vault/folder.ts';
-import { ownerServer } from '../vault/owner.ts';
+import { ownerServer, witnessServer } from '../vault/owner.ts';
 import { Vault } from '../vault/vault.ts';
 
 const out = 'docs/shots', root = mkdtempSync(join(tmpdir(), 'play-')), box = mkdtempSync(join(tmpdir(), 'playbox-')); mkdirSync(out, { recursive: true }); let t = Date.now();
-const vault = new Vault(root, folder(box), null, () => t), srv = ownerServer(vault, root, 'vault/pages'); await new Promise(r => srv.listen(0, 'localhost', r)); const url = 'http://localhost:' + srv.address().port;
+const vault = new Vault(root, folder(box), null, () => t), door = witnessServer(vault, 'vault/pages'); await new Promise(r => door.listen(0, 'localhost', r)); const srv = ownerServer(vault, root, 'vault/pages', 'http://localhost:' + door.address().port); await new Promise(r => srv.listen(0, 'localhost', r)); const url = 'http://localhost:' + srv.address().port;
 const b = await chromium.launch(), sent = [], errors = [], ok = m => console.log('ok  ' + m);
 async function person(o = {}) { const p = await (await b.newContext(o)).newPage(); p.on('request', r => sent.push(r.url() + '\n' + JSON.stringify(r.headers()) + '\n' + (r.postData() ?? ''))); p.on('pageerror', e => errors.push(e.message)); return p; }
 const says = (p, re) => p.waitForFunction(s => new RegExp(s).test(document.body.innerText), re.source);
@@ -28,4 +28,4 @@ try {
   const hex = Buffer.from(W, 'base64url').toString('hex'); for (const s of sent) assert.ok(!s.includes(W) && !s.includes(hex) && !s.includes(jpg.toString('base64url').slice(200, 260)), 'W or the photo left a browser');
   const dir = join(root, 'contracts', vault.id); for (const [d, f] of [...readdirSync(dir).map(f => [dir, f]), ...readdirSync(box).map(f => [box, f])]) { const x = readFileSync(join(d, f)); assert.ok(!x.includes(W) && !x.includes(Buffer.from(W, 'base64url')) && !x.includes(Buffer.from([0xff, 0xd8, 0xff]))); } ok(sent.length + ' browser requests and every file on VAULT and in the mock Box searched: no W, no photo');
   assert.deepEqual(errors, []); ok('no page errors');
-} finally { await b.close(); srv.close(); srv.closeAllConnections(); }
+} finally { await b.close(); for (const x of [srv, door]) { x.close(); x.closeAllConnections(); } }

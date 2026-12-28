@@ -1,7 +1,7 @@
 // Creates (if missing) and fills exactly two Sprites. Limits, labels and the idle policy are set and read back before any code is sent.
-// Use: node scripts/deploy.mjs <fly org> <owner time zone> <box folder id, or stand-in>
+// Use: node scripts/deploy.mjs <fly org> <owner time zone> <name of the folder in Box, or stand-in>
 import { APP, DATA, ELF, VAULT, change, facts, fly, inside, spent } from './fly.mjs';
-const [, tz, box] = process.argv.slice(2); if (!tz || !(box === 'stand-in' || /^\d+$/.test(box ?? ''))) throw new Error('use: node scripts/deploy.mjs <fly org> <time zone> <box folder id, or stand-in>');
+const [, tz, box] = process.argv.slice(2); if (!tz || !/^[\w-]+$/.test(box ?? '')) throw new Error('use: node scripts/deploy.mjs <fly org> <time zone> <name of the folder in Box, or stand-in>');
 const must = (ok, what) => { if (!ok) throw new Error(what + '. Stopping.'); console.log('ok  ' + what.replace(/ is not /, ' is ')); };
 const names = fly('list', '').split('\n').map(s => s.trim().split(/\s+/)[0]);
 for (const [name, cents] of [[ELF, 275], [VAULT, 100]]) {
@@ -12,11 +12,12 @@ for (const [name, cents] of [[ELF, 275], [VAULT, 100]]) {
 spent();
 for (const s of [ELF, VAULT]) { must(Number(/^v(\d+)/.exec(inside(s, [], 'node', '--version').trim())?.[1]) >= 24, s + ' Node is not 24 or newer'); inside(s, [], 'sudo', '-n', 'rm', '-rf', APP); inside(s, [], 'mkdir', '-p', APP); }
 fly('file push', '', '-r', '-p', './vault', './package.json', VAULT + ':' + APP + '/'); fly('file push', '', '-r', '-p', './elf', './dist', './package.json', ELF + ':' + APP + '/');
-fly('services register', '', VAULT, 'owner', '--port', '8080', '--cwd', APP, '-e', 'VAULT_HOST=0.0.0.0', '-e', 'VAULT_DATA=' + DATA, ...(box === 'stand-in' ? [] : ['-e', 'BOX_FOLDER=' + box]), '--description', 'Pages for the owner and the witness', '--', 'node', 'vault/main.ts');
-fly('services register', '', VAULT, 'status', '--port', '8081', '--description', 'Read-only contract status for ELF');
-// Fly does not let the default `http` service be removed. It stays private and nobody has a grant for it; attack.mjs tries it.
-fly('config update', '', VAULT, '--public-service', 'owner', '--private-service', 'status'); fly('config update', '', ELF, '--url-auth', 'sprite'); // ELF stays private until every attack has failed
-const at = facts(VAULT).services, owner = at.owner.public_url, status = at.status.internal_url; must(owner && status, 'the addresses from Fly is not complete');
+// Ports first, so Fly can say what their addresses are. Fly does not let the default `http` service be removed: it is pointed at a port where nothing listens.
+for (const [name, port, what] of [['status', '8081', 'Read-only contract status for ELF'], ['witness', '8082', 'Pages for the witness, shut unless a contract needs them'], ['http', '9', 'Nothing']]) fly('services register', '', VAULT, name, '--port', port, '--description', what);
+const witness = facts(VAULT).services.witness.public_url;
+fly('services register', '', VAULT, 'owner', '--port', '8080', '--cwd', APP, '-e', 'VAULT_HOST=0.0.0.0', '-e', 'VAULT_DATA=' + DATA, '-e', 'WITNESS_URL=' + witness, ...(box === 'stand-in' ? [] : ['-e', 'BOX=' + box]), '--description', 'Pages for the owner. Private.', '--', 'node', 'vault/main.ts');
+fly('config update', '', VAULT, '--private-service', 'owner', '--private-service', 'status', '--private-service', 'witness'); fly('config update', '', ELF, '--url-auth', 'sprite'); // ELF stays private until the gate passes; witness-door.mjs opens the witness service
+const at = facts(VAULT).services, owner = at.owner.public_url, status = at.status.internal_url; must(owner && status && witness, 'the addresses from Fly is not complete');
 fly('services register', '', ELF, 'http', '--port', '8080', '--cwd', APP, '-e', 'HOST=0.0.0.0', '-e', 'PORT=8080', '-e', 'VAULT_STATUS=' + status, '-e', 'OWNER_URL=' + owner + '/', ...(box === 'stand-in' ? ['-e', 'BOX_STAND_IN=1'] : []), '--', 'node', 'elf/server.ts');
 if (!fly('grants list', '').includes('elf-reads-status')) fly('grants create', '', 'elf-reads-status', '--service', 'status', '--source-label', ELF, '--target-label', VAULT, '--description', 'ELF may read the contract status and nothing else');
 if (!fly('automations list', '', VAULT).includes('daily')) fly('automations create', '', VAULT, 'daily', '--cron', '5 0 * * *', '--timezone', tz, '--wake', '--timeout', '1m'); // waking starts the service, and the service looks at the clock when it starts
