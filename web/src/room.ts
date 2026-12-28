@@ -153,8 +153,8 @@ export function makeRoom(feed: THREE.Texture, hostage: HTMLCanvasElement) {
   const note = mesh(board, curl(2.35, 2.75, 0.42), new THREE.MeshStandardMaterial({ map: noteT, roughness: 0.95, side: THREE.DoubleSide }), [-0.72, 0.62, 0.09], [0, 0, 0.045]);
   let noteText = '';
   function setNote(text: string) { if (text === noteText) return; noteText = text; const g = noteC.getContext('2d')!; g.fillStyle = '#e6d9b8'; g.fillRect(0, 0, 700, 820); g.strokeStyle = 'rgba(90,130,170,.35)'; g.lineWidth = 2; for (let y = 60; y < 820; y += 44) { g.beginPath(); g.moveTo(0, y); g.lineTo(700, y); g.stroke(); } g.fillStyle = 'rgba(120,70,20,.18)'; g.beginPath(); g.arc(560, 700, 70, 0, 7); g.arc(560, 700, 60, 0, 7, true); g.fill(); let size = 104; const lines = (z: number) => { let n = 1, l = 0; for (const w of text.split(' ')) { if (l && (l + 1 + w.length) * z * 0.86 > 620) { n++; l = w.length; } else l += (l ? 1 : 0) + w.length; } return n; }; while (lines(size) * size * 1.38 > 690 || Math.max(...text.split(' ').map(w => w.length)) * size * 0.86 > 640) size -= 4; ransom(g, text, 40, 44, 620, size); noteT.needsUpdate = true; note.scale.setScalar(1.12); }
-  const polC = canvas(300, 350, g => { g.fillStyle = '#f7f1e2'; g.fillRect(0, 0, 300, 350); g.imageSmoothingEnabled = false; g.drawImage(hostage, 20, 20, 260, 260); g.fillStyle = '#26211f'; g.font = '700 27px ' + HAND; g.textAlign = 'center'; g.fillText('the hostage', 150, 325); });
-  mesh(board, curl(1.12, 1.32, 0.16), paper(polC), [1.22, 1.18, 0.1], [0, 0, -0.1]);
+  const drawPol = (g: CanvasRenderingContext2D, hostage: HTMLCanvasElement) => { g.fillStyle = '#f7f1e2'; g.fillRect(0, 0, 300, 350); g.imageSmoothingEnabled = false; g.drawImage(hostage, 20, 20, 260, 260); g.fillStyle = '#26211f'; g.font = '700 27px ' + HAND; g.textAlign = 'center'; g.fillText('the hostage', 150, 325); };
+  const polC = canvas(300, 350, g => drawPol(g, hostage)), pol = mesh(board, curl(1.12, 1.32, 0.16), paper(polC), [1.22, 1.18, 0.1], [0, 0, -0.1]);
   const pin = (x: number, y: number, c: string) => mesh(board, new THREE.SphereGeometry(0.065, 12, 10), new THREE.MeshPhysicalMaterial({ color: c, roughness: 0.3, clearcoat: 1 }), [x, y, 0.2]);
   pin(-0.75, 1.93, '#ff4f4f'); pin(1.22, 1.78, '#ffce3a'); pin(1.2, -0.02, '#3ac0ff'); pin(-1.5, -1.0, '#7be05a');
   yarn(board, [[-0.75, 1.93, 0.24], [0.2, 1.8, 0.22], [1.22, 1.78, 0.24]], 0.014, '#d01f2d', 14); yarn(board, [[1.22, 1.78, 0.24], [1.32, 0.9, 0.3], [1.2, -0.02, 0.24]], 0.014, '#d01f2d', 14); yarn(board, [[1.2, -0.02, 0.24], [-0.1, -0.6, 0.24], [-1.5, -1.0, 0.24]], 0.014, '#d01f2d', 14);
@@ -314,6 +314,7 @@ export function makeRoom(feed: THREE.Texture, hostage: HTMLCanvasElement) {
   const smoothT = (x: number) => clamp((x - 0.75) / 0.25);
 
   return {
+    setHostage: (c: HTMLCanvasElement) => { drawPol(polC.getContext('2d')!, c); (pol.material as THREE.MeshStandardMaterial).map!.needsUpdate = true; },
     scene, parts, screen, knobs, layout, update, addTape, tapes, setNote, setDays, setTyped, setProof, osdC, osdT,
     phoneTip: () => handset.getWorldPosition(new V()),
     setBurn: (b: number) => { burn = clamp(b); }, lift: (v: number) => { lift.v = v; }, ring: () => { lift.ring = 2.2; },

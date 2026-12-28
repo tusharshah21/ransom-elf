@@ -218,7 +218,8 @@ export function makeNibs(hostage: HTMLCanvasElement) {
   mesh(watch, new THREE.CylinderGeometry(0.075, 0.075, 0.035, 20), new THREE.MeshStandardMaterial({ color: '#e3b645', metalness: 0.9, roughness: 0.3 }), [0, 0, 0.12], [Math.PI / 2, 0, 0]);
   mesh(watch, new THREE.CircleGeometry(0.062, 20), new THREE.MeshStandardMaterial({ map: tex(canvas(64, 64, g => { g.fillStyle = '#fff6da'; g.fillRect(0, 0, 64, 64); g.strokeStyle = '#111'; g.lineWidth = 5; g.beginPath(); g.moveTo(32, 32); g.lineTo(32, 10); g.moveTo(32, 32); g.lineTo(20, 24); g.stroke(); })), emissive: '#554422' }), [0, 0, 0.14]);
   // props
-  const photoC = canvas(300, 360, (g) => { g.fillStyle = '#f6f0df'; g.fillRect(0, 0, 300, 360); g.imageSmoothingEnabled = false; g.drawImage(hostage, 22, 22, 256, 256); g.fillStyle = '#a3211c'; g.font = '700 30px ' + HAND; g.textAlign = 'center'; g.fillText('proof of life', 150, 326); });
+  const drawPhoto = (g: CanvasRenderingContext2D, hostage: HTMLCanvasElement) => { g.fillStyle = '#f6f0df'; g.fillRect(0, 0, 300, 360); g.imageSmoothingEnabled = false; g.drawImage(hostage, 22, 22, 256, 256); g.fillStyle = '#a3211c'; g.font = '700 30px ' + HAND; g.textAlign = 'center'; g.fillText('proof of life', 150, 326); };
+  const photoC = canvas(300, 360, g => drawPhoto(g, hostage));
   const photo = mesh(HR.g, new THREE.PlaneGeometry(0.52, 0.62), paper(photoC, { emissive: '#ffffff', emissiveMap: tex(photoC), emissiveIntensity: 0.04 }), [0, -0.36, 0.07], [0, 0, Math.PI]);
   const seat = mesh(chair, new THREE.PlaneGeometry(0.5, 0.6), photo.material as THREE.Material, [0, 0.86, -0.1], [-0.12, 0, 0.03]);
   for (const y of [0.72, 0.86, 1.0]) mesh(chair, new THREE.TorusGeometry(0.29, 0.014, 6, 30), felt('#c8402f', 5), [0, y, -0.12], [Math.PI / 2 + range(-0.12, 0.12), range(-0.12, 0.12), 0], [1, 0.42, 1]);
@@ -349,5 +350,6 @@ export function makeNibs(hostage: HTMLCanvasElement) {
 
   function frame(tight: number) { cam.position.set(0, 1.85, 3.45 - tight * 0.3); cam.lookAt(0, 1.4 + tight * 0.1, 0.2); cam.updateMatrixWorld(); }
   frame(0);
-  return { scene, cam, update, play, skip: (s: number) => { t0 -= s; dur += s; }, clearPatches() { for (const p of patches) torso.remove(p.g); patches.length = 0; }, addPatch, shamePatch, patches, setDate, setTape, frame, setMood: (m: number) => { mood = m; }, setStress: (s: number) => { stress = s; }, busy: () => !!done, get act() { return act; }, spot: (id: number) => patches.find(p => p.id === id) };
+  return {
+    setHostage: (c: HTMLCanvasElement) => { drawPhoto(photoC.getContext('2d')!, c); const m = photo.material as THREE.MeshStandardMaterial; m.map!.needsUpdate = m.emissiveMap!.needsUpdate = true; }, scene, cam, update, play, skip: (s: number) => { t0 -= s; dur += s; }, clearPatches() { for (const p of patches) torso.remove(p.g); patches.length = 0; }, addPatch, shamePatch, patches, setDate, setTape, frame, setMood: (m: number) => { mood = m; }, setStress: (s: number) => { stress = s; }, busy: () => !!done, get act() { return act; }, spot: (id: number) => patches.find(p => p.id === id) };
 }

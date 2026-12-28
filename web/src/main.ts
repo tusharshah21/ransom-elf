@@ -1,13 +1,17 @@
 import { respond, type Mood, type Tape } from '../../elf/nibs.ts';
-import { CALM, clamp } from './felt.ts';
-import * as vault from './mockVault.ts';
+import { CALM, canvas, clamp } from './felt.ts';
+import * as live from './liveVault.ts';
+import * as demo from './mockVault.ts';
 import type { Act } from './nibs.ts';
 import { fx, isMuted, mouthAt, mute, say, unlock, type Line } from './sound.ts';
 import { dolly, moved, nibs, patchUnder, perf, prop, renderer, room, run, shake } from './stage.ts';
 
 const $ = <T extends HTMLElement>(q: string) => document.querySelector<T>(q)!;
 const cap = $('#caption'), slip = $<HTMLFormElement>('#slip'), plea = $<HTMLInputElement>('#plea');
-$('#mock').textContent = 'MOCK elf, voice, vault and hostage';
+/** `?live` shows the real contract. Anything else is judge mode: made-up data, in this browser only, with no way to reach a real contract. */
+const LIVE = new URLSearchParams(location.search).has('live'), vault: Pick<typeof demo, 'now' | 'status' | 'today'> & { results(): string[] } = LIVE ? live : demo;
+$('#mock').textContent = LIVE ? 'MOCK elf and voice. VAULT is real' : 'MOCK elf, voice, vault and hostage';
+const toVault = () => { if (live.owner()) location.assign(live.owner()); else caption('VAULT did not answer yet. Try again in a moment.', true); };
 
 let tapes: Tape[] = [], turn = 0, line: Line | null = null, over = false, idleAt = 26, clockNow = 0, job = 0, osd = '', seenDay = -1;
 let tapeProps: ReturnType<typeof prop>[] = [];
@@ -98,8 +102,8 @@ const volP = prop(room.knobs[1], 'Sound on or off', () => { unlock(); mute(!isMu
 const boardP = prop(room.parts.board, '', () => { unlock(); caption(tally()); }, true);
 
 // ---------- proof ----------
-prop(room.parts.proof, 'I did it today: hand in proof (mock)', async () => {
-  unlock(); closeQuit(); if (over) return; const r = vault.prove(); room.stampDown(); await wait(0.36); fx.coal(); shake(0.3);
+prop(room.parts.proof, LIVE ? 'Go to VAULT: make a deal or hand in proof' : 'I did it today: hand in proof (mock)', async () => {
+  unlock(); closeQuit(); if (LIVE) return toVault(); if (over) return; const r = demo.prove(); room.stampDown(); await wait(0.36); fx.coal(); shake(0.3);
   if (r.refused) { void speak(r.refused === 'ALREADY_KEPT' ? 'Yes, yes, you did it. Once was plenty.' : 'Too late for proof. The last day is the last day.', 'talk'); return; }
   room.setProof('APPROVED'); fx.good(); const e = r.effects; refresh(); if (e.includes('RETURN_PHOTO')) return ending('RELEASED');
   void speak(['You did it? On purpose? Disgusting. Well done. I hate it.', 'No. No! I had a whole poster planned.', 'Proper proof, with a stamp. I need to sit in the dark for a bit.'][vault.today() % 3], 'good');
@@ -107,9 +111,9 @@ prop(room.parts.proof, 'I did it today: hand in proof (mock)', async () => {
 
 // ---------- time machine ----------
 const clockP = prop(room.parts.clock, 'Time machine (demo): skip one day', async () => {
-  unlock(); closeQuit(); if (over) return begin();
+  unlock(); closeQuit(); if (LIVE) return; if (over) return begin();
   fx.wind(); room.spin(); room.glitch(1); caption('TIME MACHINE (demo): skipping one day'); const d = vault.today(); await wait(CALM ? 0.2 : 0.75);
-  const e = vault.skipDay(), res = vault.results()[d]; refresh();
+  const e = demo.skipDay(), res = vault.results()[d]; refresh();
   if (e.includes('SHOW_WITNESS')) return ending('REVEALED');
   if (e.includes('RETURN_PHOTO')) return ending('RELEASED');
   if (e.includes('WARN_BOTH')) { fx.coal(); fx.sting(); shake(0.7); room.setNote('Final warning. 24 hours'); void speak('That is all your coal. Twenty four hours. Then your friend may open the envelope. I do not decide that. Nobody down here does.', 'warn'); return; }
@@ -120,9 +124,10 @@ const clockP = prop(room.parts.clock, 'Time machine (demo): skip one day', async
 // ---------- QUIT: no elf, no pleading, one glass lid against accidents ----------
 const closeQuit = () => { if (room.isQuitOpen() && !over) { room.quitOpen(false); quitP.say('QUIT: lift the glass'); } };
 const quitP = prop(room.parts.quit, 'QUIT: lift the glass', () => {
-  unlock(); if (over) return;
-  if (!room.isQuitOpen()) { room.quitOpen(true); fx.glass(); quitP.say('Pull to QUIT. This destroys the key.'); caption('Pull the lever to quit. The key is destroyed and nobody ever sees the photo. Press Escape to close the glass.', true); return; }
-  vault.quit(); room.quitPull(true); fx.lever(); shake(0.8); void ending('QUIT');
+  unlock(); if (over && !LIVE) return;
+  if (!room.isQuitOpen()) { room.quitOpen(true); fx.glass(); quitP.say(LIVE ? 'Pull to open the QUIT page on VAULT' : 'Pull to QUIT. This destroys the key.'); caption(LIVE ? 'Pull the lever to go to the QUIT page on VAULT. It works without me. Press Escape to close the glass.' : 'Pull the lever to quit. The key is destroyed and nobody ever sees the photo. Press Escape to close the glass.', true); return; }
+  if (LIVE) { room.quitPull(true); fx.lever(); return toVault(); } // QUIT itself is a page on VAULT, so nothing here can fake it or block it
+  demo.quit(); room.quitPull(true); fx.lever(); shake(0.8); void ending('QUIT');
 });
 
 // ---------- endings ----------
@@ -141,7 +146,7 @@ async function ending(kind: 'RELEASED' | 'REVEALED' | 'QUIT') {
 }
 function begin() {
   job++; over = false; tapes = []; seenDay = -1; line = null; tapeProps.forEach(p => p.gone()); tapeProps = []; room.clearTapes(); nibs.clearPatches(); room.curtain(false); room.quitPull(false); room.quitOpen(false); quitP.say('QUIT: lift the glass'); clockP.say('Time machine (demo): skip one day'); dolly(0);
-  vault.start(); refresh(); room.setNote(NOTES[0]); room.ring(); if (!isMuted()) fx.ring(); idleAt = clockNow + 22;
+  if (!LIVE) demo.start(); refresh(); room.setNote(NOTES[0]); room.ring(); if (!isMuted()) fx.ring(); idleAt = clockNow + 22;
   caption('The phone is ringing. Hold it down and plead, or just start typing.');
 }
 const IDLE = ['Tick. Tock. Felt hands, real deadline.', 'I can hear you not doing it.', 'The hostage says hello. The hostage also says hurry.', 'I knitted the hostage a small chair. You are welcome.', 'Go on, ring me. I do love a story.'];
@@ -158,11 +163,23 @@ function drawOsd() {
   room.osdT.needsUpdate = true;
 }
 
+/** Live: read the facts, dress the room to match, and look again every minute while somebody is watching. */
+async function follow() {
+  const before = live.reachable() ? live.status().phase : '', had = live.picture()?.rgb; await live.load(); const s = live.status(), p = live.picture();
+  if (p && p.rgb !== had) { const px = Uint8Array.from(atob(p.rgb), c => c.charCodeAt(0)), c = canvas(p.w, p.h, g => { const d = g.createImageData(p.w, p.h); for (let i = 0; i < p.w * p.h; i++) { d.data.set(px.subarray(i * 3, i * 3 + 3), i * 4); d.data[i * 4 + 3] = 255; } g.putImageData(d, 0, 0); }); room.setHostage(c); nibs.setHostage(c); }
+  if (!live.reachable()) return caption('VAULT did not answer. That never counts against you.', true);
+  refresh(); if (s.phase === before) return;
+  if (s.phase === 'NONE' || s.phase === 'DECLINED') { room.setNote('No hostage. No fun'); caption('There is no deal on VAULT yet. Press the I DID IT card to go there and make one.'); }
+  else if (s.phase === 'AWAITING_WITNESS') { room.setNote('Waiting for your friend'); caption('Waiting for the witness to accept. Nothing counts until then.'); }
+  else if (s.phase === 'FINAL_WARNING') room.setNote('Final warning. 24 hours');
+  else if (s.phase !== 'ACTIVE') void ending(s.phase);
+}
 begin();
+if (LIVE) { room.parts.clock.visible = false; clockP.hidden = true; quitP.say('QUIT: lift the glass'); void follow(); setInterval(() => { if (!document.hidden) void follow(); }, 60e3); }
 run((dt, now) => {
   clockNow += dt; drawOsd();
   const s = vault.status(), left = (s.warningEndsAt ?? s.deadlineAt ?? 0) - vault.now(); if (!over) room.setBurn(clamp(1 - left / 864e5, 0.02, 0.995));
   if (!over && !holding && clockNow > idleAt && !slip.classList.contains('open') && !document.hidden) { idleAt = clockNow + 45; void speak(IDLE[turn++ % IDLE.length], 'talk'); }
   return mouthAt(line, now);
 });
-Object.assign(window, { elf: { patchUnder, nibs, room, renderer, vault, perf, hear, dolly, tapes: () => tapes } }); // for the playtest script
+Object.assign(window, { elf: { patchUnder, nibs, room, renderer, vault: LIVE ? live : demo, perf, hear, dolly, tapes: () => tapes } }); // for the playtest script

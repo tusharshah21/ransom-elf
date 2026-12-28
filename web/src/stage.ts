@@ -97,7 +97,7 @@ export function patchUnder(cx: number, cy: number): number | null {
 
 // ---------- frame ----------
 const timer = new THREE.Timer(); timer.connect(document);
-let still = 0, feedAt = 1, level = 0, spent = 0, counted = 0, lastAt = 0; export const perf = { frames: 0, dpr: () => dpr, level: () => level };
+let still = 0, feedAt = 1, level = 0, spent = 0, counted = 0, lastAt = 0, bad = 0; const bornAt = performance.now(); export const perf = { frames: 0, dpr: () => dpr, level: () => level };
 /** One notch cheaper each time the average falls under about 28 frames a second. Aims for a steady 30, never climbs back, so it cannot flicker. */
 function stepDown() {
   level++;
@@ -110,7 +110,7 @@ function stepDown() {
 export function run(tick: (dt: number, now: number) => number) {
   resize();
   renderer.setAnimationLoop(() => {
-    const t0 = performance.now(); if (level >= 2 && t0 - lastAt < 30) return; lastAt = t0; // an even 30 looks better than a wobbling 40
+    const t0 = performance.now(); if (level >= 2 && t0 - lastAt < 26) return; lastAt = t0; // an even 30 looks better than a wobbling 40
     timer.update(); const raw = timer.getDelta(), dt = clamp(raw, 0, 0.05), now = performance.now() / 1000;
     const mouth = tick(dt, now);
     feedAt += raw; const film30 = feedAt >= (level >= 4 ? 1 / 16 : 1 / 31); nibs.update(dt, mouth); room.update(dt, level < 3 && (!film30 || level >= 2)); // shadows and CCTV take turns
@@ -126,7 +126,7 @@ export function run(tick: (dt: number, now: number) => number) {
     if (film30) { feedAt = 0; renderer.toneMapping = THREE.NoToneMapping; renderer.setRenderTarget(feed); renderer.render(nibs.scene, nibs.cam); renderer.setRenderTarget(null); renderer.toneMapping = THREE.ACESFilmicToneMapping; }
     if (composer) { film!.uniforms.time.value = CALM ? 0.5 : now % 10; composer.render(raw); } else renderer.render(room.scene, camera);
     // drop resolution when the machine cannot keep up
-    perf.frames++; if (raw < 0.25 && perf.frames > 30) { spent += raw; counted++; }
-    if (spent > 2) { if (spent / counted > 0.036 && level < 4) stepDown(); spent = counted = 0; }
+    perf.frames++; if (raw < 0.25 && t0 - bornAt > 5000) { spent += raw; counted++; } // the first seconds are shader compiling, not the machine
+    if (spent > 2.5) { if (spent / counted > (level >= 2 ? 0.041 : 0.036)) { if (++bad >= 2 && level < 4) { stepDown(); bad = 0; } } else bad = 0; spent = counted = 0; }
   });
 }

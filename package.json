@@ -12,7 +12,8 @@
     "build": "tsc && vite build",
     "test": "node --test",
     "shots": "node scripts/shots.mjs",
-    "vault": "node vault/main.ts"
+    "vault": "node vault/main.ts",
+    "elf": "vite build && node elf/server.ts"
   },
   "dependencies": {
     "three": "^0.188.0"
