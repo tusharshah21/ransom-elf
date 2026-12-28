@@ -3,7 +3,14 @@
 import type { Status } from '../vault/rules.ts';
 
 export type Mood = 'new' | 'repeat' | 'talk' | 'gloat' | 'distress';
-export interface Tape { theme: string; label: string; text: string; times: number; /** When it was first used, in the room's own calendar. */ date?: string }
+export interface Tape { theme: string; label: string; text: string; times: number; /** When it was first used, by the room's own clock. */ at?: number; /** Its number in the archive, if it has one. */ type?: number }
+const COUNT = ['', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'], count = (n: number) => COUNT[n] ?? String(n);
+/** How long ago, the way a person would say it. */
+export function ago(ms: number) {
+  const s = ms / 1e3, m = Math.round(s / 60), h = Math.round(s / 3600), d = Math.round(s / 86400);
+  if (!(s >= 0)) return 'earlier'; if (s < 20) return 'a moment ago'; if (s < 45) return 'thirty seconds ago'; if (s < 75) return 'a minute ago'; if (s < 105) return 'ninety seconds ago';
+  if (m < 50) return count(m) + ' minutes ago'; if (h <= 1) return 'an hour ago'; if (h < 20) return count(h) + ' hours ago'; return d <= 1 ? 'yesterday' : count(d) + ' days ago';
+}
 export interface Reply { line: string; mood: Mood; tape: number | null }
 
 // Fixed text. No model writes this, and nothing funny happens until the caller says something else.
@@ -51,16 +58,17 @@ const FRESH: Record<string, string[]> = {
   people: ['Company. How awful. I hear it even had crisps.', 'A party. And did the party keep the promise? No. It had crisps.'],
   other: ['Ooh. New one. Hold still, I am sewing.', 'I have never heard that before and I would like to never hear it again.'],
 };
-const again = (t: Tape) => ['Stop. I know this tune. Tape says: "' + t.text + '". New hat, same excuse.', 'Wait. Wait. I have this one on cassette. "' + t.text + '". You are doing covers of yourself now.', 'That is excuse number ' + (t.times + 1) + ' wearing a moustache. Roll the tape. "' + t.text + '".'][t.times % 3];
+// His fallback when there is no model. The tape has just been played, so he does not read it out again.
+const again = (t: Tape, now: number) => ['Same excuse. New hat.', 'I have heard this one. ' + ago(now - (t.at ?? NaN)).replace(/^./, c => c.toUpperCase()) + '.', 'A cover version. The original was also bad.'][t.times % 3];
 
-export function respond(raw: string, tapes: readonly Tape[], status: Readonly<Status>, turn = 0, match?: number): { reply: Reply; tapes: Tape[] } {
+export function respond(raw: string, tapes: readonly Tape[], status: Readonly<Status>, turn = 0, match?: number, now = NaN): { reply: Reply; tapes: Tape[] } {
   const plea = raw.normalize('NFKC').replace(/\p{Cf}/gu, '').replace(/\p{Cc}/gu, ' ').trim().slice(0, 280), same = [...tapes];
   if (DISTRESS.test(plea)) return { reply: { line: CARE, mood: 'distress', tape: null }, tapes: same };
   if (!/[\p{L}\p{N}]/u.test(plea)) return { reply: { line: 'Heavy breathing. Bold. Try words.', mood: 'talk', tape: null }, tapes: same };
   if (TENDER.test(plea)) return { reply: { line: 'That one I do not sew on. Look after yourself first. If the deal is too much right now, the red lever ends it, no questions.', mood: 'talk', tape: null }, tapes: same };
   if (status.phase !== 'ACTIVE' && status.phase !== 'FINAL_WARNING') return { reply: { line: 'It is over, friend. The rules decided. They never once asked me.', mood: 'talk', tape: null }, tapes: same };
   const i = match ?? recall(plea, tapes); // Pinecone's answer when there is one
-  if (i >= 0) { const t = tapes[i]; same[i] = { ...t, times: t.times + 1 }; return { reply: { line: again(t), mood: 'repeat', tape: i }, tapes: same }; }
+  if (i >= 0) { const t = tapes[i]; same[i] = { ...t, times: t.times + 1 }; return { reply: { line: again(t, now), mood: 'repeat', tape: i }, tapes: same }; }
   const theme = themeOf(plea) ?? 'other', pool = FRESH[theme];
   same.push({ theme, label: label(plea), text: plea.slice(0, 90), times: 0 });
   return { reply: { line: pool[turn % pool.length], mood: 'new', tape: same.length - 1 }, tapes: same };

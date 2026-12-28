@@ -9,24 +9,30 @@ export interface Memory {
   /** Is the visitor's file in use? Only after scripts/seed.mjs has proved that deleting works. */
   file: boolean;
   type(v: number[]): Promise<Type | null>;
-  find(visit: string, v: number[]): Promise<{ text: string; date: string } | null>;
-  keep(visit: string, real: boolean, v: number[], text: string, date: string): Promise<void>;
+  /** An old excuse that means the same. `skip` lists the ones the page already has and has compared. */
+  find(visit: string, v: number[], type?: number, skip?: string[]): Promise<{ text: string; at: number; type?: number } | null>;
+  keep(visit: string, real: boolean, v: number[], text: string): Promise<void>;
   forget(what: { visit: string } | 'ended contract' | 'old'): Promise<void>;
 }
 /** The sweep runs at least every 6 hours, so nothing outlives 24. */
 export const MAX_AGE = 18 * 3600e3;
-/** First guesses. scripts/tune.mjs replaces them once Pinecone answers. */
-export const SAME = 0.86, KNOWN = 0.82;
+/** From scripts/tune.mjs. Two excuses of one archive type are the same excuse unless they are far apart. Of different types, they must be nearly word for word: short Hinglish sentences look alike to the model because they share their grammar. */
+export const SAME = 0.94, NEAR = 0.76, KNOWN = 0.85;
+export const alike = (score: number, a?: number, b?: number) => score >= SAME || (!!a && a === b && score >= NEAR);
 
 type Call = (s: Service, path: string, body: string) => Promise<Response>;
 export function memory(call: Call, file: boolean, now = Date.now): Memory {
-  const at = (p: string) => '/indexes/' + INDEX + p, send = async (p: string, b: object) => (await call('pinecone', at(p), JSON.stringify(b))).json() as Promise<{ matches?: { score: number; metadata?: Record<string, unknown> }[] }>;
-  const best = async (namespace: string, vector: number[], filter?: object) => (await send('/query', { namespace, vector, topK: 1, includeMetadata: true, ...(filter ? { filter } : {}) })).matches?.[0];
+  const at = (p: string) => '/indexes/' + INDEX + p, send = async (p: string, b: object) => (await call('pinecone', at(p), JSON.stringify(b))).json() as Promise<{ matches?: { score: number; values?: number[]; metadata?: Record<string, unknown> }[] }>;
+  const best = async (namespace: string, vector: number[], topK = 1, filter?: object, includeValues = false) => (await send('/query', { namespace, vector, topK, includeMetadata: true, includeValues, ...(filter ? { filter } : {}) })).matches ?? [];
   return {
     file,
-    async type(v) { const m = await best('archive', v); return m && m.score >= KNOWN ? { number: Number(m.metadata?.number), name: String(m.metadata?.name) } : null; },
-    async find(visit, v) { if (!file) return null; const m = await best('visitors', v, { visit: { $eq: visit } }); return m && m.score >= SAME ? { text: String(m.metadata?.text), date: String(m.metadata?.date) } : null; },
-    async keep(visit, real, values, text, date) { if (file) await send('/vectors/upsert', { namespace: 'visitors', vectors: [{ id: visit + '.' + now(), values, metadata: { visit, real, text, date, at: now() } }] }); },
+    async type(v) { const [m] = await best('archive', v); return m && m.score >= KNOWN ? { number: Number(m.metadata?.number), name: String(m.metadata?.name) } : null; },
+    async find(visit, v, type, skip = []) {
+      if (!file) return null; // the file holds words and time only, so the type of an old excuse is looked up again here
+      for (const m of await best('visitors', v, 25, { visit: { $eq: visit } }, true)) { const text = String(m.metadata?.text); if (m.score < NEAR || skip.includes(text)) continue; const old = m.score >= SAME || !m.values?.length ? undefined : (await this.type(m.values))?.number; if (alike(m.score, type, old)) return { text, at: Number(m.metadata?.at), type: old ?? type }; }
+      return null;
+    },
+    async keep(visit, real, values, text) { if (file) await send('/vectors/upsert', { namespace: 'visitors', vectors: [{ id: visit + '.' + now(), values, metadata: { visit, real, text, at: now() } }] }); },
     async forget(what) { if (file) await send('/vectors/delete', { namespace: 'visitors', filter: what === 'old' ? { $and: [{ real: { $eq: false } }, { at: { $lt: now() - MAX_AGE } }] } : what === 'ended contract' ? { real: { $eq: true } } : { visit: { $eq: what.visit } } }); },
   };
 }

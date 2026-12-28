@@ -5,7 +5,7 @@ import { existsSync, mkdtempSync, writeFileSync } from 'node:fs';
 import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { CARE, type Tape } from '../elf/nibs.ts';
+import { ago, CARE, type Tape } from '../elf/nibs.ts';
 import { BRAINS, partners, type Partners } from '../elf/partners.ts';
 import { budget, elfServer, readAsk } from '../elf/server.ts';
 import { memory, type Memory } from '../elf/memory.ts';
@@ -13,14 +13,14 @@ import { demand, KEY, PROMISES, SET } from '../elf/phrases.ts';
 import { fit, nearest, talk as turnOf, type Ask, type News } from '../elf/talk.ts';
 import type { Status } from '../vault/rules.ts';
 
-const status: Status = { phase: 'ACTIVE', day: 3, days: 7, daysLeft: 4, misses: 1, missLimit: 3, deadlineAt: null, warningEndsAt: null }, old: Tape = { theme: 'tired', label: 'too tired', text: 'I was too tired', times: 0, date: '3 January' };
-const nothing = (o: Partial<Memory> = {}): Memory => ({ file: true, type: async () => null, find: async () => null, keep: async () => {}, forget: async () => {}, ...o }), talk = (p: Partners | null, a: Pick<Ask, 'tapes' | 'status'> & Partial<Ask>) => turnOf(p, { turn: 1, visit: 'v'.repeat(20), live: false, date: '5 January', ...a });
+const status: Status = { phase: 'ACTIVE', day: 3, days: 7, daysLeft: 4, misses: 1, missLimit: 3, deadlineAt: null, warningEndsAt: null }, old: Tape = { theme: 'tired', label: 'too tired', text: 'I was too tired', times: 0, at: 1000 };
+const nothing = (o: Partial<Memory> = {}): Memory => ({ file: true, type: async () => null, find: async () => null, keep: async () => {}, forget: async () => {}, ...o }), talk = (p: Partners | null, a: Pick<Ask, 'tapes' | 'status'> & Partial<Ask>) => turnOf(p, { turn: 1, visit: 'v'.repeat(20), live: false, now: 91e3, ...a });
 const fake = (o: Partial<Partners> = {}): Partners => ({ memory: nothing(), ready: async () => true, hear: async () => 'mujhe neend aa rahi thi', embed: async t => t.map(() => [1, 0]), write: async () => ({ line: 'Tired again? Shoes on.', distress: false }), speak: parts => parts.map(async () => new Uint8Array([1, 2, 3])), ...o });
 const NO_KEY = KEY.join(' ');
 
 test('a spoken repeat is matched by meaning, and the model is told the old words', async () => {
   let facts = ''; const r = await talk(fake({ write: async (_, f) => { facts = f; return { line: 'Tired again? Shoes on.', distress: false }; } }), { audio: new Uint8Array(300), type: 'audio/webm', tapes: [old], status, turn: 0 });
-  assert.equal(r.mood, 'repeat'); assert.equal(r.tape, 0); assert.equal(r.tapes[0].times, 1); assert.equal(r.line, 'Tired again? Shoes on.'); assert.deepEqual(r.real, { ears: true, memory: true, brain: true, voice: true }); const f = JSON.parse(facts) as Record<string, unknown>; assert.equal(f.old_excuse, 'I was too tired');
+  assert.equal(r.mood, 'repeat'); assert.equal(r.tape, 0); assert.equal(r.tapes[0].times, 1); assert.equal(r.line, 'Tired again? Shoes on.'); assert.deepEqual(r.real, { ears: true, memory: true, brain: true, voice: true }); const f = JSON.parse(facts) as Record<string, unknown>; assert.equal(f.old_excuse, 'I was too tired'); assert.equal(f.first_said, 'ninety seconds ago', 'never a date for something said a minute ago');
   const n = await talk(fake({ embed: async () => [[1, 0], [0, 1]] }), { text: 'I was so tired', tapes: [old], status, turn: 0 }); assert.equal(n.mood, 'new', 'meaning beats shared words'); assert.equal(n.tapes.length, 2);
 });
 test('every service may fail, and each failure is admitted', async () => {
@@ -34,7 +34,7 @@ test('distress: the word list or the model may raise it, the model never writes 
 });
 test('a line that is too long, has a link, or claims power is not spoken', () => {
   for (const bad of ['', 'word '.repeat(40), 'Go to https://x.example now', 'Fine, I will release the photo.', 'I have deleted it.', "I'll let you off today."]) assert.equal(fit(bad), null, bad);
-  for (const good of ['I cannot release anything. Go for a run.', 'Rain, was it? I am felt. Shoes on.']) assert.equal(fit(good), good); assert.equal(nearest([[1, 0], [0, 1], [1, 0.01]]), 1);
+  for (const good of ['I cannot release anything. Go for a run.', 'Rain, was it? I am felt. Shoes on.']) assert.equal(fit(good), good); assert.equal(nearest([[1, 0], [0, 1], [1, 0.01]]), 1); assert.equal(nearest([[1, 0], [0.8, 0.6]]), -1, 'close is not enough between types'); assert.equal(nearest([[1, 0], [0.8, 0.6]], [3, 3]), 0, 'the same type is');
 });
 test('the partner calls use the addresses Fly gives, keep sound out of training, and stop at the daily budget', async () => {
   const seen: { url: string; body: unknown }[] = [], ask = (async (u: string, o?: RequestInit) => { seen.push({ url: u, body: o?.body }); return new Response(JSON.stringify(u.endsWith('/list') ? { connections: ['deepgram', 'pinecone', 'gemini'].map(p => ({ provider: p, gateway_base_url: 'http://gw/' + p + '/' })) } : u.includes('/listen') ? { results: { channels: [{ alternatives: [{ transcript: 'hello' }] }] } } : u.includes('/embed') ? { data: [{ values: [1] }] } : { candidates: [{ content: { parts: [{ text: '{"line":"Go.","distress":false}' }] } }] })); }) as typeof fetch;
@@ -57,15 +57,19 @@ test('the archive names the type of excuse, and everybody hears early that he ha
   const b = await talk(p(async () => { throw new Error('down'); }), { text: 'the dog did it', tapes: [], status }); assert.match(b.line, /^Ah\. A classic Number 5\. /); const c = await talk(p(async () => ({ line: 'Ah, a felt alibi.', distress: false })), { text: 'the dog did it', tapes: [], status }); assert.match(c.line, /^Ah\. A classic Number 5\. A felt alibi\. /); assert.ok(!b.line.includes('key'));
 });
 test('the visitor file: words and time only, matched after a reload, and never written for distress', async () => {
-  const kept: unknown[][] = []; const m = nothing({ keep: async (...a) => { kept.push(a); }, find: async () => ({ text: 'I was too tired', date: '3 January' }) });
-  const r = await talk(fake({ embed: async () => [[1, 0]], memory: m }), { text: 'so sleepy', tapes: [], status }); assert.equal(r.mood, 'repeat'); assert.equal(r.tapes[0].text, 'I was too tired'); assert.equal(r.tapes[0].date, '3 January'); assert.equal(kept.length, 0, 'a repeat is not filed again');
-  const n = nothing({ keep: async (...a) => { kept.push(a); } }); await talk(fake({ embed: async () => [[1, 0]], memory: n }), { audio: new Uint8Array(300), type: 'audio/webm', tapes: [], status, live: true }); assert.deepEqual(kept, [['v'.repeat(20), true, [1, 0], 'mujhe neend aa rahi thi', '5 January']]);
+  const kept: unknown[][] = []; const m = nothing({ keep: async (...a) => { kept.push(a); }, find: async () => ({ text: 'I was too tired', at: 1000 }) });
+  const r = await talk(fake({ embed: async () => [[1, 0]], memory: m }), { text: 'so sleepy', tapes: [], status }); assert.equal(r.mood, 'repeat'); assert.equal(r.tapes[0].text, 'I was too tired'); assert.equal(r.tapes[0].at, 1000); assert.equal(kept.length, 0, 'a repeat is not filed again');
+  const n = nothing({ keep: async (...a) => { kept.push(a); } }); await talk(fake({ embed: async () => [[1, 0]], memory: n }), { audio: new Uint8Array(300), type: 'audio/webm', tapes: [], status, live: true }); assert.deepEqual(kept, [['v'.repeat(20), true, [1, 0], 'mujhe neend aa rahi thi']]);
   await talk(fake({ memory: n }), { text: 'I want to die', tapes: [], status }); await talk(fake({ memory: n }), { text: 'I had a fever', tapes: [], status }); assert.equal(kept.length, 1);
   await talk(fake({ embed: async () => [[1, 0]], memory: n, write: async () => ({ line: '', distress: true }) }), { text: 'nobody would notice if I was gone', tapes: [], status }); assert.equal(kept.length, 1, 'distress seen only by the model is not filed either');
 });
+test('an old excuse in the file is compared by its type, which is looked up and never stored', async () => {
+  const kept: string[] = [], m = memory(async (_, path, body) => { const b = JSON.parse(body) as { namespace: string; vectors?: { metadata: object }[] }; if (path.endsWith('/upsert')) { kept.push(...Object.keys(b.vectors![0].metadata)); return new Response('{}'); } return Response.json({ matches: b.namespace === 'archive' ? [{ score: 0.9, metadata: { number: 3, name: 'x' } }] : [{ score: 0.8, values: [1], metadata: { text: 'it rained', at: 5 } }] }); }, true);
+  assert.equal((await m.find('v', [1], 3))!.text, 'it rained'); assert.equal(await m.find('v', [1], 4), null); assert.equal(await m.find('v', [1], 3, ['it rained']), null); await m.keep('v', false, [1], 'x'); assert.deepEqual(kept.sort(), ['at', 'real', 'text', 'visit']);
+});
 test('the file is off until deleting is proved, and every delete is narrow', async () => {
   const sent: [string, Record<string, unknown>][] = [], call = async (_: string, path: string, body: string) => { sent.push([path, JSON.parse(body) as Record<string, unknown>]); return new Response('{}'); };
-  const off = memory(call, false, () => 1e9); await off.keep('v', false, [1], 'x', 'd'); assert.equal(await off.find('v', [1]), null); await off.forget('old'); assert.equal(sent.length, 0);
+  const off = memory(call, false, () => 1e9); await off.keep('v', false, [1], 'x'); assert.equal(await off.find('v', [1]), null); await off.forget('old'); assert.equal(sent.length, 0);
   const on = memory(call, true, () => 1e9); await on.forget({ visit: 'me' }); await on.forget('ended contract'); await on.forget('old'); for (const [path, b] of sent) { assert.match(path, /^\/indexes\/ransom-elf\/vectors\/delete$/); assert.equal(b.namespace, 'visitors', 'never the archive'); assert.ok(b.filter && !b.deleteAll); } assert.match(JSON.stringify(sent[2][1]), /"real":\{"\$eq":false\}/, 'the sweep spares a real contract');
 });
 test('his sentences are asked for side by side, set phrases come from a recording, and a busy or slow model has a stand-in', async () => {
@@ -76,11 +80,15 @@ test('his sentences are asked for side by side, set phrases come from a recordin
   busy = async () => true; await assert.rejects(p.write('', ''));
 });
 test('the page hears what was said, then the words, then his voice in order; the demand is always from our list', async () => {
-  const news: News[] = []; await turnOf(fake({ hear: async () => 'it rained', write: async () => ({ line: 'Rain? How original. Even the cloud is bored.', distress: false }), embed: async t => t.map((_, i) => [i ? 0 : 1, i ? 1 : 0]), speak: p => p.map((s, i) => new Promise(r => setTimeout(() => r(new TextEncoder().encode(s)), 30 - i * 10))) }), { audio: new Uint8Array(300), type: 'audio/webm', tapes: [], status, turn: 1, visit: 'v'.repeat(20), live: false, date: 'x', promise: 'run' }, n => news.push(n));
+  const news: News[] = []; await turnOf(fake({ hear: async () => 'it rained', write: async () => ({ line: 'Rain? How original. Even the cloud is bored.', distress: false }), embed: async t => t.map((_, i) => [i ? 0 : 1, i ? 1 : 0]), speak: p => p.map((s, i) => new Promise(r => setTimeout(() => r(new TextEncoder().encode(s)), 30 - i * 10))) }), { audio: new Uint8Array(300), type: 'audio/webm', tapes: [], status, turn: 1, visit: 'v'.repeat(20), live: false, now: 91e3, promise: 'run' }, n => news.push(n));
   assert.ok('heard' in news[0] && news[0].heard === 'it rained'); assert.ok('told' in news[1]); assert.equal(news.slice(2).map(n => 'sound' in n ? Buffer.from(n.sound!, 'base64').toString() : '?').join(' '), news[1].told.line); assert.ok(news[1].told.line.endsWith(PROMISES.run.demands[1]));
   assert.equal(readAsk({ visit: 'a'.repeat(20), text: 'x', promise: '__proto__' })!.ask.promise, 'any'); for (const [f, text] of SET) assert.ok(existsSync('web/public/voice/' + f + '.mp3'), 'no recording of: ' + text);
 });
+test('time is told the way a person would', () => {
+  for (const [s, want] of [[5, 'a moment ago'], [60, 'a minute ago'], [90, 'ninety seconds ago'], [300, 'five minutes ago'], [7200, 'two hours ago'], [86400, 'yesterday'], [3 * 86400, 'three days ago'], [NaN, 'earlier'], [-5, 'earlier']] as const) assert.equal(ago(s * 1e3), want);
+  assert.equal(fit('word '.repeat(20), 16), null, 'the last line of a repeat is short');
+});
 test('he mocks the excuse, never the person', () => {
-  for (const bad of ['The battle cry of the horizontal coward.', 'You are a lazy one.', 'Your bones must be spun from soggy cardboard.', 'You are clearly weak.', 'What a pathetic display.']) assert.equal(fit(bad), null, bad);
+  for (const bad of ['The battle cry of the horizontal coward.', 'You are a lazy one.', 'Your bones must be spun from soggy cardboard.', 'You are clearly weak.', 'What a pathetic display.', 'Your mind is quite the sieve.']) assert.equal(fit(bad), null, bad);
   for (const good of ['Ah. The battle cry of the horizontal.', 'Rain. That excuse has a hole in it.', 'You brought me this excuse in a wet bag.']) assert.equal(fit(good), good);
 });

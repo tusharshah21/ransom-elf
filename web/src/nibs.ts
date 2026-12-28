@@ -25,7 +25,7 @@ const SOFT: Partial<Record<Ch, [number, number]>> = {
 
 /** Beats of the repeated excuse, in seconds. */
 export const REPEAT = { lean: 2.2, tape: 4.6, press: 6 };
-export type Act = 'stare' | 'steeple' | 'point' | 'count' | 'cocoa' | 'threat' | 'preen' | 'watch' | 'lens' | 'hostage' | 'knit' | 'listen' | 'new' | 'repeat' | 'good' | 'distress' | 'sulk' | 'shrug' | 'gloat' | 'talk' | 'warn';
+export type Act = 'stare' | 'steeple' | 'point' | 'count' | 'cocoa' | 'threat' | 'preen' | 'watch' | 'lens' | 'hostage' | 'knit' | 'listen' | 'new' | 'repeat' | 'verdict' | 'good' | 'distress' | 'sulk' | 'shrug' | 'gloat' | 'talk' | 'warn';
 
 export function makeNibs(hostage: HTMLCanvasElement) {
   const scene = new THREE.Scene();
@@ -290,7 +290,7 @@ export function makeNibs(hostage: HTMLCanvasElement) {
   const cur: Record<string, number> = { ...REST }, vel: Record<string, number> = {}, tgt: Record<string, number> = { ...REST };
   for (const k in REST) vel[k] = 0;
   let time = 0, act: Act = 'stare', t0 = 0, dur = 6, queue: Act[] = [], mood = 0, blinkAt = 2, blink = 0, walk = 0, wasX = 0, stress = 0, done: (() => void) | null = null;
-  const LEN: Record<Act, number> = { stare: 6, steeple: 5.5, point: 4, count: 5, cocoa: 6.5, threat: 6.5, watch: 4.2, lens: 5, hostage: 6, knit: 6, listen: 9, new: 6.8, preen: 5.5, repeat: 9, good: 5.6, distress: 9, sulk: 7, shrug: 4.6, gloat: 6, talk: 5, warn: 7 };
+  const LEN: Record<Act, number> = { stare: 6, steeple: 5.5, point: 4, count: 5, cocoa: 6.5, threat: 6.5, watch: 4.2, lens: 5, hostage: 6, knit: 6, listen: 9, new: 6.8, preen: 5.5, repeat: 9, verdict: 9, good: 5.6, distress: 9, sulk: 7, shrug: 4.6, gloat: 6, talk: 5, warn: 7 };
   const pulse = (t: number, a: number, b: number, s = 0.25) => smooth(a, a + s, t) * (1 - smooth(b - s, b, t));
   const WAIST_L: Pose = { lhx: -0.6, lhy: 0.52, lhz: 0.45 }, WAIST_R: Pose = { rhx: 0.6, rhy: 0.52, rhz: 0.45 };
   /** The face he waits with: both eyes open, brow low, nothing moving. */
@@ -321,6 +321,8 @@ export function makeNibs(hostage: HTMLCanvasElement) {
       : t < 5.1 ? { z: 1.0, lean: -0.05, headPitch: 0.42, headRoll: 0.2, lookY: -0.6, lookX: 0.1, smirk: 1, browL: -0.2, browR: -0.2, browY: 0.07, lidL: 0.35, lidR: 0.35, lhx: -0.5, lhy: 0.5, lhz: 0.5, rhx: 0.18 + Math.sin(t * 5) * 0.12, rhy: 0.6, rhz: 0.84, rhr: 0.5, curl: 0.2 }
         : { z: 1.05, lean: -0.14, headPitch: -0.08, headRoll: 0.18, smirk: 1, browY: 0.07, lhx: -0.52, lhy: 0.2, lhz: 0.38, rhx: 0.52, rhy: 0.2, rhz: 0.38, lidL: 0.4, lidR: 0.62 },
     // The best joke he has. Freeze, slow turn, lean into the lens, say nothing for too long, then the tape. main.ts cuts the sound to these times.
+    // the tape comes down, and he only looks
+    verdict: t => { const d = smooth(0.15, 1.1, t); return { still: 1, z: 1.1 + 0.3 * d, crouch: 0.05 + 0.1 * d, lean: 0.06 + 0.08 * d, tape: 1, rhx: 0.36, rhy: 0.86 - 0.95 * d, rhz: 0.76, rhr: Math.PI, press: 1, curl: 1.3, ...WAIST_L, headRoll: 0.1 * (1 - d), headYaw: 0.1 * (1 - d), headPitch: -0.05 * d, browL: 0.15 + 0.3 * d, browR: 0.15 - 0.25 * d, browY: 0.02, lidL: 0.32 + 0.1 * d, lidR: 0.32 + 0.1 * d, squint: 0.3 * d, smirk: 0 }; },
     repeat: t => { const turn = smooth(0.9, 2.1, t), near = smooth(2.0, 3.0, t), eyes = smooth(0.7, 1.0, t);
       if (t < REPEAT.tape) return { still: 1, z: 0.8 + 0.78 * near, crouch: 0.26 * near, lean: 0.2 * near, yaw: -0.7 * (1 - turn), headYaw: -0.55 * (1 - turn), headPitch: -0.08 * near, lookX: -0.5 * (1 - eyes) + (eyes - turn) * 0.75, headRoll: 0.1 * smooth(3.4, 4.2, t), browL: 0.45 * turn, browR: 0.45 * turn, browY: -0.04 * turn, lidL: 0.1 + 0.28 * near, lidR: 0.1 + 0.28 * near, squint: 0.7 * near, smirk: 0, earL: t > 3.7 && t < 3.85 ? 0.5 : -0.2, earR: -0.2, ...WAIST_L, ...WAIST_R };
       const pressed = t > REPEAT.press; return { z: 1.1, crouch: 0.05, lean: 0.06, tape: 1, rhx: 0.36, rhy: 0.86 + (t < REPEAT.tape + 0.3 ? 0.08 : 0), rhz: 0.76, rhr: Math.PI + (pressed ? Math.sin(t * 9) * 0.04 : 0), press: 1, curl: 1.3, ...(t < REPEAT.press - 0.5 ? WAIST_L : { lhx: 0.02 + (pressed ? -0.12 : 0.06), lhy: 0.86, lhz: 0.86, lhr: -1.75 }), headRoll: pressed ? 0.12 * Math.sin(t * 2.4) : 0.1, headYaw: 0.1, lookX: t > REPEAT.press - 0.5 && !pressed ? 0.5 : 0, lookY: t > REPEAT.press - 0.5 && !pressed ? -0.4 : 0, browL: pressed ? 0.15 : 0.45, browR: pressed ? 0.15 : 0.45, browY: pressed ? 0.06 : -0.03, lidL: 0.32, lidR: 0.32, smirk: pressed ? 1 : 0.2 }; },

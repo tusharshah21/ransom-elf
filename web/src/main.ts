@@ -1,4 +1,4 @@
-import { mutter, type Mood, type Tape } from '../../elf/nibs.ts';
+import { ago, mutter, type Mood, type Tape } from '../../elf/nibs.ts';
 import { CARDS, fileOf, HUMS, NEUTRAL, PROMISES, SAY, type PromiseId } from '../../elf/phrases.ts';
 import { ask, elf, findElf, kept, label, LIVE, type Answer } from './call.ts';
 import { CALM, canvas, clamp } from './felt.ts';
@@ -57,7 +57,7 @@ async function hum(id: number, about: () => string | null | undefined) {
 const timing = { release: 0, react: 0, hum: 0, sound: 0 };
 /** Picked at the start. Until then he asks for "the thing". */
 let promise: PromiseId = 'any'; const sentence = () => PROMISES[promise].card.replace(/^./, c => c.toUpperCase());
-const roomDate = () => new Date(vault.now()).toLocaleDateString('en-GB', { day: 'numeric', month: 'long' });
+const played = (t: Tape) => 'TAPE, ' + ago(vault.now() - (t.at ?? NaN));
 
 function refresh() {
   const s = vault.status(), d = vault.today();
@@ -78,10 +78,10 @@ async function hear(said: string | Blob) {
   const id = ++job; closeQuit(); caption(typeof said === 'string' ? 'YOU: "' + said + '"' : '(He is thinking about what you just said.)'); line = null; idleAt = clockNow + 60; dolly(1); void nibs.play('steeple', 25);
   if (typeof said === 'string') Object.assign(timing, { release: performance.now(), hum: 0, sound: 0 }); timing.react = performance.now();
   let about = typeof said === 'string' ? mutter(said) : undefined; const hummed = elf.ears === false ? null : hum(id, () => about);
-  const r = await ask(said, { tapes, status: vault.status(), turn: turn++, date: roomDate(), promise }, t => { about = mutter(t); }); if (id !== job && r.mood !== 'distress') return; await hummed; if (id !== job && r.mood !== 'distress') return;
+  const r = await ask(said, { tapes, status: vault.status(), turn: turn++, now: vault.now(), promise }, t => { about = mutter(t); }); if (id !== job && r.mood !== 'distress') return; await hummed; if (id !== job && r.mood !== 'distress') return;
   const i = r.tape; tapes = r.tapes;
   if (r.mood === 'new' && i !== null) {
-    tapes[i] = { ...tapes[i], date: roomDate() }; clips[i] = typeof said === 'string' ? null : said;
+    tapes[i] = { ...tapes[i], at: vault.now() }; clips[i] = typeof said === 'string' ? null : said;
     const done = answer(r, id, false, () => { caption(r.line); void nibs.play('new', 40); dolly(1); }); await Promise.race([done, wait(0.05)]); room.addTape(tapes[i].label, room.phoneTip()); fx.tape(); const n = i;
     tapeProps.push(prop(room.tapes[Math.min(n, room.tapes.length - 1)].g, 'Play tape: ' + tapes[n].label, () => play(n), n % 2 === 1));
     for (let k = 0; k < 4; k++) fx.sew(1.4 / 0.45 + k);
@@ -92,14 +92,16 @@ async function hear(said: string | Blob) {
     const t = tapes[i]; nibs.setTape(t.label); void nibs.play('repeat', 60); caption('...'); await wait(REPEAT.lean + 0.9); if (id !== job) return; fx.tick(); await wait(0.8); if (id !== job) return; fx.tick();
     await wait(REPEAT.tape - REPEAT.lean - 1.7); if (id !== job) return; fx.sting(); shake(0.3); caption('(He has found a tape.)');
     await wait(REPEAT.press - REPEAT.tape); if (id !== job) return; room.glitch(0.8); osd = 'PLAYBACK  TAPE ' + String(i + 1).padStart(2, '0'); room.pullTape(i, true); fx.tape();
-    const old = clips[i]; if (old || r.real.brain) { caption('TAPE, ' + (t.date ?? 'earlier') + ': "' + t.text + '"'); await wait(old ? 0.35 : 2); if (id !== job) return; if (old) { const d = await playSound(await old.arrayBuffer(), true).catch(() => null); if (d) await wait(Math.min(6, d.dur) + 0.5); hush(); } if (id !== job) return; }
-    await answer(r, id, false, () => { caption(r.line); void wait(1.2).then(() => { if (id === job) { nibs.shamePatch(i); fx.pop(); } }); }); osd = ''; room.pullTape(i, false); if (id === job) { dolly(0); void nibs.play('stare'); }
+    const old = clips[i]; { caption(played(t) + ': "' + t.text + '"'); await wait(old ? 0.35 : 2); if (id !== job) return; if (old) { const d = await playSound(await old.arrayBuffer(), true).catch(() => null); if (d) await wait(Math.min(6, d.dur) + 0.5); hush(); } if (id !== job) return; }
+    // two seconds of nothing. He lowers the tape, so his mouth is in view, and then says one line
+    osd = ''; room.pullTape(i, false); fx.tick(); void nibs.play('verdict', 60); caption('...'); await wait(2); if (id !== job) return;
+    await answer(r, id, false, () => { caption(r.line); void wait(1.2).then(() => { if (id === job) { nibs.shamePatch(i); fx.pop(); } }); }); if (id === job) { dolly(0); void nibs.play('stare'); }
   } else { const serious = r.mood === 'distress', me = serious ? ++job : id; hush(); await answer(r, me, serious, () => { caption(r.line, serious); void nibs.play(ACT[r.mood], 60); dolly(1); }); if (me === job) { dolly(0); void nibs.play('stare'); } }
 }
 async function play(i: number) {
   const t = tapes[i]; if (!t) return; const id = ++job; unlock(); hush(); fx.tape(); room.pullTape(i, true); osd = 'PLAYBACK  TAPE ' + String(i + 1).padStart(2, '0');
   await wait(0.35); const old = clips[i];
-  if (id === job) { if (old) { caption('TAPE, ' + (t.date ?? 'earlier') + ': "' + t.text + '"'); const d = await playSound(await old.arrayBuffer(), true).catch(() => null); await wait(Math.min(12, d?.dur ?? 1) + 0.3); } else { caption('TAPE, ' + (t.date ?? 'earlier') + ' (typed): "' + t.text + '"'); void nibs.play('gloat'); await wait(3); } }
+  if (id === job) { if (old) { caption(played(t) + ': "' + t.text + '"'); const d = await playSound(await old.arrayBuffer(), true).catch(() => null); await wait(Math.min(12, d?.dur ?? 1) + 0.3); } else { caption(played(t) + ' (typed): "' + t.text + '"'); void nibs.play('gloat'); await wait(3); } }
   room.pullTape(i, false); osd = '';
 }
 
