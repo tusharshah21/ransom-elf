@@ -1,5 +1,5 @@
 // The same camera positions every time, for before and after pictures. Use: node scripts/visual.mjs <folder> [names]   Needs the server running.
-import { mkdirSync } from 'node:fs';
+import { mkdirSync, writeFileSync } from 'node:fs';
 import { chromium, devices } from 'playwright';
 const out = process.argv[2], only = process.argv[3]?.split(','); mkdirSync(out, { recursive: true });
 const browser = await chromium.launch({ args: ['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist'] });
@@ -24,5 +24,14 @@ try {
       await page.screenshot({ path: out + '/' + name + '-' + size + '.jpg', type: 'jpeg', quality: 88, clip: box }); if (!js) { await page.context().close(); page = null; }
     }
     await page?.context().close();
+  }
+  if (only?.includes('grey')) { // small, blurred, no colour: what does the eye go to? Each prop is scored by how much brighter it is than its surroundings (difference of two blurs), in steps of grey out of 255.
+    const page = await (await browser.newContext(SIZES.desktop)).newPage(); await page.goto(process.env.URL ?? 'http://127.0.0.1:5173/'); await page.waitForFunction(() => window.elf?.perf.frames > 6, null, { timeout: 60000 }); await page.keyboard.press('Shift'); await page.waitForTimeout(700); await page.keyboard.press('1'); await page.waitForTimeout(12000);
+    const png = (await page.screenshot({ type: 'png' })).toString('base64'), r = await page.evaluate(async png => {
+      const img = new Image(); img.src = URL.createObjectURL(new Blob([Uint8Array.from(atob(png), c => c.charCodeAt(0))], { type: 'image/png' })); await img.decode(); const H = document.querySelector('#caption').getBoundingClientRect().top, W = innerWidth, w = 160, h = Math.round(w * H / W);
+      const layer = blur => { const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'); g.filter = 'grayscale(1) blur(' + blur + 'px)'; g.imageSmoothingQuality = 'high'; g.drawImage(img, 0, 0, W, H, 0, 0, w, h); return c; }, px = c => c.getContext('2d').getImageData(0, 0, w, h).data, near = layer(2), a = px(near), b = px(layer(16));
+      const score = [...document.querySelectorAll('#props button:not([hidden])')].map(x => { let q = x.getBoundingClientRect(); const cam = x.textContent.startsWith('CAM'); if (cam) q = new DOMRect(q.x + q.width * 0.27, q.y, q.width * 0.46, q.height * 0.62); const v = []; for (let y = Math.max(0, Math.floor(q.top / H * h)); y < Math.min(h, q.bottom / H * h); y++) for (let i = Math.max(0, Math.floor(q.left / W * w)); i < Math.min(w, q.right / W * w); i++) v.push([Math.max(0, a[(y * w + i) * 4] - b[(y * w + i) * 4]), a[(y * w + i) * 4]]); const m = k => v.reduce((s, e) => s + e[k], 0) / v.length; return [cam ? 'NIBS (his face)' : x.textContent, +(m(0) * Math.sqrt(v.length) / 10).toFixed(1), +m(0).toFixed(1), Math.round(m(1))]; }).sort((x, y) => y[1] - x[1]);
+      let dark = 0, mid = 0; for (let i = 0; i < a.length; i += 4) a[i] < 70 ? dark++ : a[i] < 150 ? mid++ : 0; const big = document.createElement('canvas'); big.width = 960; big.height = Math.round(960 * h / w); big.getContext('2d').drawImage(near, 0, 0, big.width, big.height); return { score, dark: +(dark * 400 / a.length).toFixed(1), mid: +(mid * 400 / a.length).toFixed(1), jpg: big.toDataURL('image/jpeg', 0.9).split(',')[1] };
+    }, png); writeFileSync(out + '/greyscale-test.jpg', Buffer.from(r.jpg, 'base64')); console.log('pull = mean step up in brightness from the surroundings x root of the area\n' + r.score.map(([n, p, d, l]) => String(p).padStart(6) + '  difference ' + d + ', grey ' + l + '  ' + n).join('\n') + '\ndark ' + r.dark + '%, middle ' + r.mid + '%, bright ' + (100 - r.dark - r.mid).toFixed(1) + '%');
   }
 } finally { await browser.close(); }
