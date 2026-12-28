@@ -8,8 +8,8 @@ import { classic, demand, KEY, type PromiseId } from './phrases.ts';
 
 export interface Ask { text?: string; audio?: Uint8Array; type?: string; tapes: Tape[]; status: Status; turn: number; visit: string; /** A real contract: its excuses are kept until it ends. */ live: boolean; /** The room's own clock, which can run ahead in the demo. */ now: number; /** Which of the three cards the visitor picked. */ promise?: PromiseId }
 export interface Told { heard: string; line: string; mood: Mood; tape: number | null; tapes: Tape[]; /** Which parts were real. The page labels the rest. */ real: { ears: boolean; memory: boolean; brain: boolean; voice: boolean }; ms: Record<string, number> }
-/** Sent to the page one by one, as soon as each is known. A null sound means his voice failed. */
-export type News = { heard: string } | { told: Told } | { sound: string | null };
+/** Sent to the page one by one, as soon as each is known. A null sound means his voice failed for those words. */
+export type News = { heard: string } | { told: Told } | { sound: string } | { sound: null; text: string };
 
 /** Which of the old excuses (vectors after the first, with their archive types) is this one again? -1 for none. */
 export const nearest = (v: number[][], types: (number | undefined)[] = []) => { const cos = (a: number[], b: number[]) => { let d = 0, x = 0, y = 0; for (let i = 0; i < a.length; i++) { d += a[i] * b[i]; x += a[i] * a[i]; y += b[i] * b[i]; } return d / Math.sqrt(x * y || 1); }; let best = -1, top = -1; v.slice(1).forEach((o, i) => { const c = cos(v[0], o); if (c > top && alike(c, types[0], types[i + 1])) { top = c; best = i; } }); return best; };
@@ -90,6 +90,6 @@ export async function talk(p: Partners | null, a: Ask, tell: (n: News) => void =
   const parts = mood === 'new' ? [...(type ? [classic((type as Type).number)] : []), ...pieces(line), demand(a.promise ?? 'any', a.turn), ...(a.turn === 0 ? KEY : [])] : pieces(line); line = parts.join(' ');
   const filed = mood === 'new' && file ? (file as () => Promise<void>)() : null; // after the model has looked for distress
   const told: Told = { heard, line, mood, tape, tapes, real, ms }; tell({ told });
-  if (p) try { const all = p.speak(parts, mood === 'distress'); for (const s of all) s.catch(() => {}); await timed('voice', async () => { for (const s of all) tell({ sound: Buffer.from(await s).toString('base64') }); }); } catch { real.voice = false; tell({ sound: null }); }
+  if (p) try { const all = p.speak(parts, mood === 'distress'); for (const s of all) s.catch(() => {}); await timed('voice', async () => { for (const [i, s] of all.entries()) try { tell({ sound: Buffer.from(await s).toString('base64') }); } catch { real.voice = false; tell({ sound: null, text: parts[i] }); } }); } catch { real.voice = false; } // one lost sentence does not silence the rest, and his recordings need nobody
   await filed; return told;
 }

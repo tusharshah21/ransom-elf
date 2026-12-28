@@ -38,8 +38,8 @@ async function speak(text: string, act: Act, id = ++job, calm = false) {
 }
 /** Plays an answer sentence by sentence, starting the next as soon as the last has ended. `begin` runs when he is first heard. */
 async function answer(r: Answer, id: number, calm: boolean, begin: () => void) {
-  let b = await r.next(); if (id !== job) return; if (!b) r.real.voice = false; $('#mock').textContent = label(r, LIVE && live.standIn());
-  for (let first = true; first || b; first = false) { const l = await voiced(r.line, calm, b); if (id !== job) return hush(); line = l; if (first) { if (b && timing.release && !timing.sound) timing.sound = performance.now(); begin(); } const end = performance.now() + l.dur * 1000; idleAt = clockNow + l.dur + 30; b = b ? await r.next() : null; await wait(Math.max(0, (end - performance.now()) / 1000)); if (id !== job) return; }
+  let b = await r.next(); if (id !== job) return; if (!b) r.real.voice = false;
+  for (let first = true; first || b; first = false) { $('#mock').textContent = label(r, LIVE && live.standIn()); const l = typeof b === 'string' ? await voiced(b, calm, null) : await voiced(r.line, calm, b); if (id !== job) return hush(); line = l; if (first) { if (b && typeof b !== 'string' && timing.release && !timing.sound) timing.sound = performance.now(); begin(); } const end = performance.now() + l.dur * 1000; idleAt = clockNow + l.dur + 30; b = b ? await r.next() : null; await wait(Math.max(0, (end - performance.now()) / 1000)); if (id !== job) return; }
   idleAt = clockNow + 24;
 }
 /** His real voice if there is one. Otherwise the mumble, which the corner label admits to. */

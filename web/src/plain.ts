@@ -24,7 +24,7 @@ export function start(why: string) {
     tapes = r.tapes; $('#mock').textContent = label({ ...r, real: { ...r.real, voice: true } }); send.disabled = false; plea.focus(); // no voice is promised here, so none is missing
     if (r.mood === 'repeat' && r.tape !== null) line('TAPE, ' + ago(Date.now() - (tapes[r.tape].at ?? NaN)) + ':', '"' + tapes[r.tape].text + '"'); line('NIBS', r.line);
     const serious = r.mood === 'distress'; if (!serious) act(true); const me = turn; let heard = false;
-    for (let b = await r.next(); b && me === turn; b = await r.next()) { heard = true; voice.src = URL.createObjectURL(new Blob([b], { type: 'audio/mpeg' })); if (!await new Promise<boolean>(done => { voice.onended = () => done(true); voice.onpause = () => { if (!voice.ended) done(false); }; voice.play().catch(() => done(false)); })) break; }
+    for (let b = await r.next(); b && me === turn; b = await r.next()) { if (typeof b === 'string') continue; heard = true; voice.src = URL.createObjectURL(new Blob([b], { type: 'audio/mpeg' })); if (!await new Promise<boolean>(done => { voice.onended = () => done(true); voice.onpause = () => { if (!voice.ended) done(false); }; voice.play().catch(() => done(false)); })) break; }
     if (!heard) await new Promise(w => setTimeout(w, 4e3)); if (me === turn) act(false);
   });
 }

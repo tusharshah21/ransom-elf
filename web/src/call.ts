@@ -24,8 +24,8 @@ export const breakOut = () => fetch('/api/breakout', { method: 'POST', signal: A
 
 const to64 = async (b: Blob) => { const u = new Uint8Array(await b.arrayBuffer()); let s = ''; for (let i = 0; i < u.length; i += 8192) s += String.fromCharCode(...u.subarray(i, i + 8192)); return btoa(s); };
 export interface Scene { tapes: Tape[]; status: Status; turn: number; now: number; promise: PromiseId }
-/** An answer, and his voice, sentence by sentence: null when there is no more, or when it failed. */
-export interface Answer extends Told { next(): Promise<ArrayBuffer | null> }
+/** An answer, and his voice, sentence by sentence. Words come back instead of a sound when his voice failed for them; null means there is no more. */
+export interface Answer extends Told { next(): Promise<ArrayBuffer | string | null> }
 const plain = (line: string, tapes: Tape[]): Answer => ({ heard: '', line, mood: 'talk', tape: null, tapes, real: { ears: false, memory: false, brain: false, voice: false }, ms: {}, next: async () => null });
 /** Asks ELF. Without ELF, or when it is down, typed words get the scripted elf in this browser. `heard` is told what the microphone said, as soon as that is known. */
 export async function ask(said: string | Blob, at: Scene, heard: (text: string) => void = () => {}): Promise<Answer> {
@@ -33,10 +33,10 @@ export async function ask(said: string | Blob, at: Scene, heard: (text: string) 
   if (elf.ears !== false || LIVE) try {
     calls++; const r = await fetch('/api/plea', { method: 'POST', headers: { 'content-type': 'application/json' }, signal: AbortSignal.timeout(30e3), body: JSON.stringify({ visit, live: LIVE, now: at.now, turn: at.turn, promise: at.promise, tapes: at.tapes, status: { ...at.status, deadlineAt: undefined, warningEndsAt: undefined }, ...(typeof said === 'string' ? { text: said } : { audio: await to64(said), type: said.type }) }) });
     if (r.ok && r.body) {
-      const news = lines(r.body), sounds: ArrayBuffer[] = []; let over = false, wake = () => {};
-      for await (const n of news) {
+      const news = lines(r.body), sounds: (ArrayBuffer | string)[] = []; let over = false, wake = () => {};
+      for (let x; !(x = await news.next()).done;) { const n = x.value; // not for await: leaving that loop would close the stream, and with it the rest of his voice
         if ('heard' in n) { heard(n.heard); continue; } if (!('told' in n)) break; const told = n.told;
-        void (async () => { try { for await (const s of news) { if (!('sound' in s) || s.sound === null) { told.real.voice = sounds.length > 0; break; } sounds.push(Uint8Array.from(atob(s.sound), c => c.charCodeAt(0)).buffer); wake(); } } catch { /* the line dropped: what arrived is still played */ } over = true; wake(); })();
+        void (async () => { try { for await (const s of news) { if (!('sound' in s)) continue; if (s.sound === null) told.real.voice = false; sounds.push(s.sound === null ? s.text : Uint8Array.from(atob(s.sound), c => c.charCodeAt(0)).buffer); wake(); } } catch { /* the line dropped: what arrived is still played */ } over = true; wake(); })();
         return { ...told, next: async () => { while (!sounds.length && !over) await new Promise<void>(w => { wake = w; }); return sounds.shift() ?? null; } };
       }
     } else if (r.status === 429 || r.status === 503) { sorry = (await r.json() as { line?: string }).line ?? sorry; if (r.status === 429) return plain(sorry, at.tapes); }
