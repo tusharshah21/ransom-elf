@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 800" role="img" aria-labelledby="t d">
+<title id="t">The two Sprites of RANSOM ELF, and what cannot cross between them</title>
+<desc id="d">ELF has the room, the voice and the jokes, and uses Deepgram, Gemini and Pinecone. VAULT has the rules and one half of the key, and uses Box. ELF may read eight status facts and a 12 by 12 blur from VAULT. The photo, both halves of the key, every command and the Box connector cannot cross.</desc>
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#2b2320"/></marker></defs>
+<style>text{font-family:Verdana,"DejaVu Sans",Arial,sans-serif;font-size:18px;fill:#2b2320}.h{font-size:30px;font-weight:700}.b{font-weight:700;font-size:17px}.s{font-size:16px}.w{fill:#fff}.r{fill:#a3161f;font-weight:700}.x{stroke:#a3161f;stroke-width:4;stroke-linecap:round;fill:none}.l{stroke:#2b2320;stroke-width:3;fill:none}</style>
+<rect x="2" y="2" width="1196" height="796" rx="12" fill="#fbf5e9" stroke="#8a7a6a" stroke-width="3"/>
+<rect x="40" y="36" width="350" height="60" rx="12" fill="#fff" stroke="#2b2320" stroke-width="2"/><text x="215" y="73" text-anchor="middle">Visitors, on the internet</text>
+<rect x="810" y="36" width="350" height="60" rx="12" fill="#fff" stroke="#2b2320" stroke-width="2"/><text x="985" y="73" text-anchor="middle">The owner and one friend</text>
+<path class="l" d="M215 98V140" marker-end="url(#a)" marker-start="url(#a)"/><path class="l" d="M985 98V140" marker-end="url(#a)" marker-start="url(#a)"/>
+<rect x="40" y="144" width="350" height="380" rx="12" fill="#fde3c8" stroke="#b4531a" stroke-width="4"/>
+<text x="62" y="190" class="h">ELF</text><text x="62" y="216" class="s">a Sprite, open to everybody</text>
+<text x="62" y="262" class="b">Has</text><text x="62" y="290" >the room</text><text x="62" y="316" >the voice and the jokes</text><text x="62" y="342" >the memory for excuses</text>
+<text x="62" y="388" class="r">Does not have</text><text x="62" y="416" >the photo</text><text x="62" y="442" >any part of the key</text><text x="62" y="468" >a way to release anything</text><text x="62" y="494" >a way into Box</text>
+<rect x="810" y="144" width="350" height="380" rx="12" fill="#d5e3ee" stroke="#1f4e74" stroke-width="4"/>
+<text x="832" y="190" class="h">VAULT</text><text x="832" y="216" class="s">a Sprite with private pages</text>
+<text x="832" y="262" class="b">Has</text><text x="832" y="290" >the rules, the clock, the misses</text><text x="832" y="316" >half of the key (V)</text><text x="832" y="342" >its own proof and QUIT pages</text>
+<text x="832" y="388" class="r">Does not have</text><text x="832" y="416" >an elf, or any AI</text><text x="832" y="442" >the other half of the key (W)</text><text x="832" y="468" >the photo in readable form</text>
+<text x="600" y="172" class="b" text-anchor="middle">CAN CROSS</text>
+<path class="l" d="M396 204H802" marker-end="url(#a)"/><text x="600" y="194" text-anchor="middle" class="s">ELF asks: GET only</text>
+<path class="l" d="M804 268H398" marker-end="url(#a)"/><text x="600" y="235" text-anchor="middle" class="s">eight facts about the contract,</text><text x="600" y="257" text-anchor="middle" class="s">and a blur 12 squares wide</text>
+<rect x="424" y="298" width="352" height="226" rx="12" fill="#fff" stroke="#a3161f" stroke-width="4" stroke-dasharray="12 7"/>
+<text x="600" y="332" class="r" text-anchor="middle">CANNOT CROSS</text>
+<path d="M446 353l14 14m0 -14l-14 14" class="x"/><text x="474" y="368" class="b">the photo</text><path d="M446 383l14 14m0 -14l-14 14" class="x"/><text x="474" y="398" class="b">either half of the key</text><path d="M446 413l14 14m0 -14l-14 14" class="x"/><text x="474" y="428" class="b">release, reveal, quit</text><path d="M446 443l14 14m0 -14l-14 14" class="x"/><text x="474" y="458" class="b">uploads, or any other write</text><path d="M446 473l14 14m0 -14l-14 14" class="x"/><text x="474" y="488" class="b">the Box connector</text>
+<path class="l" d="M215 528V584" marker-end="url(#a)" marker-start="url(#a)"/><path class="l" d="M985 528V584" marker-end="url(#a)" marker-start="url(#a)"/>
+<rect x="40" y="588" width="350" height="92" rx="12" fill="#fff" stroke="#b4531a" stroke-width="3"/><text x="215" y="625" class="b" text-anchor="middle">Deepgram, Gemini, Pinecone</text><text x="215" y="655" text-anchor="middle" class="s">speech, jokes, old excuses</text>
+<rect x="810" y="588" width="350" height="92" rx="12" fill="#fff" stroke="#1f4e74" stroke-width="3"/><text x="985" y="625" class="b" text-anchor="middle">Box</text><text x="985" y="655" text-anchor="middle" class="s">encrypted photo, record of events</text>
+<path class="x" stroke-dasharray="10 8" d="M350 530V556H860V572"/><path class="x" d="M848 572l24 30m0 -30l-24 30" style="stroke-width:7"/>
+<text x="600" y="588" class="s" text-anchor="middle">the bolt cutters try this, live</text><text x="600" y="616" class="r" text-anchor="middle">403, refused by Fly</text>
+<rect x="40" y="710" width="1120" height="62" rx="12" fill="#2b2320"/><text x="600" y="748" class="w" text-anchor="middle">W exists only in the link the owner gives to one friend. It is never sent to either Sprite.</text>
+</svg>

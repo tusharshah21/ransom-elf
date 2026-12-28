@@ -1,23 +1,68 @@
 # RANSOM ELF
 
-NIBS, a felt elf, holds a silly photo of yours hostage until you keep a New Year's resolution. You can plead, bribe and argue. **The elf you argue with cannot release the hostage.** An entry for Fly.io Hack-mas 2026.
+NIBS, a felt elf, is holding a silly photo hostage until you keep your New Year's resolution. Argue with him aloud, as long as you like: **the elf you argue with cannot release the hostage.**
 
-## How it is built
-- **ELF** serves the room and NIBS. It can ask VAULT for the contract status and a 12 by 12 pixel picture, and nothing else.
-- **VAULT** runs the rules and holds one of the two key shares. Every event is recorded in Box first, so an old backup of VAULT cannot rewind a contract. Upload, proof, the witness and QUIT are its own pages.
-- The photo is encrypted in the owner's browser. The second share exists only in the witness link and is never sent to a server.
+![A dark basement desk. On an old television, NIBS the felt elf taps his watch next to a pixelated photo. Around him: a red phone, a typewriter, bolt cutters, a QUIT lever under glass and a ransom note.](docs/shots/01-room.jpg)
 
-## What makes it different
-1. You argue with him aloud, and he argues back.
-2. Repeat an excuse and he plays your own voice back at you, and says how long ago that was.
-3. He cannot free the hostage, even if he wants to. "I don't even have the key. They don't trust me." Use the bolt cutters on the desk and watch Fly refuse him, for real.
+**Play it: https://ransom-elf-caoge.sprites.app** (an entry for [Fly.io Hack-mas 2026](https://fly.io/hackmas/))
 
-The design, the threats and the limits are in [SPEC.md](SPEC.md).
+## Play in 30 seconds
+1. **Pick a card.** That is the resolution you have not kept.
+2. **Give an excuse.** Start typing, or hold the red phone and talk. The first time you lift the phone it tells you where your words go; lift it again to agree.
+3. **Give the same excuse in other words.** He finds the tape. If you spoke the first time, he plays your own voice back at you.
+4. **Press BREAK HIM OUT.** The elf's server really asks for the place where hostages are kept, and you see the refusal that comes back.
 
-## What is real and what is not
-- **Voice, brain and memory are real:** Deepgram hears and speaks, Gemini words his answer, Pinecone names the type of excuse, and Gemini and Pinecone together recognise an old one. If one fails, a scripted line, word matching or a mumble takes over and the label in the corner says so.
-- **Isolation is tested:** 67 checks run as root inside the live ELF, with real Box. The full output is in [docs/EVIDENCE.md](docs/EVIDENCE.md). One thing works from inside ELF: restoring its own disk, which gains nothing.
-- **The default room is a demo:** fictional hostage, pretend clock, all in your browser. It cannot reach a real contract.
+In a hurry? The TIME MACHINE skips a day. QUIT works at any time. For a version without 3D, add [`?text`](https://ransom-elf-caoge.sprites.app/?text) to the address.
+
+He admits the main point himself, early on: "I don't even have the key. They don't trust me."
+
+## How the lock works
+![Two Sprites side by side. ELF can read eight status facts and a 12 by 12 blur from VAULT. The photo, both halves of the key, every command and the Box connector cannot cross.](docs/launch/two-sprites.svg)
+
+There are two Fly.io Sprites, and only one of them has an elf in it.
+
+- **ELF** serves the room and NIBS. It can ask VAULT two things: the contract status (eight facts) and a blur of the photo, 12 squares wide. It has no route, tool or login that releases anything.
+- **VAULT** has no AI. Tested rules count the days, the misses and the endings. Making a deal, handing in proof, judging and quitting all happen on VAULT's own pages.
+- **The photo is encrypted in the owner's browser,** and the key needs two halves. VAULT keeps one. The other exists only in the link the owner gives to one friend, the witness. It is never sent to either Sprite.
+- **Every event is written to Box before VAULT's own disk,** so an old backup of VAULT finds out that a contract has ended. QUIT is the exception: it destroys VAULT's half of the key first and tells Box afterwards.
+- **Nothing is shown by a timer.** It takes the agreed number of missed days, then a final 24 hours, and then the witness has to open the page. An outage never counts as a miss.
+
+**We attacked it.** On 28 December 2026 we ran 67 checks on the live Sprites with a throwaway contract, and all 67 came out as wanted. 57 of them ran as root inside ELF. The other 10 are a control, comparisons before and after, ELF restoring itself, and a test with an old backup of VAULT. One thing did work from inside ELF: it can restore its own disk. It gained nothing, because there is no photo and no key in the old copy either. Every row is in [docs/EVIDENCE.md](docs/EVIDENCE.md), and the design is in [SPEC.md](SPEC.md).
+
+## What each connector does
+All four are Sprites connectors, called through Fly's gateway, so our code never holds their keys.
+
+| Connector | Which Sprite | What it does |
+|---|---|---|
+| **Box** | VAULT only | Keeps the encrypted photo and the record of every event. ELF is refused. The bolt cutters show you that refusal live. |
+| **Pinecone** | ELF only | Names the type of your excuse from an archive of 150 that we wrote, in 15 types, and helps to find the ones you have used before. |
+| **Gemini** | ELF only | Words his jokes and says whether an excuse is an old one. It has no tools. |
+| **Deepgram** | ELF only | Turns your speech into words and gives NIBS his voice. |
+
+If one fails, a scripted line, word matching or a mumble takes over, and the label in the corner says MOCK.
+
+## What is real and what is fictional
+**In the default room, fictional:** the hostage, the clock, the proof and the witness. The vault there runs the real rules file, but in your browser and on a pretend clock. It cannot reach a real contract. The corner label says so.
+
+**In the default room, real:** the voice, the jokes, the memory for excuses, and the bolt cutters. The cutters send one fixed request to the real Box connector and show only Fly's exact refusal.
+
+**Real contracts** run on VAULT. Its owner page is private, so a visitor cannot start one on our site. So far VAULT has only held test contracts.
+
+## What happens to your words
+- Your recording goes to Deepgram to become words. After that it stays only in the memory of your own page. That is the copy he plays back.
+- The words of an excuse and the time go to Pinecone under a random number. They are deleted when you leave, and after 24 hours at most. In a real contract they stay until it ends.
+- Google words his answers and may use what you said to improve its products. Say nothing private.
+
+## Honest limits
+- **The gap we know about.** If you QUIT while Box is down, and VAULT is then restored from an old checkpoint before the ending has reached Box, the contract comes back, with VAULT's half of the key. The photo still cannot be opened without the witness link, and pressing QUIT again closes it. To make this unlikely, VAULT deletes its own checkpoints before a contract starts, takes none, and warns the owner if one appears. Only the owner of the Fly account can restore VAULT.
+- **An old checkpoint of VAULT, the witness link and the file in Box together open the photo.** It takes all three.
+- **You have to trust the page.** A dishonest operator of VAULT could serve a changed page that leaks the key. That is true of any encryption done in a web page.
+- **After QUIT, the unreadable file stays in Box** until the owner deletes it. If VAULT stops answering, [docs/EMERGENCY-QUIT.md](docs/EMERGENCY-QUIT.md) shows how to quit without it.
+- **He is sometimes wrong about repeats.** On 30 new pairs of excuses he got 26 right. He missed one repeat and called three new excuses old.
+- **He can be slow.** In 20 tries on the live page his first real words took a median of 2.1 seconds and at worst 6.1. The backup Gemini model was in use, and in 4 of the 20 it did not answer and he used a scripted line.
+- **The spoken tests used synthetic voices.** No real person's voice and no real phone has been tested yet.
+- **He runs on Google's free tier.** On a busy day he falls back to scripted lines, and the label says so.
+- **He is a joke, not help.** If somebody sounds in real distress he drops the act and gives a fixed, serious answer. The check behind that is a word list and the model. No expert has reviewed it.
 
 ## Run it
 Needs Node 24.
@@ -27,13 +72,17 @@ npm ci
 npm start
 ```
 
-Open http://127.0.0.1:5173. `npm test` runs the tests.
+Open http://127.0.0.1:5173. On your own computer there are no connectors, so NIBS is scripted, he mumbles, the bolt cutters have no lock to cut, and the label says what is a mock.
 
-**The gap we know about.** If you QUIT while Box is down, and VAULT is then restored from an old checkpoint before the ending has reached Box, the contract comes back, with VAULT's half of the key. The photo still cannot be opened without the witness link, and pressing QUIT again closes it. To make this unlikely, VAULT deletes its own checkpoints before a contract starts, takes none, and warns the owner if one appears. Only the owner of the Fly account can restore VAULT.
+| Command | What it does |
+|---|---|
+| `npm test` | Tests the rules, the isolation and the pleas |
+| `npm run vault` | VAULT on your computer, with a folder standing in for Box |
+| `npm run elf` | ELF's own server (set `PORT` if VAULT is running too) |
 
-If VAULT ever stops answering, [docs/EMERGENCY-QUIT.md](docs/EMERGENCY-QUIT.md) shows how to quit without it.
+**Optional, in progress:** a small body for NIBS on an Arduino UNO Q board. Nothing here needs it.
 
 ## Credits
 - [three.js](https://threejs.org) (MIT), [Vite](https://vite.dev) (MIT), [TypeScript](https://www.typescriptlang.org) and [Playwright](https://playwright.dev) (both Apache 2.0).
 - Four guides from [awesome-gamedev-agent-skills](https://github.com/gamedev-skills/awesome-gamedev-agent-skills) (Apache 2.0) were used as guidance: threejs-scene-setup, threejs-materials-lighting, game-feel and web-game-playtest. None of their files are in this repo.
-- All art and sound are generated by code in this repo.
+- All art and sound are generated by code in this repo. NIBS's recorded phrases in `web/public/voice` were made with Deepgram by `scripts/voice.mjs`.
