@@ -72,3 +72,21 @@ test('THE GAP, stated plainly: QUIT while Box is down, then a restore before the
 test('a write that reached Box but whose answer was lost is adopted, not repeated', async () => {
   const g = rig(), id = await propose(g), real = folder(g.boxDir); let lose = true; const v = new Vault(g.root, { ...real, put: async (n, d) => { await real.put(n, d); if (lose) { lose = false; throw new Error('timeout'); } return n; } }, null, () => g.clock.t); await v.accept(id, PROOF).catch(() => {}); await v.tick(); assert.equal(v.state.phase, 'ACTIVE'); assert.ok(!v.damaged);
 });
+test('repairing a spoilt log from Box never erases an ending that Box has not been told about', async () => {
+  const spoil = (g: ReturnType<typeof rig>, id: string) => { const f = join(g.root, 'contracts', id, 'log.jsonl'), t = readFileSync(f, 'utf8').split('\n'); t[1] = t[1].replace(/"at":\d/, '"at":9'); writeFileSync(f, t.join('\n')); };
+  // QUIT while Box is down, the log is spoilt, VAULT restarts, and Box is still down
+  const g = rig(), id = await active(g), old = g.save(); g.net.down = true; assert.deepEqual(await g.v.quit(), { marked: false }); spoil(g, id); const b = restore(g, g.save()); b.net.down = true; await b.v.tick();
+  assert.equal(b.v.state.phase, 'QUIT'); assert.equal(b.v.view().endingPending, true); await assert.rejects(b.v.draft(), /ENDING_PENDING/, 'a new contract would leave Box thinking the old one runs');
+  b.net.down = false; await b.v.tick(); assert.equal(b.v.id, id); assert.equal(b.v.state.phase, 'QUIT'); const c = restore(b, old); await c.v.tick(); assert.equal(c.v.state.phase, 'QUIT', 'Box knows now'); assert.ok(!c.V());
+  // the spoilt log held more than Box does, so Box may not simply win
+  const m = rig(), mid = await warned(m), all = m.names().filter(n => /\.\d{6}\./.test(n)); m.clock.t += DAY; spoil(m, mid); rmSync(join(m.boxDir, all.at(-1)!)); const d = restore(m, m.save()); await d.v.tick(); assert.ok(d.v.damaged); await assert.rejects(d.v.open(mid, PROOF), /HISTORY_DAMAGED|NOT_YOURS/); await assert.rejects(d.v.draft(), /HISTORY_DAMAGED/); await d.v.quit(); assert.equal(d.v.state.phase, 'QUIT'); assert.ok(!d.V());
+  // a spoilt log with Box down must not have its V replaced by a new draft either
+  const n = rig(), nid = await active(n); spoil(n, nid); const e = restore(n, n.save()); e.net.down = true; await assert.rejects(e.v.draft(), /STORAGE_DOWN/); e.net.down = false; await e.v.tick(); assert.equal(e.v.state.phase, 'ACTIVE'); assert.ok(e.V());
+});
+test('no VAULT checkpoint survives the start of a contract, and one made later is shown', async () => {
+  const g = rig(); let kept = ['v1', 'v2'], stuck = false; const saves = { list: async () => [...kept], remove: async (id: string) => { if (!stuck) kept = kept.filter(x => x !== id); } }, v = new Vault(g.root, folder(g.boxDir), null, () => g.clock.t, saves);
+  const { id } = await v.draft(), deal = { id, terms, check: checkOf(PROOF), box: sealed.toString('base64url'), picture }; stuck = true; await assert.rejects(v.propose(deal), /CHECKPOINTS_LEFT/); assert.equal(v.state.phase, 'NONE');
+  stuck = false; await v.propose(deal); assert.deepEqual(kept, []); kept = ['v3']; await v.accept(id, PROOF); assert.deepEqual(kept, [], 'cleared again when the witness starts it');
+  g.clock.t = v.state.days[0].start + H; await v.tick(); assert.equal(v.view().checkpoints, 0); kept = ['v4']; g.clock.t += 2 * 60e3; await v.tick(); assert.equal(v.view().checkpoints, 1); assert.deepEqual(kept, ['v4'], 'only a warning while it runs');
+  saves.list = async () => { throw new Error('no answer'); }; g.clock.t += 2 * 60e3; await v.tick(); assert.equal(v.view().checkpoints, null, 'unknown is shown as unknown'); assert.deepEqual(await v.quit(), { marked: true });
+});

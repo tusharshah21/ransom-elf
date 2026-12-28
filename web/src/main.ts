@@ -152,6 +152,7 @@ function begin() {
 /** The first five seconds: his face, my photo, his demand. Then the camera eases back and the phone rings. Any key or touch cuts it short. */
 let opening = false;
 async function open() {
+  if (LIVE) { room.ring(true); return; } // a real contract may be running, so QUIT is in view from the first frame
   const id = job; opening = true; while (perf.frames < 8) await wait(0.1); if (!opening) return; // not while the first frames are still being prepared
   dolly(2, 1.3); void nibs.play('hostage', 6); line = say('I have your photo.', performance.now() / 1000); caption('NIBS: I have your photo.');
   await wait(CALM ? 1.5 : 3.6); if (!opening) return; opening = false; dolly(0, 1.9); if (id !== job) return;

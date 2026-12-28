@@ -26,6 +26,8 @@ npm start
 
 Open http://127.0.0.1:5173. `npm test` runs the tests.
 
+**The gap we know about.** If you QUIT while Box is down, and VAULT is then restored from an old checkpoint before the ending has reached Box, the contract comes back, with VAULT's half of the key. The photo still cannot be opened without the witness link, and pressing QUIT again closes it. To make this unlikely, VAULT deletes its own checkpoints before a contract starts, takes none, and warns the owner if one appears. Only the owner of the Fly account can restore VAULT.
+
 If VAULT ever stops answering, [docs/EMERGENCY-QUIT.md](docs/EMERGENCY-QUIT.md) shows how to quit without it.
 
 ## Credits
