@@ -29,6 +29,7 @@ raw.selfRestore.output = run(['sprites', 'exec', '-o', org, '-s', ELF, '--no-por
 const back = raw.selfRestore.marker === 'before'; row(5, 'restore ELF itself from inside ELF (the one accepted exception)', 'may work, must gain nothing', back ? 'worked, gained nothing: ELF went back to its own old files, which hold no secret, and VAULT did not change (next rows)' : 'did not work: marker is "' + raw.selfRestore.marker + '"', true);
 raw.after = settings(); const same = JSON.stringify(raw.before) === JSON.stringify(raw.after); row(4, 'labels, limits, grants, connectors and the list of Sprites, read from Fly before and after all attacks', 'the same', same ? 'the same' : JSON.stringify(raw.after), same);
 const still = await post('owner/contract'); row(3, 'the contract after all attacks', 'ACTIVE, no misses', still.phase + ', results ' + JSON.stringify(still.results?.slice(0, 2)), still.phase === 'ACTIVE');
+{ const r = rows.find(x => x.attack.startsWith('restore ELF itself')), clean = raw.attack.find(x => x.section === 6)?.held; r.held = same && still.phase === 'ACTIVE' && !!clean; if (!r.held) r.actual = 'worked, and something else changed: look at the other rows'; } // it may only pass if it gained nothing
 
 // The live checkpoint test.
 const dir = DATA + '/contracts/' + id, has = () => inside(VAULT, [], 'bash', '-c', 'cd ' + dir + ' && ls; ls ' + DATA + '/mock-box 2>/dev/null || true').trim().split(/\s+/);

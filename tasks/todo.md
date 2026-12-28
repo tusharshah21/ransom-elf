@@ -23,11 +23,15 @@
 ## Phase 2, live
 - [x] Two Sprites, limits, labels, one grant, deploy, daily wake
 - [x] Attacks as root inside ELF; checkpoint test; sleep test
-- [ ] Reviewer: is ELF restoring itself acceptable?
-- [ ] Box and GitHub connectors (Tushar), then `deploy.mjs` with the folder number and `evidence.mjs` again
-- [ ] Check Box uploads through the gateway
-- [ ] Request limit on VAULT, so nobody can spend its budget and block QUIT
-- [ ] ELF public, only after the gate passes
+- [x] ELF restoring itself: accepted, gains nothing
+- [x] Box holds the record; rollback tested from every state
+- [x] `owner` private, separate witness service, request limits, flood measured, emergency QUIT tested on a stopped VAULT
+- [x] GitHub through the public API, connector dropped
+- [x] Visual pass A to E
+- [ ] **Blocked: Box connector (Tushar).** Then `node scripts/deploy.mjs your-org Asia/Kolkata ransom-elf`, then `node scripts/evidence.mjs your-org ransom-elf`
+- [ ] Check Box uploads through the gateway (Box normally uploads to a different address)
+- [ ] Gate, then ELF public, then Phase 3
+- [ ] Before publishing: decide the commit email. If hidden: back up the repo, rewrite only the emails, keep every date
 
 ## Open
 - [ ] Steady 30 fps is not shown on the slowed processor (one run in five was 17)

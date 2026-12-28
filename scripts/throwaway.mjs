@@ -5,8 +5,8 @@ import { fromB64, lock, newShare, proofOf, toB64 } from '../vault/pages/split.js
 import { DATA, VAULT, inside, tunnel } from './fly.mjs';
 export const PHOTO = 'the throwaway hostage '.repeat(20);
 export async function throwaway() {
-  const shut = [await tunnel(VAULT, 18480, 8080), await tunnel(VAULT, 18482, 8082)]; let cookie = '';
-  const post = async (path, body = {}) => { const r = await fetch('http://127.0.0.1:' + (path.startsWith('witness/') ? 18482 : 18480) + '/api/' + path, { method: 'POST', body: JSON.stringify(body), headers: { cookie }, signal: AbortSignal.timeout(70e3) }); cookie = r.headers.get('set-cookie')?.split(';')[0] ?? cookie; const v = await r.json(); return { code: r.status, ...v }; };
+  let shut = [], cookie = ''; const open = async () => { shut.forEach(f => f()); shut = [await tunnel(VAULT, 18480, 8080), await tunnel(VAULT, 18482, 8082)]; }; await open();
+  const post = async (path, body = {}, again = true) => { let r; try { r = await fetch('http://127.0.0.1:' + (path.startsWith('witness/') ? 18482 : 18480) + '/api/' + path, { method: 'POST', body: JSON.stringify(body), headers: { cookie, connection: 'close' }, signal: AbortSignal.timeout(70e3) }); } catch (e) { if (!again) throw e; await open(); return post(path, body, false); } /* a tunnel left idle is dropped */ cookie = r.headers.get('set-cookie')?.split(';')[0] ?? cookie; const v = await r.json(); return { code: r.status, ...v }; };
   const close = () => shut.forEach(f => f()), need = async (path, body) => { const r = await post(path, body); if (r.code !== 200) { close(); throw new Error(path + ': ' + r.code + ' ' + r.error); } return r; };
   if ((await need('auth/me')).claimed) { close(); throw new Error('VAULT already has an owner. This wipes data, so it will not run.'); }
   await need('auth/claim', { code: inside(VAULT, [], 'cat', DATA + '/setup-code').trim(), pass: randomBytes(24).toString('base64url') });

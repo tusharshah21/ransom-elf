@@ -7,9 +7,9 @@ NIBS takes a silly photo hostage. You keep a daily resolution and get it back, o
 
 | | ELF Sprite | VAULT Sprite |
 | - | - | - |
-| Public service | `http`: the room, voice, negotiator | `owner`: upload, proof, witness and quit pages, own login |
+| Services for people | `http`: the room, voice, negotiator | `owner`: upload, proof and quit pages. Private on Fly, and its own login. `witness`: judging and opening. Private on Fly until a contract needs it, and it answers 404 unless one does |
 | Internal service | none | `status`: read only, private URL, reached by a service grant |
-| Connectors | Deepgram, Pinecone, one LLM | Box, GitHub |
+| Connectors | Deepgram, Pinecone, one LLM | Box. GitHub is read through its public API without a login |
 | Holds | excuse tapes, sessions | contract, clock, share V, audit log |
 | LLM | yes | never |
 
@@ -31,7 +31,7 @@ NONE -> AWAITING_WITNESS -> ACTIVE -> RELEASED
 - **Witness accepts**, then day 1 begins at the next local midnight, so nobody starts on a part day.
 - **A day** runs from local midnight to local midnight and may last 23 or 25 hours. If a clock change repeats midnight, the later one counts.
 - **Day results**: OPEN, PENDING, KEPT, MISSED, EXCUSED.
-- **MISSED needs positive evidence**: for GITHUB, a successful check made after the deadline that finds too few new commits; for WITNESS, an explicit rejection, or no proof time-stamped inside the day. When VAULT happened to wake up makes no difference.
+- **MISSED needs positive evidence**: for GITHUB, a successful check of one public repository made after the deadline that finds too few new commits; for WITNESS, an explicit rejection, or no proof time-stamped inside the day. When VAULT happened to wake up makes no difference.
 - **EXCUSED** is everything uncertain: an outage touching the day, no GitHub answer for 48 hours, no witness answer for 72 hours.
 - **Outage** is declared by the caller (GitHub or Box failing) or inferred when VAULT hears nothing for 30 hours. A daily automation wakes VAULT just after local midnight, so a longer silence means something broke.
 - **Late proof**: for 24 hours after a missed day the owner may still hand in proof for it, and the witness decides. This covers an outage that nobody noticed, so override rule 2 still holds.
@@ -40,7 +40,15 @@ NONE -> AWAITING_WITNESS -> ACTIVE -> RELEASED
 - **QUIT** works in every state, including after an ending, and always destroys V.
 - **Duplicate proof**: a file hash or commit SHA counts once in the whole contract.
 - **Clock going backwards** is clamped to the last time seen.
-- **Restart**: state is rebuilt by replaying an append-only, hash-chained log. A torn last line is dropped. A broken chain stops the service, which can never cause a miss or a reveal.
+- **Restart**: state is rebuilt from the record in Box. See below. A chain that does not match stops everything but QUIT, which can never cause a miss or a reveal.
+
+### The record in Box
+Every event is one file in Box, named `<contract>.<number>.<hash>.json`. Each hash covers the event and the hash before it. VAULT writes an event to Box first and to its own disk second, so a disk restored from an old checkpoint is only ever behind.
+
+- **On every start, before every new event, and again just before V is released**, VAULT compares its copy with Box. If Box is ahead, Box wins. If Box shows an ending, V is destroyed again.
+- **Box does not answer, or the chain does not match:** no reveal, no new miss, nothing new is recorded. QUIT still works. A day that Box was down for is EXCUSED.
+- **QUIT destroys V first, without waiting for Box.** Then the ending is written to Box and retried until Box confirms it. The page says so while it is pending. If the chain is broken, the ending gets a file of its own, `<contract>.ended`.
+- **The gap that remains:** QUIT while Box is down, then VAULT restored from an old checkpoint before the ending reached Box. The contract then comes back with V. W is still needed to open the photo. A test shows this gap; it is not hidden. VAULT cannot be restored by ELF, only by the owner of the Fly account.
 
 ## API between Sprites
 `http://status--ransom-vault.sprite.internal/`, granted by label from `ransom-elf` to `ransom-vault`, service `status` only.
@@ -60,8 +68,8 @@ The page served by ELF never touches the photo. If ELF were compromised, its Jav
 | - | - |
 | Prompt injection, fake authority, bribes | NIBS returns words and a mood. No tool, route or credential for release exists on ELF. |
 | ELF fully compromised | It can lie on screen and burn its own budget. It has no Box connector and one read-only grant. It could show a fake upload form, so the owner is told to upload only on the VAULT address. |
-| ELF restoring or changing itself | Fly lets every Sprite manage its own checkpoints, services and schedule, so root on ELF can do this. ELF holds nothing secret and cannot change its labels or grants. Tested live. |
-| VAULT kept awake until its spend limit stops it | Open. QUIT would be unreachable until the limit is raised. Nothing can be revealed meanwhile. |
+| ELF restoring or changing itself | The one accepted exception to "every attack is refused". Fly lets every Sprite manage its own checkpoints, services and schedule. Tested live: it works and gains nothing. Conditions: no secret in any ELF checkpoint, VAULT unchanged afterwards, nothing that matters relies on ELF's disk. A restore also resets any usage counter kept on ELF, so real limits belong at the partner services where they offer them. |
+| VAULT kept awake until its spend limit stops it | `owner` is private, so strangers are refused by Fly and do not wake VAULT. While the witness door is open, a flood does keep VAULT awake: requests are limited and refused cheaply, but not for free. Measured cost in docs/MORNING.md. [docs/EMERGENCY-QUIT.md](docs/EMERGENCY-QUIT.md) destroys V with the Fly tool alone. |
 | VAULT forked | A fork copies the disk (V included) and the labels. V alone opens nothing. ELF is never granted `sprite.fork`, `sprite.exec` or any other lifecycle capability. |
 | Prefix grants matching too much | `vault` also matches `vault-2`. Require an exact-purpose label as well as a prefix, and keep one Sprite per label. |
 | Someone guesses the witness link | The link holds 256 random bits and cannot be guessed. No Box links, ever. |
@@ -80,7 +88,7 @@ VAULT keeps V and a hash. The hash is of a proof derived from W, not of W itself
 2. On a valid reveal the witness opens the VAULT page. VAULT reads the ciphertext from Box first, then hands over V and the ciphertext, and the witness's browser decrypts. VAULT never sends anything on a timer.
 3. QUIT, RELEASED and DECLINED destroy V. The witness page then deletes its copy of W.
 4. If W is lost, no reveal is possible. That is the safe outcome.
-5. When a contract ends, VAULT also leaves a mark in Box. A disk restored from an old checkpoint finds the mark before it can accept or open anything, and ends the contract again.
+5. The ending is recorded in Box. A disk restored from an old checkpoint finds it before it can accept or open anything, and ends the contract again.
 
 **What a checkpoint can do now:** it can bring back V. Without W, V and the ciphertext are useless.
 

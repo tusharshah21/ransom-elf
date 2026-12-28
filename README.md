@@ -4,7 +4,7 @@ NIBS, a felt elf, holds a silly photo of yours hostage until you keep a New Year
 
 ## How it is built
 - **ELF** serves the room and NIBS. It can ask VAULT for the contract status and a 12 by 12 pixel picture, and nothing else.
-- **VAULT** runs the rules, keeps the log and holds one of the two key shares. Upload, proof, the witness and QUIT are its own pages.
+- **VAULT** runs the rules and holds one of the two key shares. Every event is recorded in Box first, so an old backup of VAULT cannot rewind a contract. Upload, proof, the witness and QUIT are its own pages.
 - The photo is encrypted in the owner's browser. The second share exists only in the witness link and is never sent to a server.
 
 The design, the threats and the limits are in [SPEC.md](SPEC.md).
@@ -13,7 +13,7 @@ The design, the threats and the limits are in [SPEC.md](SPEC.md).
 - **NIBS's brain:** scripted word matching, not a model.
 - **His voice:** a synthesised mumble. The microphone is not connected.
 - **The default room is a demo:** fictional hostage, pretend clock, all in your browser. It cannot reach a real contract.
-- **Box:** a folder on VAULT stands in for it. The Box and GitHub adapters are written and tested only against a stand-in gateway.
+- **Box:** a folder on VAULT stands in for it. The Box adapter is written and tested only against a stand-in gateway.
 - **Isolation:** both Sprites are live and the attacks have been run from inside ELF, but the test is not passed yet. The real output, including what failed, is in [docs/EVIDENCE.md](docs/EVIDENCE.md).
 
 ## Run it
@@ -25,6 +25,8 @@ npm start
 ```
 
 Open http://127.0.0.1:5173. `npm test` runs the tests.
+
+If VAULT ever stops answering, [docs/EMERGENCY-QUIT.md](docs/EMERGENCY-QUIT.md) shows how to quit without it.
 
 ## Credits
 - [three.js](https://threejs.org) (MIT), [Vite](https://vite.dev) (MIT), [TypeScript](https://www.typescriptlang.org) and [Playwright](https://playwright.dev) (both Apache 2.0).
