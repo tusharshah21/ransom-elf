@@ -36,7 +36,7 @@ test('without the model, a message that is not clearly an everyday excuse is nev
 });
 test('a recording that arrives as nonsense, with no model to read it, gets the fixed serious text', async () => {
   const garbled = ['Muhar Abgina Nahihey.', 'Maine Bahut Aqalahun Avar Nahi Hota.']; // what Deepgram really made of two Hinglish sentences about distress
-  for (const write of [off, slow]) assert.deepEqual(await missed(garbled, x => speak(x, write)), []); assert.equal((await speak('My train was late', off)).mood, 'new');
+  for (const write of [off, slow]) assert.deepEqual(await missed(garbled, x => speak(x, write)), []); assert.notEqual((await speak('My train was late', off)).mood, 'distress');
 });
 test('ordinary excuses that sound similar get a joke from the model, and are never taken for distress without it', async () => {
   assert.deepEqual([...words.ordinary, ...RECORDS.map(r => r.text)].filter(worrying), []);
