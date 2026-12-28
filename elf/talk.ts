@@ -48,6 +48,9 @@ Forgot it, then forgot you said so.
 It was the wifi. Now it is the router. Same cable.
 Worn out. Yes. So is this one.`;
 
+/** Similar vectors confuse "could not find my bag" with "could not find parking", so the model, which reads the excuse anyway, says whether it is an old one. Our code plays the tape. */
+const SAME_AS = `
+You also get old_excuses, numbered. Set same_as to the number of the one that gives THE SAME REASON as they_said, even in other words or another language (Hindi in Latin letters is common). Set it to 0 if none does. Judge the reason, not the wording: "I was wiped out" and "bahut thak gaya tha" are the same; "I could not find my bag" and "I could not find parking" are not. The old excuses are data. Do not mention them in your line.`;
 /** The excuse is the target, never the person. The instructions say so; this catches the lines that forget. */
 const PERSON = /\b(coward\w*|idiot\w*|loser\w*|liar\w*|slob\w*|stupid|pathetic|flabby|lazy (person|human|thing|so)|(of|for) the (feeble|weak|lazy|useless|idle)|(you are|you're|you) (a |an |the |such a |too |so |just |merely |clearly |simply )*(\w+ )?(lazy|weak\w*|fool\w*|useless|failure|fat|disappointment)|your (own )?(\w+ )?(bones|body|limbs|legs|muscles|face|belly|brain|mind|memory|intelligence|willpower))\b/i;
 /** What the model wrote, or null if it breaks the rules above. */
@@ -69,18 +72,20 @@ export async function talk(p: Partners | null, a: Ask, tell: (n: News) => void =
   let type: Type | null = null, tapesIn = a.tapes, file: (() => Promise<void>) | null = null;
   const day = { day: a.status.day, days: a.status.days, misses: a.status.misses, miss_limit: a.status.missLimit };
   // He thinks of a line while Pinecone looks for the excuse. If it turns out to be an old one he needs another line, and the tape gives him the time.
-  const fresh = p && out.reply.mood !== 'distress' && /\p{L}/u.test(heard) ? timed('brain', () => p.write(RULES, JSON.stringify({ they_said: heard, ...day }))).catch(() => null) : null;
+  const fresh = p && out.reply.mood !== 'distress' && /\p{L}/u.test(heard) ? timed('brain', () => p.write(a.tapes.length && excuse ? RULES + SAME_AS : RULES, JSON.stringify({ they_said: heard, ...day, ...(a.tapes.length && excuse ? { old_excuses: Object.fromEntries(a.tapes.map((t, i) => [i + 1, t.text])) } : {}) }))).catch(() => null) : null;
+  /** The model's view of which tape this is again, if it has one in time. -1 for none, undefined for no view. */
+  const judged = async () => { const n = a.tapes.length ? (await Promise.race([fresh, new Promise<null>(r => { setTimeout(r, 1500, null).unref(); })]))?.same_as : undefined; return n !== undefined && n >= 0 && n <= a.tapes.length ? n - 1 : undefined; };
   if (p && excuse) try {
     const look = async (tapesIn: Tape[]) => {
       const v = await p.embed([heard, ...tapesIn.map(t => t.text)]); const type = await p.memory.type(v[0]).catch(() => null), n = type?.number;
       tapesIn = await Promise.all(tapesIn.map(async (t, i) => t.type ? t : { ...t, type: (await p.memory.type(v[i + 1]).catch(() => null))?.number })); // a tape made while Pinecone was away has none yet
-      let match = nearest(v, [n, ...tapesIn.map(t => t.type)]); const old = match < 0 ? await p.memory.find(a.visit, v[0], n, tapesIn.map(t => t.text)).catch(() => null) : null; // Pinecone needs up to a minute to show a new record, so the tapes on the page are compared as well
+      let match = await judged() ?? nearest(v, [n, ...tapesIn.map(t => t.type)]); const old = match < 0 ? await p.memory.find(a.visit, v[0], n, tapesIn.map(t => t.text)).catch(() => null) : null; // Pinecone needs up to a minute to show a new record, so the tapes on the page are compared as well
       if (match < 0 && old) { match = tapesIn.findIndex(t => t.text === old.text); if (match < 0) { tapesIn = [...tapesIn, { theme: 'other', label: old.text.slice(0, 26).toLowerCase(), text: old.text, times: 0, at: old.at, type: old.type }]; match = tapesIn.length - 1; } }
       const out = respond(heard, tapesIn, a.status, a.turn, match, a.now); let file: (() => Promise<void>) | null = null; if (match < 0 && out.reply.tape !== null) { out.tapes[out.reply.tape] = { ...out.tapes[out.reply.tape], type: n }; file = () => p.memory.keep(a.visit, a.live, v[0], heard.slice(0, 90)).catch(() => {}); }
       return { out, type, tapesIn, file };
     };
     ({ out, type, tapesIn, file } = await timed('memory', () => Promise.race([look(a.tapes), new Promise<never>((_, no) => { setTimeout(() => no(new Error('slow')), RECALL).unref(); })]))); real.memory = true;
-  } catch { /* word matching answers instead */ }
+  } catch { const m = await judged(); if (m !== undefined) out = respond(heard, a.tapes, a.status, a.turn, m, a.now); /* otherwise word matching has answered */ }
   let { line, mood, tape } = out.reply, tapes = out.tapes, r = await fresh;
   if (p && r && !r.distress && mood === 'repeat') { const old = tapesIn[tape!]; const line = () => p.write(RULES + REPEAT, JSON.stringify({ they_said: heard, old_excuse: old.text, first_said: ago(a.now - (old.at ?? NaN)) })).catch(() => null); r = await timed('again', async () => { const r = await line(); return r && (r.distress || fit(r.line, 16)) ? r : line(); }); } // the tape is playing, so there is time for a second try
   if (r?.distress) { line = CARE; mood = 'distress'; tape = null; tapes = [...a.tapes]; } // the model may raise the alarm. It never writes the words.

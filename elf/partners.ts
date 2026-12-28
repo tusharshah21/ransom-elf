@@ -1,7 +1,7 @@
 // The outside services NIBS uses, each through Fly's connector gateway, so ELF never holds a key. Any failure throws and the caller falls back.
 import { memory, type Memory } from './memory.ts';
 
-export interface Partners { memory: Memory; /** Are the ears connected? */ ready(): Promise<boolean>; hear(audio: Uint8Array, type: string): Promise<string>; embed(texts: string[]): Promise<number[][]>; write(rules: string, facts: string): Promise<{ line: string; distress: boolean }>; /** One promise for each part, in order, all started at once. */ speak(parts: string[], calm: boolean): Promise<Uint8Array>[] }
+export interface Partners { memory: Memory; /** Are the ears connected? */ ready(): Promise<boolean>; hear(audio: Uint8Array, type: string): Promise<string>; embed(texts: string[]): Promise<number[][]>; write(rules: string, facts: string): Promise<{ line: string; distress: boolean; /** Which old excuse this is again, counted from 1. 0 for none. */ same_as?: number }>; /** One promise for each part, in order, all started at once. */ speak(parts: string[], calm: boolean): Promise<Uint8Array>[] }
 export type Service = 'deepgram' | 'pinecone' | 'gemini';
 
 // ponytail: my pick until Tushar chooses from the auditions.
@@ -10,7 +10,7 @@ export const VOICE = 'aura-2-draco-en', CALM_VOICE = 'aura-2-athena-en';
 export const BRAINS = ['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite'];
 /** How long the first model has before the second is asked as well. */
 const PATIENCE = 900;
-const SCHEMA = { type: 'object', properties: { line: { type: 'string' }, distress: { type: 'boolean' } }, required: ['line', 'distress'] };
+const SCHEMA = { type: 'object', properties: { same_as: { type: 'integer', description: 'The number of the old excuse that gives the same reason. 0 if none, or if there are no old excuses.' }, line: { type: 'string' }, distress: { type: 'boolean' } }, required: ['same_as', 'line', 'distress'] };
 
 /** Fly's connector holds speech back until all of it is made, so a long line is asked for in sentences, side by side. */
 export function pieces(text: string) { const out: string[] = []; for (const s of text.trim().split(/(?<=[.!?])\s+/)) if (out.length && out.at(-1)!.length < 20) out[out.length - 1] += ' ' + s; else out.push(s); return out.filter(Boolean); }
@@ -31,7 +31,7 @@ export function partners(gateway: string, allow: (s: Service) => void, ask: type
     async embed(texts) { const r = await (await call('pinecone', '/embed', JSON.stringify({ model: 'multilingual-e5-large', parameters: { input_type: 'query', truncate: 'END' }, inputs: texts.map(text => ({ text })) }), undefined, { 'x-pinecone-api-version': '2025-10' }, 3e3)).json() as { data?: { values?: number[] }[] }, v = r.data?.map(d => d.values); if (v?.length !== texts.length || v.some(x => !Array.isArray(x) || x.length !== v[0]!.length)) throw new Error('pinecone: no vectors'); return v as number[][]; },
     async write(rules, facts) {
       const body = JSON.stringify({ systemInstruction: { parts: [{ text: rules }] }, contents: [{ role: 'user', parts: [{ text: facts }] }], generationConfig: { maxOutputTokens: 200, temperature: 1.1, responseMimeType: 'application/json', responseJsonSchema: SCHEMA, thinkingConfig: { thinkingLevel: 'minimal' } } });
-      const go = async (model: string) => { const r = await (await call('gemini', '/v1beta/models/' + model + ':generateContent', body, undefined, undefined, 3e3)).json() as { candidates?: { content?: { parts?: { text?: string }[] } }[] }, v = JSON.parse(r.candidates?.[0]?.content?.parts?.map(c => c.text ?? '').join('') ?? '') as { line?: unknown; distress?: unknown }; if (typeof v.line !== 'string' || typeof v.distress !== 'boolean') throw new Error('gemini: wrong shape'); return { line: v.line, distress: v.distress }; };
+      const go = async (model: string) => { const r = await (await call('gemini', '/v1beta/models/' + model + ':generateContent', body, undefined, undefined, 3e3)).json() as { candidates?: { content?: { parts?: { text?: string }[] } }[] }, v = JSON.parse(r.candidates?.[0]?.content?.parts?.map(c => c.text ?? '').join('') ?? '') as { line?: unknown; distress?: unknown; same_as?: unknown }; if (typeof v.line !== 'string' || typeof v.distress !== 'boolean') throw new Error('gemini: wrong shape'); return { line: v.line, distress: v.distress, ...(Number.isInteger(v.same_as) ? { same_as: v.same_as as number } : {}) }; };
       let done = false; const first = go(BRAINS[0]).finally(() => { done = true; }), slow = new Promise<void>(r => { setTimeout(r, PATIENCE); first.catch(() => r()); }), failed = () => first.then(() => false, () => true);
       return Promise.any([first, slow.then(async () => { if (done && !await failed()) return first; return go(BRAINS[1]); })]);
     },

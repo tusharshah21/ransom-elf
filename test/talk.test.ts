@@ -84,6 +84,10 @@ test('the page hears what was said, then the words, then his voice in order; the
   assert.ok('heard' in news[0] && news[0].heard === 'it rained'); assert.ok('told' in news[1]); assert.equal(news.slice(2).map(n => 'sound' in n ? Buffer.from(n.sound!, 'base64').toString() : '?').join(' '), news[1].told.line); assert.ok(news[1].told.line.endsWith(PROMISES.run.demands[1]));
   assert.equal(readAsk({ visit: 'a'.repeat(20), text: 'x', promise: '__proto__' })!.ask.promise, 'any'); for (const [f, text] of SET) assert.ok(existsSync('web/public/voice/' + f + '.mp3'), 'no recording of: ' + text);
 });
+test('the model may say which old excuse this is, and a wrong number is ignored', async () => {
+  const tapes = [old, { ...old, text: 'I could not find my bag' }], say = (same_as: number) => talk(fake({ write: async () => ({ line: 'Fine.', distress: false, same_as }) }), { text: 'My rucksack had vanished', tapes, status });
+  const r = await say(2); assert.equal(r.mood, 'repeat'); assert.equal(r.tape, 1); assert.equal((await say(0)).mood, 'new'); assert.equal((await say(9)).tapes.length >= 2, true);
+});
 test('a stalled memory does not keep the visitor waiting', async () => {
   const t = performance.now(), r = await talk(fake({ embed: () => new Promise(() => {}) }), { text: 'I was so tired', tapes: [old], status }); assert.ok(performance.now() - t < 2900); assert.equal(r.mood, 'repeat', 'word matching answered'); assert.equal(r.real.memory, false);
 });
