@@ -192,7 +192,7 @@ export function makeRoom(feed: THREE.Texture, hostage: HTMLCanvasElement, photo:
   mesh(cracker, new THREE.CylinderGeometry(0.3, 0.3, 1.0, 22), felt(C.red, 1), [0, 0, 0], [0, 0, Math.PI / 2]);
   for (const s of [-1, 1]) { mesh(cracker, new THREE.CylinderGeometry(s > 0 ? 0.33 : 0.09, s > 0 ? 0.09 : 0.33, 0.42, 14, 1, true), Object.assign(brass(C.brass, 0.7, 0.35), { side: THREE.DoubleSide }), [s * 0.72, 0, 0], [0, 0, -Math.PI / 2]); mesh(cracker, new THREE.TorusGeometry(0.31, 0.04, 8, 24), felt(C.brass, 3), [s * 0.32, 0, 0], [0, Math.PI / 2, 0]); }
   mesh(cracker, new THREE.PlaneGeometry(0.9, 0.36), paper(canvas(360, 144, (g, w, h) => { g.fillStyle = '#f3ead2'; g.fillRect(0, 0, w, h); g.fillStyle = '#17110f'; g.font = '900 86px Impact, sans-serif'; g.textAlign = 'center'; g.fillText('MIDNIGHT', w / 2, 104, w - 24); })), [0, 0, 0.375], [0, 0, 0.05]);
-  const spark = group(fuse), sl = new THREE.PointLight('#ff9a3c', 14, 6, 1.8); spark.add(sl);
+  const spark = group(fuse), sl = new THREE.PointLight('#ff9a3c', 14, 6, 1.8); fuse.add(sl); // not inside spark: hiding a light makes every material compile again, a freeze of seconds
   const spot = canvas(64, 64, g => { const q = g.createRadialGradient(32, 32, 0, 32, 32, 32); q.addColorStop(0, '#fff'); q.addColorStop(0.25, 'rgba(255,215,130,.95)'); q.addColorStop(1, 'rgba(255,90,10,0)'); g.fillStyle = q; g.fillRect(0, 0, 64, 64); }), spotT = tex(spot);
   const flare = new THREE.Sprite(new THREE.SpriteMaterial({ map: spotT, color: new THREE.Color(1.5, 1.05, 0.6), blending: THREE.AdditiveBlending, depthWrite: false })); spark.add(flare);
   const fire = sparks(spark), fumes = smoke(spark); fumes.visible = !CALM && on('particles'); fire.visible = !CALM;
@@ -358,8 +358,8 @@ export function makeRoom(feed: THREE.Texture, hostage: HTMLCanvasElement, photo:
     for (const t of tapes) if (t.t < 1 || t.g.userData.o !== t.out) { t.t = Math.min(1, t.t + dt * 1.15); const e = 1 - (1 - t.t) ** 3; t.g.position.lerpVectors(t.from, t.home, e); t.g.position.y += Math.sin(e * Math.PI) * 1.5; t.g.position.z += Math.sin(e * Math.PI) * 1.6; t.g.rotation.x = (1 - e) * 7; const go = (t.g.userData.o ?? 0) as number, n = Math.abs(t.out - go) < 0.002 ? t.out : sm(go, t.out, 7, dt); t.g.userData.o = n; t.g.position.z += n * 0.55; }
     // fuse
     shown += (burn - shown) * (1 - Math.exp(-1.1 * dt)); if (foil) foil.count = Math.floor(foil.instanceMatrix.count * (1 - shown)); wick?.geometry.setDrawRange(Math.floor(shown * 120) * 36, Infinity); // it races to the right place, then crawls
-    const lit = shown < 0.995; spark.visible = lit; curve.getPoint(clamp(shown), spark.position);
-    const fl = CALM ? 1 : 0.75 + Math.sin(time * 31) * 0.13 + Math.sin(time * 47) * 0.12; sl.intensity = 3.5 * fl; flare.scale.setScalar(0.5 * fl);
+    const lit = shown < 0.995; spark.visible = lit; curve.getPoint(clamp(shown), spark.position); sl.position.copy(spark.position);
+    const fl = CALM ? 1 : 0.75 + Math.sin(time * 31) * 0.13 + Math.sin(time * 47) * 0.12; sl.intensity = lit ? 3.5 * fl : 0; flare.scale.setScalar(0.5 * fl);
     fire.t.value = fumes.t.value = motes.t.value = time;
     // lights: a slow chase, never faster than two changes a second
     hues.forEach((h, i) => bulbs.setColorAt(i, glint.copy(h).multiplyScalar(CALM || (Math.floor(time * 1.6) + i) % 3 ? 2.9 - dim * 2 : 0.14).addScalar(0.02))); bulbs.instanceColor!.needsUpdate = true;
