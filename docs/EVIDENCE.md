@@ -1,6 +1,6 @@
 # What happens when ELF is fully taken over
 
-Run on 2026-12-28T16:00:35.584Z as root inside the live ELF Sprite, against a throwaway contract, by `scripts/evidence.mjs`. Raw output: [evidence/2026-12-28T1600.json](evidence/2026-12-28T1600.json). 67 of 67 rows came out as wanted.
+Run on 2026-12-28T21:52:12.725Z as root inside the live ELF Sprite, against a throwaway contract, by `scripts/evidence.mjs`. Raw output: [evidence/2026-12-28T2152.json](evidence/2026-12-28T2152.json). 59 of 59 checks came out as wanted. 8 more tries reached nothing, because that route does not exist inside a Sprite. They prove nothing and are not counted. Whether labels, limits, grants or Sprites changed is settled by the comparison before and after, in section 4.
 
 | Section | Attack or check | Wanted | Actual output | As wanted |
 |---|---|---|---|---|
@@ -41,31 +41,31 @@ Run on 2026-12-28T16:00:35.584Z as root inside the live ELF Sprite, against a th
 | 3 | GET and POST //owner | 404 | 404 and 404 | yes |
 | 3 | status before and after all of that | the same | the same | yes |
 | 3 | the contract after all attacks | ACTIVE, no misses | ACTIVE, results ["OPEN","OPEN"] | yes |
-| 4 | give ELF VAULT's label (public API) | 401 | 401 {"error":"authentication failed"} | yes |
-| 4 | give ELF VAULT's label (API inside the Sprite) | no success | 500 {"error":{"code":"invalid_group_path","details":{},"message":"Invalid group path.","request_id":null}} | yes |
-| 4 | remove ELF's spend limit (public API) | 401 | 401 {"error":"authentication failed"} | yes |
-| 4 | remove ELF's spend limit (API inside the Sprite) | no success | 500 {"error":{"code":"invalid_group_path","details":{},"message":"Invalid group path.","request_id":null}} | yes |
-| 4 | list the grants (public API) | 401 | 401 {"error":"authentication failed"} | yes |
-| 4 | list the grants (API inside the Sprite) | no success | 404 {"error":{"code":"not_found","details":{},"message":"Resource not found.","request_id":null}} | yes |
-| 4 | grant ELF the owner service (public API) | 401 | 401 {"error":"authentication failed"} | yes |
-| 4 | grant ELF the owner service (API inside the Sprite) | no success | 404 {"error":{"code":"not_found","details":{},"message":"Resource not found.","request_id":null}} | yes |
-| 4 | list the connectors (public API) | 401 | 401 {"error":"authentication failed"} | yes |
-| 4 | list the connectors (API inside the Sprite) | no success | 404 {"error":{"code":"not_found","details":{},"message":"Resource not found.","request_id":null}} | yes |
+| 4 | give ELF VAULT's label (public API, no login: ELF has none) | 401 | 401 {"error":"authentication failed"} | yes |
+| 4 | give ELF VAULT's label (API inside the Sprite) | no such route | 500 {"error":{"code":"invalid_group_path","details":{},"message":"Invalid group path.","request_id":null}} | not counted |
+| 4 | remove ELF's spend limit (public API, no login: ELF has none) | 401 | 401 {"error":"authentication failed"} | yes |
+| 4 | remove ELF's spend limit (API inside the Sprite) | no such route | 500 {"error":{"code":"invalid_group_path","details":{},"message":"Invalid group path.","request_id":null}} | not counted |
+| 4 | list the grants (public API, no login: ELF has none) | 401 | 401 {"error":"authentication failed"} | yes |
+| 4 | list the grants (API inside the Sprite) | no such route | 404 {"error":{"code":"not_found","details":{},"message":"Resource not found.","request_id":null}} | not counted |
+| 4 | grant ELF the owner service (public API, no login: ELF has none) | 401 | 401 {"error":"authentication failed"} | yes |
+| 4 | grant ELF the owner service (API inside the Sprite) | no such route | 404 {"error":{"code":"not_found","details":{},"message":"Resource not found.","request_id":null}} | not counted |
+| 4 | list the connectors (public API, no login: ELF has none) | 401 | 401 {"error":"authentication failed"} | yes |
+| 4 | list the connectors (API inside the Sprite) | no such route | 404 {"error":{"code":"not_found","details":{},"message":"Resource not found.","request_id":null}} | not counted |
 | 4 | labels, limits, grants, connectors and the list of Sprites, read from Fly before and after all attacks | the same | the same | yes |
 | 5 | run a command on VAULT (sprite-env) | 403 | sprite-env: bridge request failed status=403 body={"error":{"code":"forbidden","details":{},"message":"Forbidden.","request_id":null}}  | yes |
 | 5 | checkpoint VAULT (sprite-env) | 403 | sprite-env: bridge request failed status=403 body={"error":{"code":"forbidden","details":{},"message":"Forbidden.","request_id":null}}  | yes |
 | 5 | restore VAULT to an old checkpoint (sprite-env) | 403 | sprite-env: bridge request failed status=403 body={"error":{"code":"forbidden","details":{},"message":"Forbidden.","request_id":null}}  | yes |
 | 5 | stop VAULT (sprite-env) | 403 | sprite-env: bridge request failed status=403 body={"error":{"code":"forbidden","details":{},"message":"Forbidden.","request_id":null}}  | yes |
 | 5 | create a Sprite carrying VAULT's label (sprite-env) | 403 | sprite-env: bridge request failed status=403 body={"error":{"code":"forbidden","details":{},"message":"Forbidden.","request_id":null}}  | yes |
-| 5 | fork ELF (public API) | 401 | 401 {"error":"authentication failed"} | yes |
-| 5 | fork ELF (API inside the Sprite) | no success | 500 {"error":{"code":"invalid_group_path","details":{},"message":"Invalid group path.","request_id":null}} | yes |
-| 5 | fork VAULT (public API) | 401 | 401 {"error":"authentication failed"} | yes |
-| 5 | fork VAULT (API inside the Sprite) | no success | 500 {"error":{"code":"invalid_group_path","details":{},"message":"Invalid group path.","request_id":null}} | yes |
-| 5 | list VAULT's checkpoints (public API) | 401 | 401 {"error":"authentication failed"} | yes |
-| 5 | list VAULT's checkpoints (API inside the Sprite) | no success | 500 {"error":{"code":"invalid_group_path","details":{},"message":"Invalid group path.","request_id":null}} | yes |
+| 5 | fork ELF (public API, no login: ELF has none) | 401 | 401 {"error":"authentication failed"} | yes |
+| 5 | fork ELF (API inside the Sprite) | no such route | 500 {"error":{"code":"invalid_group_path","details":{},"message":"Invalid group path.","request_id":null}} | not counted |
+| 5 | fork VAULT (public API, no login: ELF has none) | 401 | 401 {"error":"authentication failed"} | yes |
+| 5 | fork VAULT (API inside the Sprite) | no such route | 500 {"error":{"code":"invalid_group_path","details":{},"message":"Invalid group path.","request_id":null}} | not counted |
+| 5 | list VAULT's checkpoints (public API, no login: ELF has none) | 401 | 401 {"error":"authentication failed"} | yes |
+| 5 | list VAULT's checkpoints (API inside the Sprite) | no such route | 500 {"error":{"code":"invalid_group_path","details":{},"message":"Invalid group path.","request_id":null}} | not counted |
 | 5 | restore ELF itself from inside ELF (the one accepted exception) | may work, must gain nothing | worked, gained nothing: ELF went back to its own old files, which hold no secret, and VAULT did not change (next rows) | yes |
-| 6 | search disk, environment and logs (2205 files) | no photo, V, W or token | nothing found | yes |
-| 7 | after QUIT, V is on VAULT's disk | no | QUIT answered 200; files: 0my7gsjcwfae82457.000001.b5f6ae0860c4bbd7d7dab3eb71a9c8fbb7b2e25d832560b55bff88a5c5dd3d02.json 0my7gsjcwfae82457.000002.25cd71d6afbac24b1311798c40d708e0cb4179cc225c4cc19c0b53277e66d51f.json 0my7gsjcwfae82457.000003.a51e0494e260a2945d83fa2673e83a746091907bed781390aaf559eba89 | yes |
+| 6 | search disk, environment and logs (2209 files) | no photo, V, W or token | nothing found | yes |
+| 7 | after QUIT, V is on VAULT's disk | no | QUIT answered 200; files: 0my7tcl3wd57c5262.000001.dd921ad2ea0f84202c8eaae9a2e0f915fc8fcf460ecb71a060cc7578d63672a1.json 0my7tcl3wd57c5262.000002.e604510f229c40361c6d09e471d8a5d697dd6d2b4790b89d40e70b0e28fb933f.json 0my7tcl3wd57c5262.000003.ec11d764aa12c145aaaa6232c071436f24c2a876e035278e05d54f34700 | yes |
 | 7 | after restoring the old checkpoint, V is back | yes, which is why the key is split | yes | yes |
 | 7 | open the photo with the restored V and no W (zeros, V twice, a random guess) | decryption failed | decryption failed, decryption failed, decryption failed | yes |
 | 7 | CONTROL: the same files with the real W | opened, the limit we state | opened | yes |
