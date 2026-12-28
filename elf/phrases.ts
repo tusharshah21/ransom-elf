@@ -17,6 +17,8 @@ export const PROMISES = {
   scroll: { card: 'stop scrolling in bed', demands: ['The phone sleeps in the kitchen tonight.', 'Phone down. Lights off. Tonight.', 'No scrolling in bed. That is the price.'] },
   any: { card: 'do the thing', demands: ['Now do the thing you promised.', 'You promised. Today, please.', 'One promise. That is the price.'] },
 };
+/** The three cards on offer. */
+export const CARDS = ['run', 'language', 'scroll'] as const;
 export type PromiseId = keyof typeof PROMISES;
 export const demand = (id: PromiseId, turn: number) => PROMISES[id].demands[turn % 3];
 

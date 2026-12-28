@@ -36,6 +36,8 @@ body.plain { overflow: auto; height: auto; }
 #plain #why:empty { display: none; }
 #plain #talk { display: grid; gap: 10px; }
 #plain .his { color: #ffe45c; }
+#pick { display: flex; flex-wrap: wrap; gap: 10px; }
+#plain form[hidden] { display: none; }
 #plain form { display: flex; flex-wrap: wrap; gap: 8px; background: #f3ead2; color: #17110f; padding: 14px; }
 #plain label, #plain small { width: 100%; font-size: 14px; }
 #plain input { flex: 1; min-width: 0; font: inherit; border: 0; border-bottom: 3px dashed #17110f; background: none; padding: 8px 2px; }

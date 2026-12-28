@@ -1,5 +1,5 @@
 import { mutter, type Mood, type Tape } from '../../elf/nibs.ts';
-import { fileOf, HUMS, NEUTRAL, SAY, type PromiseId } from '../../elf/phrases.ts';
+import { CARDS, fileOf, HUMS, NEUTRAL, PROMISES, SAY, type PromiseId } from '../../elf/phrases.ts';
 import { ask, elf, findElf, kept, label, LIVE, type Answer } from './call.ts';
 import { CALM, canvas, clamp } from './felt.ts';
 import * as live from './liveVault.ts';
@@ -18,7 +18,7 @@ let tapes: Tape[] = [], turn = 0, line: Line | null = null, over = false, idleAt
 let tapeProps: ReturnType<typeof prop>[] = [];
 const wait = (s: number) => new Promise<void>(r => setTimeout(r, s * 1000));
 
-const NOTES = ['We have your photo. Do the thing or somebody sees it', 'Day two. The hostage misses you. We do not', 'No police. No snooze button', 'We know what you did not do yesterday', 'Every excuse is a stitch. Look at my jumper', 'Nearly there. How annoying', 'Last day. The elf is nervous. The elf is me'];
+const NOTES = () => ['We have your photo. ' + sentence() + ' or somebody sees it', 'Day two. The hostage misses you. We do not', 'No police. No snooze button', 'We know what you did not do yesterday', 'Every excuse is a stitch. Look at my jumper', 'Nearly there. How annoying', 'Last day. The elf is nervous. The elf is me'];
 
 function caption(text: string, calm = false) {
   cap.textContent = text; cap.classList.toggle('calm', calm); cap.style.fontSize = '';
@@ -49,14 +49,14 @@ async function voiced(text: string, calm: boolean, audio: ArrayBuffer | null): P
 /** While he thinks, a sound he recorded earlier. It waits a moment to learn what the excuse was, and stays silent if nothing funny should be heard. */
 let lastHum = '';
 async function hum(id: number, about: () => string | null | undefined) {
-  const until = (timing.release || performance.now()) + 480; while (about() === undefined && performance.now() < until) await wait(0.02);
+  const until = (timing.release || performance.now()) + 300; while (about() === undefined && performance.now() < until) await wait(0.02);
   const kind = about(); if (kind === null || id !== job) return; const own = kind && HUMS[kind] && kind !== lastHum ? kind : '', pool = NEUTRAL.filter(n => n !== lastHum), name = own || pool[Math.floor(Math.random() * pool.length)]; lastHum = name;
   const b = await phrase(name); if (!b || id !== job) return; const l = await voiced(HUMS[name], false, b); if (id !== job) return hush(); line = l; if (timing.release && !timing.hum) timing.hum = performance.now(); await wait(l.dur + 0.1);
 }
 /** For the timing test: when the phone was let go, when he moved, his first sound, and his first real words. */
 const timing = { release: 0, react: 0, hum: 0, sound: 0 };
 /** Picked at the start. Until then he asks for "the thing". */
-let promise: PromiseId = 'any';
+let promise: PromiseId = 'any'; const sentence = () => PROMISES[promise].card.replace(/^./, c => c.toUpperCase());
 const roomDate = () => new Date(vault.now()).toLocaleDateString('en-GB', { day: 'numeric', month: 'long' });
 
 function refresh() {
@@ -64,7 +64,7 @@ function refresh() {
   room.setDays(vault.results(), d, s.misses, s.missLimit);
   nibs.setDate(new Date(vault.now()).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }));
   nibs.setMood(vault.results()[d] === 'KEPT' && !over ? -1 : 0); nibs.setStress(s.phase === 'FINAL_WARNING' ? 1 : 0);
-  if (!over && d !== seenDay) { seenDay = d; room.setProof(''); if (s.phase === 'ACTIVE' && d >= 0) room.setNote(NOTES[d % 7]); }
+  if (!over && d !== seenDay) { seenDay = d; room.setProof(''); if (s.phase === 'ACTIVE' && d >= 0) room.setNote(NOTES()[d % 7]); }
   boardP.say(tally()); moved();
 }
 const tally = () => { const s = vault.status(); return s.phase === 'FINAL_WARNING' ? 'Final warning. ' + s.misses + ' coals. One last day.' : over ? 'It is over: ' + s.phase.toLowerCase() : 'Day ' + s.day + ' of ' + s.days + '. Coals: ' + s.misses + ' of ' + s.missLimit; };
@@ -74,7 +74,7 @@ const ACT: Record<Mood, Act> = { new: 'new', repeat: 'repeat', talk: 'talk', glo
 /** The visitor's own recordings. Only here, in this page's memory: closing the page deletes them. */
 let clips: (Blob | null)[] = [];
 async function hear(said: string | Blob) {
-  room.ring(false); hush();
+  room.ring(false); hush(); if (choosing) cardsOut(false);
   const id = ++job; closeQuit(); caption(typeof said === 'string' ? 'YOU: "' + said + '"' : '(He is thinking about what you just said.)'); line = null; idleAt = clockNow + 60; dolly(1); void nibs.play('steeple', 25);
   if (typeof said === 'string') Object.assign(timing, { release: performance.now(), hum: 0, sound: 0 }); timing.react = performance.now();
   let about = typeof said === 'string' ? mutter(said) : undefined; const hummed = elf.ears === false ? null : hum(id, () => about);
@@ -142,7 +142,7 @@ plea.addEventListener('input', () => { room.setTyped(plea.value); fx.tick(); });
 slip.addEventListener('submit', e => { e.preventDefault(); const t = plea.value.trim(); closeSlip(); if (t) void hear(t); });
 addEventListener('keydown', e => {
   if (e.key === 'Escape') { if (slip.classList.contains('open')) closeSlip(); closeQuit(); return; }
-  if (document.activeElement !== plea && e.key.length === 1 && /[a-z]/i.test(e.key) && !e.ctrlKey && !e.metaKey && !e.altKey) { e.preventDefault(); openSlip(e.key); room.setTyped(e.key); }
+  if (!choosing && document.activeElement !== plea && e.key.length === 1 && /[a-z]/i.test(e.key) && !e.ctrlKey && !e.metaKey && !e.altKey) { e.preventDefault(); openSlip(e.key); room.setTyped(e.key); }
 });
 
 // ---------- monitor, volume, board ----------
@@ -186,7 +186,7 @@ quitP.classList.add('stay');
 
 // ---------- endings ----------
 async function ending(kind: 'RELEASED' | 'REVEALED' | 'QUIT') {
-  over = true; room.ring(false); const id = ++job; refresh(); clockP.say('Start again (demo)'); room.setBurn(1);
+  over = true; room.ring(false); if (choosing) cardsOut(false); const id = ++job; refresh(); clockP.say('Start again (demo)'); room.setBurn(1);
   if (kind === 'RELEASED') {
     room.setNote('Fine. Take it'); fx.cannon(); room.confetti(); shake(1); void nibs.play('good', 3); caption('RELEASED. The rules on VAULT gave the photo back.'); await wait(3.2); if (id !== job) return;
     await speak(SAY.released, 'sulk', id);
@@ -200,7 +200,7 @@ async function ending(kind: 'RELEASED' | 'REVEALED' | 'QUIT') {
 }
 function begin() {
   job++; hush(); over = false; tapes = []; clips = []; seenDay = -1; line = null; tapeProps.forEach(p => p.gone()); tapeProps = []; room.clearTapes(); nibs.clearPatches(); room.curtain(false); only(null); room.quitPull(false); room.quitOpen(false); quitP.say('QUIT: lift the glass'); clockP.say('Time machine (demo): skip one day'); dolly(0);
-  if (!LIVE) demo.start(); refresh(); room.setNote(NOTES[0]); idleAt = clockNow + 22; void open();
+  if (!LIVE) demo.start(); refresh(); promise = 'any'; room.setNote(LIVE ? NOTES()[0] : 'We have your photo'); idleAt = clockNow + 22; void open();
 }
 /** His voice for the opening. A browser may keep it silent until the first touch, so his mouth follows the recording's length either way. */
 const talking = async (text: string, id: number) => { const l = await voiced(text, false, await phrase(fileOf(text)!)); if (id === job) line = l; };
@@ -212,9 +212,16 @@ async function open() {
   dolly(2, 1.3); void nibs.play('hostage', 6); caption('NIBS: ' + SAY.photo); void talking(SAY.photo, id);
   await wait(CALM ? 1.5 : 3.6); if (!opening) return; opening = false; dolly(0, 1.9); if (id !== job) return;
   caption('NIBS: ' + SAY.nokey); void talking(SAY.nokey, id); await wait(CALM ? 2 : 3.4); if (id !== job) return;
-  room.ring(true); caption('Your phone is ringing. Hold it down and plead with him, or just start typing.');
+  offer();
 }
-for (const t of ['pointerdown', 'keydown']) addEventListener(t, () => { if (opening) { opening = false; dolly(0, 5); room.ring(true); caption('Your phone is ringing. Hold it down and plead with him, or just start typing.'); } }, true);
+const phoneRings = () => { room.ring(true); caption('Your phone is ringing. Tell him why you did not ' + PROMISES[promise].card + '. Hold the phone down and talk, or just start typing.'); };
+/** The visitor picks what they promised. The note names it, and every demand NIBS makes is about it. */
+let choosing = false; const cardP = CARDS.map((id, i) => prop(room.cards[i], i + 1 + '. ' + PROMISES[id].card, () => pick(id)));
+function cardsOut(on: boolean) { choosing = on; room.deal(on); for (const c of cardP) { c.hidden = !on; if (on) delete c.dataset.off; else c.dataset.off = '1'; } only(on ? /^[123]\. |QUIT/ : null); if (on) void wait(1.1).then(moved); }
+function offer() { cardsOut(true); caption('NIBS: ' + SAY.pick + ' Press 1, 2 or 3.'); void talking(SAY.pick, job); }
+function pick(id: PromiseId) { if (!choosing) return; unlock(); cardsOut(false); promise = id; room.setNote(NOTES()[0]); shake(0.3); fx.pop(); void speak(SAY[id as 'run'], 'gloat').then(done => { if (done) phoneRings(); }); }
+addEventListener('keydown', e => { const i = '123'.indexOf(e.key); if (choosing && i >= 0) pick(CARDS[i]); });
+for (const t of ['pointerdown', 'keydown']) addEventListener(t, () => { if (opening) { opening = false; job++; dolly(0, 5); offer(); } }, true);
 const IDLE: [string, Act][] = [[SAY.idle1, 'watch'], [SAY.idle2, 'point'], [SAY.idle3, 'cocoa'], [SAY.idle4, 'count'], [SAY.idle5, 'steeple']]; let idles = 0;
 nibs.bell(() => fx.bell());
 
@@ -241,12 +248,12 @@ async function follow() {
   else if (s.phase === 'FINAL_WARNING') room.setNote('Final warning. 24 hours');
   else if (s.phase !== 'ACTIVE') void ending(s.phase);
 }
-begin();
+cardsOut(false); begin();
 if (LIVE) { room.parts.clock.visible = false; clockP.hidden = true; clockP.dataset.off = '1'; void follow(); setInterval(() => { if (!document.hidden) void follow(); }, 60e3); }
 run((dt, now) => {
   clockNow += dt; drawOsd(); if (room.rang() && !isMuted()) fx.ring();
   const s = vault.status(), left = (s.warningEndsAt ?? s.deadlineAt ?? 0) - vault.now(); if (!over) room.setBurn(clamp(1 - left / 864e5, 0.02, 0.995));
-  if (!over && !holding && clockNow > idleAt && !slip.classList.contains('open') && !document.hidden) { idleAt = clockNow + 45; void speak(...IDLE[idles++ % IDLE.length]); }
+  if (!over && !holding && !choosing && clockNow > idleAt && !slip.classList.contains('open') && !document.hidden) { idleAt = clockNow + 45; void speak(...IDLE[idles++ % IDLE.length]); }
   return mouthAt(line, now);
 });
 Object.assign(window, { elf: { patchUnder, nibs, room, renderer, vault: LIVE ? live : demo, perf, hear, dolly, timing, clips: () => clips, tapes: () => tapes } }); // for the playtest script

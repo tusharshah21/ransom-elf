@@ -1,6 +1,7 @@
 // The room you sit in: one continuous set. Every control is an object.
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { CARDS, PROMISES } from '../../elf/phrases.ts';
 import { CALM, HAND, LITE, bake, canvas, cardEdge, cardboard, clamp, felt, fuzz, group, knit, knitMat, mesh, paper, pick, ransom, range, rnd, tex, tinsel, yarn } from './felt.ts';
 
 const V = THREE.Vector3;
@@ -243,6 +244,13 @@ export function makeRoom(feed: THREE.Texture, hostage: HTMLCanvasElement) {
   // ---------- confetti, curtain, dust ----------
   const CF = LITE ? 160 : 420, conf = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.11, 0.16), new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, roughness: 0.7, emissive: '#221100' }), CF), cf = Array.from({ length: CF }, () => ({ p: new V(0, -50, 0), v: new V(), r: rnd() * 6 }));
   for (let i = 0; i < CF; i++) conf.setColorAt(i, new THREE.Color(pick(['#ff4fa0', '#ffb81f', '#19c2b0', '#ff5b2e', '#fff3d8', '#c8e03a']))); conf.frustumCulled = false; conf.visible = false; scene.add(conf);
+  // ---------- three promises, let down from the ceiling at the start ----------
+  const deck = group(scene); let dealt = 0, dealtT = 0;
+  const cards = CARDS.map((id, i) => {
+    const g = group(deck), face = paper(canvas(720, 500, (c, w, h) => { c.fillStyle = ['#e9dcb9', '#dfe3cd', '#ecd3c4'][i]; c.fillRect(0, 0, w, h); c.strokeStyle = '#b3231d'; c.lineWidth = 8; c.setLineDash([22, 13]); c.strokeRect(20, 20, w - 40, h - 40); c.setLineDash([]); c.fillStyle = '#b3231d'; c.font = '900 92px Impact, sans-serif'; c.fillText(String(i + 1), 48, 122); ransom(c, PROMISES[id].card, 60, 148, w - 120, 74); }));
+    mesh(g, new RoundedBoxGeometry(2.5, 1.74, 0.06, 2, 0.03), cardboard('#94633c', 0.6)); mesh(g, new THREE.PlaneGeometry(2.42, 1.66), face, [0, 0, 0.035]);
+    for (const s of [-1, 1]) yarn(g, [[s * 0.95, 0.84, 0], [s * 0.95, 9, 0]], 0.016, '#d01f2d', 4); return g;
+  });
   const curtain = group(scene, [0, 0, 5.6]); curtain.visible = false;
   const cu = new THREE.PlaneGeometry(9, 16, 90, 1), cq = cu.attributes.position; for (let i = 0; i < cq.count; i++) cq.setZ(i, Math.sin(cq.getX(i) * 6.5) * 0.17 + Math.sin(cq.getX(i) * 2.9) * 0.07); cu.computeVertexNormals();
   const drapes = [-1, 1].map(s => mesh(curtain, cu, felt('#8c1420', 6), [s * 14, 4, 0]));
@@ -274,6 +282,7 @@ export function makeRoom(feed: THREE.Texture, hostage: HTMLCanvasElement) {
   function layout(tall: boolean) {
     const s = tall ? 'tall' : 'wide'; if (s === shape) return; shape = s;
     for (const k in parts) { const o = parts[k as Name], [p, ry, sc] = (tall ? TALL : WIDE)[k as Name]; o.position.set(...p); o.rotation.y = ry; o.scale.setScalar(sc); }
+    cards.forEach((c, i) => { c.position.set(tall ? 0 : (i - 1) * 2.85, tall ? 5.1 - i * 1.95 : i === 1 ? 1.85 : 3.05, tall ? 5.4 : 5.2 - (i === 1 ? 0 : 0.2)); c.scale.setScalar(tall ? 1 : 0.88); c.rotation.set(0, tall ? 0 : (1 - i) * 0.12, [0.04, -0.02, 0.03][i]); });
     layFuse(tall ? FUSE_T : FUSE_W); coil();
   }
 
@@ -310,6 +319,7 @@ export function makeRoom(feed: THREE.Texture, hostage: HTMLCanvasElement) {
     if (stamp.userData.t > 0) { stamp.userData.t -= dt * 1.7; const a = 1 - Math.max(0, stamp.userData.t), h = a < 0.45 ? Math.sin(a / 0.45 * 1.57) * 0.9 : a < 0.6 ? 0.9 * (1 - (a - 0.45) / 0.15) : Math.sin((a - 0.6) / 0.4 * 3.14) * 0.5, x = a < 0.6 ? Math.min(1, a / 0.45) : 1 - (a - 0.6) / 0.4; stamp.position.set(0.95 - x * 0.95, 0.05 + h, 0.15); }
     // quit
     q.o = sm(q.o, q.open, 6, dt); q.p = sm(q.p, q.pull, 9, dt); domeG.rotation.x = -q.o * 1.9; arm.rotation.x = -0.42 + q.p * 1.35;
+    dealt = sm(dealt, dealtT, CALM ? 60 : 5, dt); deck.visible = dealt > 0.01; deck.position.y = (1 - dealt) * 8; if (!CALM) cards.forEach((c, i) => { c.rotation.x = Math.sin(time * 1.3 + i) * 0.03; });
     // confetti
     if (conf.visible) { let alive = false; cf.forEach((c, i) => { if (c.p.y > 0.03) { alive = true; c.v.y -= dt * 5; c.v.multiplyScalar(Math.exp(-1.5 * dt)); c.p.addScaledVector(c.v, dt); c.p.x += Math.sin(time * 3 + i) * dt * 0.5; c.r += dt * 6; } else c.p.y = Math.max(c.p.y, c.p.z < 6.7 ? 0.03 : -9); o3.position.copy(c.p); o3.rotation.set(c.p.y > 0.05 ? c.r : 1.57, c.r * 0.7, 0); o3.updateMatrix(); conf.setMatrixAt(i, o3.matrix); }); if (alive) conf.instanceMatrix.needsUpdate = true; }
     drape = sm(drape, drapeT, 2.2, dt); curtain.visible = drape > 0.01; drapes.forEach((d, i) => { d.position.x = (i ? 1 : -1) * (14 - drape * 9.7); }); cs.position.y = 11 - smoothT(drape) * 8.2;
@@ -319,6 +329,7 @@ export function makeRoom(feed: THREE.Texture, hostage: HTMLCanvasElement) {
 
   return {
     setHostage: (c: HTMLCanvasElement) => { drawPol(polC.getContext('2d')!, c); (pol.material as THREE.MeshStandardMaterial).map!.needsUpdate = true; },
+    /** The boards alone, without their strings. */ cards: cards.map(c => c.children[0]), deal: (on: boolean) => { dealtT = on ? 1 : 0; },
     scene, parts, screen, knobs, layout, update, addTape, tapes, setNote, setDays, setTyped, setProof, osdC, osdT,
     setDim: (d: number) => { dim = d; },
     phoneTip: () => handset.getWorldPosition(new V()),
