@@ -14,9 +14,9 @@ export function makeRoom(feed: THREE.Texture, hostage: HTMLCanvasElement) {
   // ---------- wall: one enormous jumper ----------
   const wallK = knit(48, 48, LITE ? 14 : 22, (c, r) => {
     const m = r % 24, x = c % 12;
-    if (m === 2 || m === 12) return '#7a2130';
-    if (m > 3 && m < 11) { const k = Math.abs(x - 6) + Math.abs(m - 7); return k === 3 ? '#c08a24' : k < 2 ? '#a8323a' : k > 6 ? '#c08a24' : '#1f4640'; }
-    return (c + r * 5) % 11 === 0 ? '#36675c' : '#1c4039';
+    if (m === 2 || m === 12) return '#4a2028'; // quiet on purpose: the wall is not the star
+    if (m > 3 && m < 11) { const k = Math.abs(x - 6) + Math.abs(m - 7); return k === 3 ? '#5c4a26' : k < 2 ? '#5a2a30' : k > 6 ? '#54451f' : '#1b3d38'; }
+    return (c + r * 5) % 11 === 0 ? '#264d46' : '#1a3a34';
   });
   const wall = mesh(scene, new THREE.PlaneGeometry(26, 17), knitMat(wallK, 3, 2, 9), [0, 5.5, -2.2]); wall.castShadow = false;
 
@@ -184,7 +184,7 @@ export function makeRoom(feed: THREE.Texture, hostage: HTMLCanvasElement) {
   mesh(cracker, new THREE.PlaneGeometry(0.9, 0.36), paper(canvas(360, 144, (g, w, h) => { g.fillStyle = '#f3ead2'; g.fillRect(0, 0, w, h); g.fillStyle = '#17110f'; g.font = '900 72px Impact, sans-serif'; g.textAlign = 'center'; g.fillText('MIDNIGHT', w / 2, 98, w - 30); })), [0, -0.52, 0.2], [0, 0, 0.07]);
   const spark = group(fuse), sl = new THREE.PointLight('#ff9a3c', 14, 6, 1.8); spark.add(sl);
   const spot = canvas(64, 64, g => { const q = g.createRadialGradient(32, 32, 0, 32, 32, 32); q.addColorStop(0, '#fff'); q.addColorStop(0.25, 'rgba(255,215,130,.95)'); q.addColorStop(1, 'rgba(255,90,10,0)'); g.fillStyle = q; g.fillRect(0, 0, 64, 64); }), spotT = tex(spot);
-  const flare = new THREE.Sprite(new THREE.SpriteMaterial({ map: spotT, color: new THREE.Color(3, 2.2, 1.4), blending: THREE.AdditiveBlending, depthWrite: false })); spark.add(flare);
+  const flare = new THREE.Sprite(new THREE.SpriteMaterial({ map: spotT, color: new THREE.Color(1.5, 1.05, 0.6), blending: THREE.AdditiveBlending, depthWrite: false })); spark.add(flare);
   const SPK = 46, spP = new Float32Array(SPK * 3), spV = Array.from({ length: SPK }, () => ({ v: new V(), l: rnd() })), spG = new THREE.BufferGeometry(); spG.setAttribute('position', new THREE.BufferAttribute(spP, 3));
   const spPts = new THREE.Points(spG, new THREE.PointsMaterial({ map: spotT, size: 0.11, color: new THREE.Color(3, 1.9, 0.8), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true })); spPts.frustumCulled = false; spark.add(spPts);
   function layFuse(pts: P3[]) {
@@ -256,15 +256,15 @@ export function makeRoom(feed: THREE.Texture, hostage: HTMLCanvasElement) {
   const key = new THREE.SpotLight('#ffd9a0', 780, 30, 0.5, 0.42, 1.9); key.position.set(-6.2, 11, 9.5); key.target.position.set(0.5, 1.3, 0.4); key.castShadow = true; key.shadow.mapSize.setScalar(LITE ? 1024 : 2048); key.shadow.bias = -0.0006; key.shadow.normalBias = 0.03; key.shadow.radius = 2.5; scene.add(key, key.target);
   // the light comes through somebody else's venetian blinds
   key.map = tex(canvas(512, 512, (g, w, h) => { g.fillStyle = '#fff'; g.fillRect(0, 0, w, h); g.filter = 'blur(3px)'; g.translate(w / 2, h / 2); g.rotate(0.1); for (let i = -14; i < 15; i++) { g.fillStyle = 'rgba(14,6,4,.86)'; g.fillRect(-w, i * 27, w * 2, 11.5); } g.fillRect(-30, -h, 5, h * 2); g.fillRect(118, -h, 5, h * 2); }), false);
-  scene.add(new THREE.HemisphereLight('#4a6a78', '#2a120c', 0.42));
+  const sky = new THREE.HemisphereLight('#4a6a78', '#2a120c', 0.42); scene.add(sky); let dim = 0;
   const beam = new THREE.Mesh(new THREE.ConeGeometry(4.6, 15, 40, 1, true).translate(0, -7.5, 0), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, vertexShader: 'varying vec3 n,e; varying float y; void main(){y=uv.y; vec4 p=modelViewMatrix*vec4(position,1.); n=normalize(normalMatrix*normal); e=normalize(-p.xyz); gl_Position=projectionMatrix*p;}', fragmentShader: 'varying vec3 n,e; varying float y; void main(){float f=pow(abs(dot(normalize(n),normalize(e))),2.2); gl_FragColor=vec4(vec3(1.,.82,.55)*f*y*.05,1.);}' }));
   beam.position.copy(key.position); beam.quaternion.setFromUnitVectors(new V(0, -1, 0), key.target.position.clone().sub(key.position).normalize()); scene.add(beam);
 
   // ---------- where things stand, per screen shape ----------
   const parts = { tv, phone, shelf, board, fuse, typer, proof, clock, quit };
   type Name = keyof typeof parts; type Place = [P3, number, number];
-  const WIDE: Record<Name, Place> = { tv: [[-0.15, 0, 0], 0.03, 1], phone: [[4.1, 0, 2.2], -0.32, 1.16], shelf: [[-5.15, 2.6, -1.45], 0.16, 0.9], board: [[5.05, 4.2, -1.9], -0.1, 0.92], fuse: [[0, 0, 0], 0, 1], typer: [[-4.6, 0, 2.2], 0.42, 0.96], proof: [[-1.02, 0, 3.05], 0.1, 0.94], clock: [[1.62, 0, 3.0], -0.12, 0.86], quit: [[-3.12, 0, 0.6], 0.12, 0.84] };
-  const TALL: Record<Name, Place> = { tv: [[0, 0, 0], 0, 1], phone: [[1.15, 0, 1.85], -0.2, 1], shelf: [[-1.5, 5.25, -1.4], 0.05, 0.78], board: [[1.55, 6.55, -1.7], -0.05, 0.72], fuse: [[0, 0, 0], 0, 1], typer: [[-1.4, 0, 2.1], 0.2, 0.9], proof: [[-1.78, 0, 4.7], 0.1, 0.78], clock: [[-0.02, 0, 4.9], 0, 0.74], quit: [[1.32, 0, 5.05], -0.1, 0.74] };
+  const WIDE: Record<Name, Place> = { tv: [[-0.15, 0, 0], 0.03, 1.24], phone: [[4.4, 0, 2.2], -0.32, 1.16], shelf: [[-5.5, 2.6, -1.45], 0.16, 0.9], board: [[5.55, 4.2, -1.9], -0.1, 0.92], fuse: [[0, 0, 0], 0, 1], typer: [[-5.0, 0, 2.3], 0.42, 0.94], proof: [[-1.02, 0, 3.05], 0.1, 0.94], clock: [[1.62, 0, 3.0], -0.12, 0.86], quit: [[-3.72, 0, 0.7], 0.12, 0.86] };
+  const TALL: Record<Name, Place> = { tv: [[0, 0, 0], 0, 1.16], phone: [[1.15, 0, 1.85], -0.2, 1], shelf: [[-1.5, 5.75, -1.4], 0.05, 0.74], board: [[1.55, 6.9, -1.7], -0.05, 0.72], fuse: [[0, 0, 0], 0, 1], typer: [[-1.4, 0, 2.1], 0.2, 0.9], proof: [[-1.78, 0, 4.7], 0.1, 0.78], clock: [[-0.02, 0, 4.9], 0, 0.74], quit: [[1.32, 0, 5.05], -0.1, 0.74] };
   const FUSE_W: P3[] = [[-7.2, 5.3, -1.6], [-5.6, 6.35, -1.7], [-3.4, 5.6, -1.5], [-1.2, 6.2, -1.6], [0.8, 5.35, -1.3], [2.6, 6.25, -1.6], [4.6, 6.55, -1.5], [6.0, 6.2, -1.3]];
   const FUSE_T: P3[] = [[-2.9, 8.6, -1.6], [-1.6, 8.1, -1.4], [0, 8.65, -1.6], [1.4, 8.2, -1.4], [2.7, 7.6, -1.2], [2.75, 5.9, -1.1], [1.75, 5.0, -0.7]];
   let shape = '';
@@ -293,10 +293,10 @@ export function makeRoom(feed: THREE.Texture, hostage: HTMLCanvasElement) {
     // fuse
     if (foil) { const N = foil.instanceMatrix.count; foil.count = Math.floor(N * (1 - burn)); }
     const lit = burn < 0.999; spark.visible = lit; curve.getPoint(clamp(burn, 0, 1), spark.position);
-    const fl = CALM ? 1 : 0.75 + Math.sin(time * 31) * 0.13 + Math.sin(time * 47) * 0.12; sl.intensity = 15 * fl; flare.scale.setScalar(0.85 * fl);
+    const fl = CALM ? 1 : 0.75 + Math.sin(time * 31) * 0.13 + Math.sin(time * 47) * 0.12; sl.intensity = 3.5 * fl; flare.scale.setScalar(0.5 * fl);
     if (!CALM) { for (let i = 0; i < SPK; i++) { const s = spV[i]; s.l -= dt * 1.9; if (s.l < 0) { s.l = rnd(); s.v.set(range(-1, 1), range(-0.2, 1.7), range(0, 1.2)); spP.fill(0, i * 3, i * 3 + 3); } s.v.y -= dt * 4.2; spP[i * 3] += s.v.x * dt; spP[i * 3 + 1] += s.v.y * dt; spP[i * 3 + 2] += s.v.z * dt; } spG.attributes.position.needsUpdate = true; }
     // lights: a slow chase, never faster than two changes a second
-    bulbs.forEach((b, i) => { b.emissiveIntensity = CALM || (Math.floor(time * 1.6) + i) % 3 ? 1.9 : 0.08; });
+    bulbs.forEach((b, i) => { b.emissiveIntensity = CALM || (Math.floor(time * 1.6) + i) % 3 ? 1.5 - dim * 1.1 : 0.08; });
     knobs[1].rotation.z = -0.9 + screenU.glitch.value * 0.8;
     crtLight.intensity = 9 * (CALM ? 1 : 0.94 + 0.06 * Math.sin(time * 17) + screenU.glitch.value * 0.5);
     note.scale.setScalar(sm(note.scale.x, 1, 9, dt));
@@ -316,6 +316,8 @@ export function makeRoom(feed: THREE.Texture, hostage: HTMLCanvasElement) {
   return {
     setHostage: (c: HTMLCanvasElement) => { drawPol(polC.getContext('2d')!, c); (pol.material as THREE.MeshStandardMaterial).map!.needsUpdate = true; },
     scene, parts, screen, knobs, layout, update, addTape, tapes, setNote, setDays, setTyped, setProof, osdC, osdT,
+    /** While NIBS has the floor, the room steps back. */
+    setDim(d: number) { dim = d; key.intensity = 740 * (1 - d * 0.68); sky.intensity = 0.42 * (1 - d * 0.5); scene.environmentIntensity = 0.1 * (1 - d * 0.6); },
     phoneTip: () => handset.getWorldPosition(new V()),
     setBurn: (b: number) => { burn = clamp(b); }, lift: (v: number) => { lift.v = v; }, ring: () => { lift.ring = 2.2; },
     glitch: (g = 1) => { if (!CALM) screenU.glitch.value = g; }, spin: () => { spin = 0.9; }, stampDown: () => { stamp.userData.t = 1; },

@@ -50,20 +50,21 @@ if (!LITE) {
 }
 
 const look = new THREE.Vector3(), base = new THREE.Vector3(), aim = new THREE.Vector3(), eye = new THREE.Vector3();
-let push = 0, pushT = 0, trauma = 0, mx = 0, my = 0, px = 0, py = 0, dpr = Math.min(devicePixelRatio, LITE ? 1.25 : 1.5);
+let push = CALM ? 0 : 0.8, pushT = 0, rate = 2.6, trauma = 0, mx = 0, my = 0, px = 0, py = 0, dpr = Math.min(devicePixelRatio, LITE ? 1.25 : 1.5);
 export let tall = false; const near = new THREE.Vector3();
 /** The strip under the picture belongs to the captions, like the black bar under a film. Nothing in the room is ever drawn behind them. */
 const strip = document.querySelector<HTMLElement>('#caption')!, vh = () => innerHeight - strip.offsetHeight;
 function resize() {
   const w = innerWidth, h = vh(), a = w / h; tall = a < 0.85;
   camera.aspect = a; camera.fov = tall ? 38 : 34;
-  if (tall) { base.set(0, 7.6, 17.6 * Math.max(1, 0.5 / a)); look.set(0, 2.95, 0.6); } else { base.set(0, 3.7, 14.3 * Math.max(1, 1.72 / a)); look.set(0, 2.38, 0); }
+  if (tall) { base.set(0, 7.6, 17.6 * Math.max(1, 0.5 / a)); look.set(0, 2.95, 0.6); } else { base.set(0, 3.8, 14.1 * Math.max(1, 1.72 / a)); look.set(0, 2.55, 0); }
   camera.updateProjectionMatrix(); renderer.setPixelRatio(dpr); renderer.setSize(w, h, false); composer?.setPixelRatio(dpr); composer?.setSize(w, h); room.layout(tall); dirty = true;
 }
 let dirty = true;
 addEventListener('resize', resize);
 addEventListener('pointermove', e => { if (e.pointerType === 'mouse') { mx = e.clientX / innerWidth - 0.5; my = e.clientY / innerHeight - 0.5; } });
-export const dolly = (v: number) => { pushT = v; };
+/** 0: the whole room. 1: close to the monitor, with QUIT still in the picture. 2: his face fills the window, only for the opening. */
+export const dolly = (v: number, speed = 2.6) => { pushT = v; rate = speed; };
 export const shake = (v: number) => { if (!CALM) trauma = Math.min(1, trauma + v); };
 
 // ---------- props as buttons ----------
@@ -115,11 +116,13 @@ export function run(tick: (dt: number, now: number) => number) {
     const mouth = tick(dt, now);
     feedAt += raw; const film30 = feedAt >= (level >= 4 ? 1 / 16 : 1 / 31); nibs.update(dt, mouth); room.update(dt, level < 3 && (!film30 || level >= 2)); // shadows and CCTV take turns
     const before = push + px + py;
-    push += (pushT - push) * (1 - Math.exp(-(CALM ? 30 : 2.6) * dt)); px += ((CALM || tall ? 0 : mx) - px) * (1 - Math.exp(-3 * dt)); py += ((CALM || tall ? 0 : my) - py) * (1 - Math.exp(-3 * dt));
+    push += (pushT - push) * (1 - Math.exp(-(CALM ? 30 : rate) * dt)); px += ((CALM || tall ? 0 : mx) - px) * (1 - Math.exp(-3 * dt)); py += ((CALM || tall ? 0 : my) - py) * (1 - Math.exp(-3 * dt));
     trauma = Math.max(0, trauma - raw * 1.3); const k = trauma * trauma;
-    aim.set(tall ? 0.1 : -0.15, 2.3, 0); eye.copy(base).lerp(near.set(aim.x, 2.7, base.z * (tall ? 0.95 : 0.65)), push); // QUIT stays in shot;
+    const p1 = clamp(push), p2 = clamp(push - 1), tan = Math.tan(camera.fov * Math.PI / 360); room.setDim(p1);
+    aim.set(tall ? 0.1 : -0.15, tall ? 2.3 : 2.5, 0); eye.copy(base).lerp(near.set(aim.x, 2.9, base.z * (tall ? 0.95 : 0.67)), p1); // QUIT stays in shot
+    if (p2) { room.screen.getWorldPosition(near); const s = room.parts.tv.scale.x; aim.lerp(near, p2); near.z += s * 1.03 * Math.max(1.45 / tan, 1.91 / tan / camera.aspect); eye.lerp(near, p2); }
     camera.position.set(eye.x + px * 0.9 + Math.sin(now * 51) * k * 0.13, eye.y - py * 0.5 + Math.sin(now * 67) * k * 0.13, eye.z);
-    eye.copy(look).lerp(aim, push); camera.lookAt(eye); camera.rotateZ(Math.sin(now * 43) * k * 0.012); camera.updateMatrixWorld();
+    eye.copy(look).lerp(aim, p1); camera.lookAt(eye); camera.rotateZ(Math.sin(now * 43) * k * 0.012); camera.updateMatrixWorld();
     const mv = Math.abs(push + px + py - before) > 1e-5 || k > 0; if (mv) still = 0; else still++;
     if (dirty || (mv && perf.frames % 6 === 0) || still === 2) { place(); dirty = false; }
     // CAM 1 films at 30 frames a second, like it says on the tin. That is also half the work.

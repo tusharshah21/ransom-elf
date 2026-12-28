@@ -146,9 +146,17 @@ async function ending(kind: 'RELEASED' | 'REVEALED' | 'QUIT') {
 }
 function begin() {
   job++; over = false; tapes = []; seenDay = -1; line = null; tapeProps.forEach(p => p.gone()); tapeProps = []; room.clearTapes(); nibs.clearPatches(); room.curtain(false); room.quitPull(false); room.quitOpen(false); quitP.say('QUIT: lift the glass'); clockP.say('Time machine (demo): skip one day'); dolly(0);
-  if (!LIVE) demo.start(); refresh(); room.setNote(NOTES[0]); room.ring(); if (!isMuted()) fx.ring(); idleAt = clockNow + 22;
-  caption('The phone is ringing. Hold it down and plead, or just start typing.');
+  if (!LIVE) demo.start(); refresh(); room.setNote(NOTES[0]); idleAt = clockNow + 22; void open();
 }
+/** The first five seconds: his face, my photo, his demand. Then the camera eases back and the phone rings. Any key or touch cuts it short. */
+let opening = false;
+async function open() {
+  const id = job; opening = true; while (perf.frames < 8) await wait(0.1); if (!opening) return; // not while the first frames are still being prepared
+  dolly(2, 1.3); void nibs.play('hostage', 6); line = say('I have your photo.', performance.now() / 1000); caption('NIBS: I have your photo.');
+  await wait(CALM ? 1.5 : 3.6); if (!opening) return; opening = false; dolly(0, 1.9); if (id !== job) return;
+  room.ring(); if (!isMuted()) fx.ring(); caption('Your phone is ringing. Hold it down and plead with him, or just start typing.');
+}
+for (const t of ['pointerdown', 'keydown']) addEventListener(t, () => { if (opening) { opening = false; dolly(0, 5); caption('Hold the red phone and plead, or just start typing.'); } }, true);
 const IDLE = ['Tick. Tock. Felt hands, real deadline.', 'I can hear you not doing it.', 'The hostage says hello. The hostage also says hurry.', 'I knitted the hostage a small chair. You are welcome.', 'Go on, ring me. I do love a story.'];
 
 // ---------- CCTV overlay ----------

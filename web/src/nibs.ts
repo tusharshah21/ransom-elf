@@ -140,7 +140,7 @@ export function makeNibs(hostage: HTMLCanvasElement) {
   }));
   const eye = (x: number, y: number, r: number, iris: string) => {
     const g = group(head, [x, y, 0.4]);
-    const ball = mesh(g, new THREE.SphereGeometry(r, 28, 20), new THREE.MeshPhysicalMaterial({ map: eyeTex(iris), emissive: '#ffffff', emissiveMap: eyeTex(iris), emissiveIntensity: 0.5, roughness: 0.25, clearcoat: 1, clearcoatRoughness: 0.1 }));
+    const ball = mesh(g, new THREE.SphereGeometry(r, 28, 20), new THREE.MeshPhysicalMaterial({ map: eyeTex(iris), emissive: '#ffffff', emissiveMap: eyeTex(iris), emissiveIntensity: 0.68, roughness: 0.25, clearcoat: 1, clearcoatRoughness: 0.1 }));
     ball.castShadow = false;
     const lidM = felt('#a8708a', 1);
     const up = mesh(g, new THREE.SphereGeometry(r * 1.1, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2), lidM), lo = mesh(g, new THREE.SphereGeometry(r * 1.09, 24, 12, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), lidM);
@@ -348,7 +348,7 @@ export function makeNibs(hostage: HTMLCanvasElement) {
     lamp.intensity = 11.5 * (stress && !CALM && Math.sin(time * 23) * Math.sin(time * 7.1) > 0.75 ? 0.55 : 1);
   }
 
-  function frame(tight: number) { cam.position.set(0, 1.85, 3.45 - tight * 0.3); cam.lookAt(0, 1.4 + tight * 0.1, 0.2); cam.updateMatrixWorld(); }
+  function frame(tight: number) { cam.position.set(0, 1.66, 3.0 - tight * 0.3); cam.lookAt(0, 1.5 + tight * 0.1, 0.2); cam.updateMatrixWorld(); }
   frame(0);
   return {
     setHostage: (c: HTMLCanvasElement) => { drawPhoto(photoC.getContext('2d')!, c); const m = photo.material as THREE.MeshStandardMaterial; m.map!.needsUpdate = m.emissiveMap!.needsUpdate = true; }, scene, cam, update, play, skip: (s: number) => { t0 -= s; dur += s; }, clearPatches() { for (const p of patches) torso.remove(p.g); patches.length = 0; }, addPatch, shamePatch, patches, setDate, setTape, frame, setMood: (m: number) => { mood = m; }, setStress: (s: number) => { stress = s; }, busy: () => !!done, get act() { return act; }, spot: (id: number) => patches.find(p => p.id === id) };
