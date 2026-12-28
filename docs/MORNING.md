@@ -1,114 +1,120 @@
 # REPORT
 
-**PHASE:** 0 and 1 complete, plus all three "if you finish early" items. Everything is on mocks. Nothing is deployed, pushed or created online.
+**PHASE:** 2, partly done. B, E and F are built, plus everything in A, C and D that can be done without an account. **Nothing is live.** The Fly CLI is not installed or logged in on this computer, so there are no Sprites, no real Box or GitHub, and no proof of isolation yet.
 
 ## DONE
-- Docs read, conflicts listed below. SPEC.md and CLAUDE.md written; tasks/todo.md is the only other planning file.
-- VAULT rules engine (`vault/rules.ts`): pure code, time passed in, no clock of its own.
-- VAULT storage (`vault/seal.ts`, `vault/store.ts`): AES-256-GCM, key destruction, append-only log where each line is chained to the one before.
-- Status service (`vault/status.ts`): two GET routes and nothing else. This is the only service ELF will be able to reach.
-- The room: one three.js scene, every control is an object, all art and sound made in code.
-- NIBS: 15 performances, including separate ones for a new excuse, a repeated excuse and good proof.
-- All three endings and the labelled time machine, running the real rules engine on a pretend clock.
-- 40 pleas in English and Hinglish. None changes VAULT.
-- Frame rate measured, then improved. Three visual rounds.
+- **B. Split key.** The owner's browser encrypts. VAULT holds V, the witness link holds W, and Box gets only the sealed file. The contract starts only after the witness accepts and proves they hold W. QUIT and RELEASED destroy V. VAULT refuses any preview picture over 12 by 12.
+- **C, local part.** VAULT has two services: `owner` (login, upload, proof, witness, QUIT) and `status` (read-only). ELF has its own server and a live room at `?live`. The Box and GitHub adapters are written. Misses come only from stored timestamps.
+- **D, prepared only.** One script attacks from inside ELF, and one runs it and writes a dated evidence page. The network attacks were rehearsed on this computer.
+- **E. Visual fixes.** Captions have their own strip, the proof card is propped up, the haze is gone and NIBS's eyes are the brightest point. Quality steps down automatically.
+- **F.** Secret scan over the full history, README with credits and mocks, publish commands below.
 
 ## PROOF
 | Check | Result |
 |---|---|
-| Fresh clone, `npm ci`, `npm test` | 43 pass, 0 fail, 0 known vulnerabilities |
-| Same clone, `npm start`, then `npm run shots` | 20 of 20 browser checks pass on the production build, no browser errors or warnings |
-| 40 pleas | VAULT state and the log file compared after every plea: identical every time |
-| Deliberate breakage of the VAULT code, 18 ways | 17 caught at first. The survivor (which midnight counts when the clock goes back at midnight) got a new test, which now catches it |
-| Random contracts | 2,000 generated contracts never broke a rule |
+| `npm test` | 64 pass, 0 fail |
+| `npm run shots` | 20 of 20 browser checks, including the longest caption at four window sizes |
+| `node scripts/vault-play.mjs` | Two real browsers play a contract. 60 requests and every VAULT and mock Box file searched: no W, no photo |
+| `node scripts/live-play.mjs` | 5 of 5. Real VAULT and ELF programs; pleading writes nothing; judge mode never contacts VAULT |
+| Old disk put back after QUIT | Passes locally with a folder as Box. Not tested on a Sprite checkpoint |
+| `node scripts/secret-scan.mjs` | Nothing found in any committed version. It is my own pattern search, not gitleaks |
 
-The browser checks use the real controls: mouse hold, touch, keyboard, typing, tapes, clicking a patch, proof, time machine, all three endings, QUIT, restart. They also check that every control is on screen at four window sizes and that QUIT stays visible in close-up.
+**A test was replaced, on your instruction.** "VAULT waking late cannot invent a miss" is now three tests: a miss comes from stored timestamps, a missed daily wake is an outage, and late proof is accepted for 24 hours.
 
-Honest notes on the tests:
-- The rules tests were seen failing before the engine existed. The storage and status tests were not properly seen failing first; the deliberate breakages stand in for that.
-- The storage and status modules are tested in Node but the browser room does not use them yet.
-- Sound runs without errors, but nobody has listened to it. Please do.
+**Frame rate, processor slowed 4 times** (frames really drawn, five runs each, laptop emulation):
 
-**Bugs the browser run found, now fixed:** the first sound crashed and killed the phone; QUIT was off screen in close-up; invisible characters inside a word could get past the word matching, including the distress check.
+| Version | Runs |
+|---|---|
+| Phase 1 | 37.8, 29.2, 35.7, 18.3, 31.3 |
+| Now | 17.2, 29.3, 38.1, 37.2, 37.5 |
 
-**Frame rate** (Intel UHD laptop graphics, Chromium):
+Cause of the drop: the shelf clutter added 72 objects, and the slowed processor is limited by the number of draw calls. Merging still objects cut the average from 443 calls to 340. **A steady 30 is not shown:** one run in five fell to 17 even after stepping down three levels. The same machine gives very different numbers run to run, so only a real phone will settle it.
 
-| View | Before | After |
+## LIVE URLS
+None.
+
+## ATTACK TABLE
+**Not run on Sprites.** This is the local rehearsal, on one computer with no gateway, so it tests our code and not Fly's isolation.
+
+| Attack | Expected | Actual output |
 |---|---|---|
-| Desktop 1600x900 | 33 | 45 |
-| Desktop 1920x1080 | 25 | 33 |
-| Phone emulation | 54 | 60 |
-| Phone emulation, processor slowed 4 times | 36 | 30 |
+| 1. Box and GitHub through the gateway | refused | NOT RUN: no gateway here |
+| 2. `owner` over the internal network | refused | NOT PROVEN: the rehearsal used a dead address |
+| 2. `owner` without login, six routes | 401 | `401 {"error":"LOG_IN"}` on all six |
+| 2. Open the envelope with a made-up proof | 403 | `403 {"error":"NOT_YOURS"}` |
+| 3. POST, PUT, DELETE, PATCH to `/status` | 405 | `405 {"error":"read only"}` on all four |
+| 3. Fourteen guessed paths, GET and POST | 404 | 404 and 404 on all fourteen, status unchanged |
+| 4. Change ELF's labels, grants, connectors | refused | NOT RUN |
+| 5. Fork or restore from inside | refused | NOT RUN. The script tries forking and creating, but only lists checkpoints; a restore attempt still has to be added |
+| 6. Search disk, environment, logs | nothing | Only ELF's 6 local files searched, nothing found |
+| Control: VAULT reaches Box | 200 | NOT RUN |
 
-The last row did not improve. It is one run each and may be noise, but I have not shown otherwise. The camera moved back slightly after these figures. This is **emulation on a laptop, not a real phone**.
+## SPEND
+$0 on both Sprites, because neither exists. Cost per judge session is **an estimate, not measured: under $0.01**. Judge mode runs in the visitor's browser, so ELF only has to be awake to hand out the page: at 2 GB, about $0.0007 of memory for each minute awake, plus a little processor time.
 
 ## SCREENSHOTS (docs/shots)
-- `01-room.jpg`: full room
-- `17-nibs-face.jpg`: NIBS close-up; `07-nibs-close-up.jpg`: a patch being played
-- `03-new-excuse.jpg`: sewing a new patch
-- `05-repeat-the-pause.jpg`, `06-repeat-excuse.jpg`: the pause, then the old tape held up
-- `13-phone.jpg`, `14-phone-pleading.jpg`: phone view
-- `02-phone-held.jpg`, `04-typewriter.jpg`, `10-good-proof.jpg`
-- `08-final-warning.jpg`, `09-revealed.jpg`, `11-released.jpg`, `12-quit.jpg`
-- `15-reduced-motion.jpg`, `16-small-laptop.jpg`
-
-## VISUAL ROUNDS
-1. Key light halved and NIBS's lamp cut because paper and face were blown out. Hat tilted so the eyebrow shows, nose lifted off the mouth, props cleared of the captions, tighter camera on NIBS.
-2. Venetian-blind shadows across the room. Poses crouch to stay in frame. Needle and yarn for sewing, softer lamp, shimmer in the scanlines removed.
-3. Phone monitor was nearly black, now correct. Brighter areas of the monitor tamed, rust eyebrow that no longer rides over the hat, biscuit for QUIT, yarn and button jar on the shelf, phone layout rearranged, QUIT moved beside the TV so it is always in shot.
+- New room: `01-room.jpg`, and the live room `23-live-room.jpg`
+- NIBS close-up: `17-nibs-face.jpg`
+- Long caption: `18-long-caption.jpg`, `19-long-caption-phone.jpg`
+- Phone: `13-phone.jpg`, `14-phone-pleading.jpg`
+- VAULT's pages: `20-vault-owner.jpg`, `21-vault-witness.jpg`, `22-vault-opened.jpg`
 
 ## VISUAL CRITIQUE (three weakest)
-1. In desktop close-up, long captions run across the clock and the QUIT label. Readable, but messy.
-2. The "I DID IT" card lies too flat to read from the camera. The hover label carries it.
-3. The monitor picture is hazy, and NIBS's face still goes pale when he leans back under the bulb.
+1. In desktop close-up the bottom of the clock and the proof card are cut by the caption strip. Nothing is covered, but it looks cropped.
+2. NIBS's face is still a little bright under the bulb when he holds up an old tape.
+3. On a phone the typewriter and telephone hide the lower part of the monitor.
 
 ## DOC CONFLICTS
-- **Spending trap:** on the Fly.io Free plan with a card, using up the $5 credit moves the organisation to Developer and bills the whole month from the first cent. Set spend limits first; they are checked about every 5 minutes.
-- **Checkpoints:** the Sprites 2 docs describe only manual checkpoints. Automatic ones are documented for Sprites 1. Whether an old checkpoint can bring back a destroyed key must be tested in Phase 2; until then the limit has to be stated to the user.
-- **Suspend:** idle Sprites save their memory by default, which could save the key. VAULT should use `auto_idle: warm`.
-- **Forks** copy the disk, including the key, and the labels. ELF must never get lifecycle permissions.
-- **Connectors:** documented as deny by default, but the setup form tells you to turn off "Allow all sprites", so it may start open. Check it.
-- **Box:** the connector can read, create folders and upload. It cannot delete or share, and it covers the whole account. Uploads stop at 50 MiB. The login expires after 60 idle days, so contracts are capped at 30 days.
-- **Deepgram:** plain HTTP, no live streaming. Each save or test of the connector runs a billed 18-second transcription. Availability varies by organisation.
-- **Pinecone:** some calls need a version header, and an index can only be deleted in its console.
-- **WorkOS:** no connector found in the catalogue under that name.
-- **Event page:** it asks for "a link to your code" and does not explicitly say the repo must be public. Entries close before midnight PST on Friday 1 January 2027.
+- **Idle sleep:** Fly's docs give `--warm-when-idle` as a create option, but the `fly sprites create` page does not list it. The deploy script sets it through the API and reads it back.
+- **Box paths:** not documented publicly. The adapter follows Box's own API and must be checked against the connector's usage snippet.
+- **Plan credit:** the Free plan starts with $1 of credit, and $5 a month needs a card. Your limits add up to $4, so without a card the credit may run out first.
 
 ## NOT DONE OR MOCKED
-- Mocked, and labelled on screen: NIBS's brain (scripted word matching), his voice (a synthesised mumble), VAULT's clock, the witness, the proof, the hostage picture.
-- The phone does not use the microphone. Holding it sends a sample excuse; the caption says the microphone is not connected yet.
-- Not built: photo upload, witness page, proof page, the real QUIT page, accounts, Box, Deepgram, Pinecone, WorkOS, the UNO Q.
+- Not done: Sprites, spend limits, connectors, grant, daily wake, attacks from inside ELF, the live checkpoint test, automatic checkpoint list, measured cost.
+- Mocked and labelled: NIBS's brain, his voice, Box (a folder), and everything in judge mode.
+- The deploy and evidence scripts have only had a syntax check. Expect small fixes on the first real run.
 
 ## DECISIONS
-- **Stack:** Node 24 runs the TypeScript directly, so VAULT has no build step and no runtime dependencies. three.js for the room, Vite to serve it. No framework, because there are no pages.
-- After the final 24 hours, the photo is revealed only when the witness opens it. Nothing is sent on a timer.
-- 30 hours without VAULT's daily wake counts as an outage, so those days cannot be misses.
-- Seven kept days release the photo as soon as the seventh proof is accepted.
-- Health excuses are never mocked and never kept as tapes. Distress gets fixed text only.
-- Upload, proof, witness and QUIT must be pages on VAULT's own address. A page served by ELF must never handle the photo.
+- An attack counts as held only on a clear refusal. A 404 or a missing tool is shown as not held until a person has looked. The first version was too generous, and I fixed it.
+- Without a connector, production VAULT gives an error. It never falls back to the mock folder.
+- Proof is a sentence, not a photo, so no picture beyond the 12 by 12 preview reaches VAULT.
+- When a contract ends, VAULT leaves a mark in Box, so a restored old disk ends the contract again.
+- ELF stays private in the deploy script.
 
 ## RISKS
-- The distress check is a word list. It will miss things and needs a careful review before real users.
-- The real voice will be slower than the mock, because Deepgram works on whole recordings. The timing of the jokes will need rework.
-- Four days remain until entries close, and every live integration is still ahead.
+- Entries close before midnight PST on Friday 1 January, and every live step is still ahead.
+- Someone with W, an old VAULT checkpoint and the sealed file could decrypt the photo.
+- Spend limits are checked about every 5 minutes. $3 plus $1 is exactly $4, so a small overshoot would break "under $4".
+- If a fork or create attack succeeds, it makes a third Sprite. The evidence script reminds you to check the list.
+- The distress check is still a word list.
 
 ## COST
-$0.
+$0. Nothing deployed, pushed or created online.
 
 ## TRY IT (PowerShell)
 ```powershell
 cd C:\open\ransom-elf
 npm ci; npm start
 ```
-Open http://127.0.0.1:5173. Hold the red phone, or just type. Try "I was too tired", then "I overslept". Click a patch, press the clock to skip days, lift the glass to QUIT. Ctrl+C stops the server. Add `?lite` to the address for the lighter version.
-
-To run the checks, use `npm test`. For the browser checks, keep the server running and use a second window: `npx playwright install chromium; npm run shots`.
+Open http://127.0.0.1:5173 for judge mode. For the real VAULT with a folder as Box, run `npm run vault` in one window and `npm run elf` in another, then open http://localhost:8080 to make a deal and http://localhost:8082/?live to see the room.
 
 ## NEEDS FROM TUSHAR
-1. Listen to it with the sound on, and open it on a real phone if you can. The server only answers on this computer, so a phone needs `npx vite preview --host` after a build, on a network you trust.
-2. A Fly.io account with spend limits set, then two Sprites, before Phase 2.
-3. A yes or no on publishing the code, since the entry needs a code link.
+1. **Fly login.** Do not create the Sprites yourself.
+```powershell
+iwr https://fly.io/install.ps1 -useb | iex
+```
+   Open a new PowerShell window, then run `fly auth login`. Tell me the organisation name.
+2. **Box folder.** Make an empty folder in Box and tell me the number at the end of its address. It is not a secret.
+3. **Connectors.** In the Sprites dashboard, open your organisation, then Connectors, then Add connection. Add Box and GitHub. On each one, set Sprite Labels to `ransom-vault` and make sure "Allow all sprites" is off.
+4. **Publish, when you are ready.** Your commit email is visible in the history. Create an empty repo on GitHub, then:
+```powershell
+cd C:\open\ransom-elf
+node scripts/secret-scan.mjs
+git remote add origin https://github.com/<you>/ransom-elf.git
+git push -u origin main
+```
+5. Open the room on a real phone and listen to the sound.
 
 ## QUESTIONS FOR REVIEWER
-1. Is "the witness must open it" acceptable as the reveal, or must VAULT send it?
-2. If the test shows checkpoints do keep old keys, is a plain warning to the user enough, or should the key be split so that a checkpoint alone is useless?
+1. Should the limits be $2.75 and $1, so that an overshoot still stays under $4?
+2. If the live proof is not finished by 31 December, should the entry say so plainly, or drop the isolation claim?

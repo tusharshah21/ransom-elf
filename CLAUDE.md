@@ -26,6 +26,10 @@ Entry for Fly.io Hack-mas 2026 (submissions close before midnight PST, Friday 1 
 - `npm test`: rules, isolation and plea tests
 - `npm run vault`: VAULT on this computer (owner 8080, status 8081) with a folder standing in for Box
 - `node scripts/vault-play.mjs`: two real browsers play a whole contract against VAULT
+- `npm run elf`: ELF's server on 8082; add `?live` to see the real contract
+- `node scripts/live-play.mjs`: VAULT, ELF and a browser together (needs a build)
+- `node scripts/secret-scan.mjs`: every committed version
+- `node scripts/deploy.mjs`, `node scripts/evidence.mjs`: real Sprites, only with permission
 - `npm run shots`: screenshots into docs/shots (needs the server running and `npx playwright install chromium`)
 
 ## Style

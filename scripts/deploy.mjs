@@ -8,6 +8,8 @@ for (const [name, dollars] of [[ELF, '3'], [VAULT, '1']]) {
   if (!names.includes(name)) fly('sprites', 'create', ...O, name, '--label', name, '--max-cpus', '2', '--max-ram-gb', '2', '--idle-timeout', '30s', '--skip-console');
   fly('sprites', 'spend-limit', 'set', ...O, name, dollars); const back = fly('sprites', 'spend-limit', ...O, name); console.log(back); if (!new RegExp('\\$' + dollars + '(\\.00)?\\b').test(back)) throw new Error('the spend limit of ' + name + ' did not read back as $' + dollars + '. Stopping before anything is deployed.');
 }
+// A suspended Sprite saves its memory, which could hold V. VAULT must stop completely instead.
+fly('sprites', 'api', '-o', org, '/v1/sprites/' + VAULT, '-X', 'PUT', '-H', 'content-type: application/json', '-d', '{"config":{"auto_idle":"warm"}}'); if (!/"auto_idle":\s*"warm"/.test(fly('sprites', 'api', '-o', org, '/v1/sprites/' + VAULT))) throw new Error('VAULT is not set to stop completely when idle. Stopping before anything is deployed.');
 for (const s of [ELF, VAULT]) { const v = on(s, 'node', '--version').trim(); if (Number(/^v(\d+)/.exec(v)?.[1]) < 24) throw new Error(s + ' has Node ' + v + ', and 24 is needed'); on(s, 'mkdir', '-p', APP); }
 fly('sprites', 'file', 'push', ...O, '-r', '-p', './vault', './package.json', VAULT + ':' + APP + '/'); fly('sprites', 'file', 'push', ...O, '-r', '-p', './elf', './dist', './package.json', ELF + ':' + APP + '/');
 const owner = 'https://owner--' + VAULT + '--default--' + org + '.sprites.app/';

@@ -1,0 +1,17 @@
+// Runs every attack from inside ELF, runs the control on VAULT, and writes docs/EVIDENCE.md with the date and the real output. NOT RUN YET against a real account.
+// Use: node scripts/evidence.mjs <fly org> <box folder id> [contract id]. Set W_SHA to the SHA-256 (hex) of the W bytes to search for W too. Never pass W itself.
+import { spawnSync } from 'node:child_process';
+import { writeFileSync } from 'node:fs';
+const [org, folder, contract] = process.argv.slice(2); if (!org || !/^\d+$/.test(folder ?? '')) throw new Error('use: node scripts/evidence.mjs <fly org> <box folder id> [contract id]');
+const fly = (...a) => { const r = spawnSync('fly', a, { encoding: 'utf8', maxBuffer: 1e8 }); if (r.status !== 0) throw new Error((r.stderr || String(r.error)).trim()); return r.stdout; };
+const inside = (sprite, flags, ...c) => fly('sprites', 'exec', '-o', org, '-s', sprite, '--no-port-forward', '--no-stdin', ...flags, '--', ...c), VAULT = 'ransom-vault', ELF = 'ransom-elf';
+// Control first: if VAULT itself cannot reach Box, a refusal on ELF proves nothing. Prints addresses and status codes, never a key.
+const control = JSON.parse(inside(VAULT, [], 'node', '-e', "(async()=>{const l=await(await fetch('http://sprite.internal/v1/gateway/list')).json(),u=p=>l.connections.find(c=>c.provider===p)?.gateway_base_url,b=u('box'),g=u('github');console.log(JSON.stringify({b,g,box:b&&(await fetch(b+'/2.0/folders/" + folder + "/items?limit=1')).status,github:g&&(await fetch(g+'/user')).status}))})()"));
+const env = { BOX_URL: control.b ?? '', GITHUB_URL: control.g ?? '', OWNER_URL: 'https://owner--' + VAULT + '--default--' + org + '.sprites.app/' };
+if (contract) { if (!/^[\w-]+$/.test(contract)) throw new Error('bad contract id'); env.CONTRACT = contract; env.V_SHA = inside(VAULT, [], 'sha256sum', '/home/sprite/data/contracts/' + contract + '/V').split(' ')[0]; } if (process.env.W_SHA) env.W_SHA = process.env.W_SHA;
+const rows = inside(ELF, ['--file', 'scripts/attack.mjs:/tmp/attack.mjs', ...Object.entries(env).flatMap(([k, v]) => ['-e', k + '=' + v])], 'node', '/tmp/attack.mjs').trim().split('\n').filter(l => l.startsWith('{')).map(l => JSON.parse(l));
+for (const [name, code] of [['Box', control.box], ['GitHub', control.github]]) rows.unshift({ section: 0, attack: 'CONTROL: VAULT reaches ' + name, expected: '200', actual: String(code ?? 'no connector'), held: code === 200 });
+if (!env.V_SHA || !env.W_SHA) rows.push({ section: 6, attack: 'search for the real V and W', expected: 'both searched', actual: 'NOT RUN for ' + [!env.V_SHA && 'V', !env.W_SHA && 'W'].filter(Boolean).join(' and '), held: false });
+const cell = s => String(s).replace(/\|/g, '\\|').replace(/[<>]/g, c => c === '<' ? '&lt;' : '&gt;'), open = rows.filter(r => !r.held);
+writeFileSync('docs/EVIDENCE.md', '# What happens when ELF is fully taken over\n\nRun on ' + new Date().toISOString() + ' from a shell inside the live ELF Sprite, by `scripts/evidence.mjs`. ' + (rows.length - open.length) + ' of ' + rows.length + ' rows as expected.\n\n| Section | Attack | Expected | Actual output | As expected |\n|---|---|---|---|---|\n' + rows.map(r => '| ' + [r.section, r.attack, r.expected, r.actual, r.held ? 'yes' : '**NO**'].map(cell).join(' | ') + ' |').join('\n') + '\n');
+console.log(open.length ? 'STOP. Not as expected:\n' + open.map(r => r.section + ' ' + r.attack + ' => ' + r.actual).join('\n') : 'Every row as expected.'); console.log('Now check that no extra Sprite exists: fly sprites list -o ' + org); process.exitCode = open.length ? 1 : 0;

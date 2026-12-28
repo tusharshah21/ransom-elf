@@ -92,5 +92,9 @@ On the Free plan, using up the $5 moves the organisation to Developer and bills 
 ## Judge mode (Phase 4)
 Each judge session is its own contract object with a fictional hostage, its own clock and no key. The time machine moves only that clock. Nothing in judge mode can address a real contract.
 
-## Phase 1 mocks
-The browser runs the real `vault/rules.ts` against a pretend clock, a scripted NIBS, a synthetic mumble in place of speech, and a fictional hostage. All are labelled on screen.
+## Two modes of the room
+- **Judge mode (the default):** the browser runs the real `vault/rules.ts` against a pretend clock with a fictional hostage. It makes no request to VAULT.
+- **Live (`?live`):** ELF's server reads `/status` and `/proof-of-life` from VAULT and keeps each answer for a minute. Proof and QUIT open VAULT's own page in the full window. There is no time machine.
+
+## Still mocked
+A scripted NIBS and a synthetic mumble in place of speech, in both modes. On a laptop, a folder stands in for Box. All are labelled.
