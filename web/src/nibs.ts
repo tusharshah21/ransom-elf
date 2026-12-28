@@ -388,7 +388,7 @@ export function makeNibs(hostage: HTMLCanvasElement) {
     tail.forEach((g, i) => { g.rotation.z = -0.36 - i * 0.05 - vel.headRoll * 0.05 - vel.x * 0.09 + Math.sin(time * 1.7 - i * 0.6) * 0.03 + (CALM ? 0 : Math.sin(time * 27 - i * 0.9) * 0.2 * c.jingle); g.rotation.x = -vel.headPitch * 0.045 - vel.z * 0.05 + (i ? 0.12 : 0); });
     nose.rotation.x = 0.06 + Math.max(0, Math.sin(time * 0.9) - 0.93) * Math.sin(time * 40) * 1.2;
     for (const p of patches) { const a = time - p.born, s = a < 0.9 ? 1 + Math.exp(-a * 5) * Math.cos(a * 19) * 0.75 : 1; p.g.scale.setScalar(Math.max(0.05, s)); p.lights.forEach((l, i) => l.color.setScalar(CALM || (Math.floor(time * 1.6) + i) % 2 ? 2.6 : 0.12)); /* under two changes a second */ }
-    wisps.t.value += dt; wisps.visible = wisps.t.value < 2.4 && !CALM && on('particles');
+    wisps.t.value += dt; wisps.visible = wisps.t.value < 2.4 && act !== 'distress' && !CALM && on('particles');
     bulb.rotation.z = CALM ? 0 : Math.sin(time * 0.9) * 0.045; bulb.rotation.x = CALM ? 0 : Math.cos(time * 0.73) * 0.03;
     lamp.intensity = 8.5 * (stress && !CALM && Math.sin(time * 23) * Math.sin(time * 7.1) > 0.75 ? 0.55 : 1);
   }
