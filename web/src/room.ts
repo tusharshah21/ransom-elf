@@ -219,6 +219,14 @@ export function makeRoom(feed: THREE.Texture, hostage: HTMLCanvasElement) {
   const stamp = group(proof, [1.0, 0.05, 0.2]);
   mesh(stamp, new RoundedBoxGeometry(0.5, 0.2, 0.36, 3, 0.04), felt('#b3231d', 1), [0, 0.12, 0]); mesh(stamp, new THREE.CylinderGeometry(0.06, 0.09, 0.3, 14), felt('#7d4f2b'), [0, 0.36, 0]); fuzz(mesh(stamp, new THREE.SphereGeometry(0.15, 18, 14), felt('#7d4f2b', 1), [0, 0.58, 0]), 0.02, 60, 4);
 
+  // ---------- bolt cutters, for anybody who would rather not argue ----------
+  const cutters = group(scene), lying = group(cutters, [0, 0.13, 0]); let cutT = 0; const steel = new THREE.MeshStandardMaterial({ color: '#aeb6ba', metalness: 0.9, roughness: 0.32 });
+  const arms = [-1, 1].map(s => {
+    const a = group(lying, [0.62, s * 0.035, 0]); mesh(a, new THREE.CapsuleGeometry(0.052, 1.25, 4, 12), steel, [-0.72, 0, s * 0.03], [0, 0, Math.PI / 2]); mesh(a, new THREE.CapsuleGeometry(0.1, 0.72, 5, 14), felt('#c3202f', 1), [-1.15, 0, s * 0.03], [0, 0, Math.PI / 2]);
+    const j = new THREE.Shape(); j.moveTo(-0.08, 0); j.lineTo(-0.06, 0.2); j.quadraticCurveTo(0.2, 0.26, 0.44, 0.03); j.lineTo(0.4, 0); j.closePath(); const jaw = mesh(a, new THREE.ExtrudeGeometry(j, { depth: 0.08, bevelEnabled: true, bevelSize: 0.012, bevelThickness: 0.012, bevelSegments: 2 }), steel, [0, -0.04, 0]); jaw.rotation.x = s > 0 ? Math.PI / 2 : -Math.PI / 2; return a; });
+  mesh(lying, new THREE.CylinderGeometry(0.09, 0.09, 0.2, 18), felt('#26211f'), [0.62, 0, 0]);
+  const tag = mesh(cutters, new THREE.PlaneGeometry(1.5, 0.4), paper(canvas(660, 176, (g, w, h) => { g.fillStyle = '#e9dcae'; g.fillRect(0, 0, w, h); g.strokeStyle = '#b3231d'; g.lineWidth = 8; g.strokeRect(8, 8, w - 16, h - 16); g.fillStyle = '#17110f'; g.textAlign = 'center'; g.font = '900 104px Impact, sans-serif'; g.fillText('BREAK HIM OUT', w / 2, 126, w - 44); })), [-0.15, 0.42, -0.34], [-0.16, 0, 0.02]); tag.castShadow = false;
+
   // ---------- time machine: an alarm clock with ideas ----------
   const clock = group(scene), body = group(clock, [0, 0.36, -0.05]);
   fuzz(mesh(body, new THREE.CylinderGeometry(0.56, 0.56, 0.42, 36), felt('#e0a325', 1), [0, 0.68, 0], [Math.PI / 2, 0, 0]), 0.035, 50, LITE ? 3 : 7);
@@ -272,17 +280,17 @@ export function makeRoom(feed: THREE.Texture, hostage: HTMLCanvasElement) {
   beam.position.copy(key.position); beam.quaternion.setFromUnitVectors(new V(0, -1, 0), key.target.position.clone().sub(key.position).normalize()); scene.add(beam);
 
   // ---------- where things stand, per screen shape ----------
-  const parts = { tv, phone, shelf, board, fuse, typer, proof, clock, quit };
+  const parts = { tv, phone, shelf, board, fuse, typer, proof, clock, quit, cutters };
   type Name = keyof typeof parts; type Place = [P3, number, number];
-  const WIDE: Record<Name, Place> = { tv: [[-0.15, 0, 0], 0.03, 1.24], phone: [[4.4, 0, 2.2], -0.32, 1.16], shelf: [[-5.5, 2.6, -1.45], 0.16, 0.9], board: [[5.55, 4.2, -1.9], -0.1, 0.92], fuse: [[0, 0, 0], 0, 1], typer: [[-5.0, 0, 2.3], 0.42, 0.94], proof: [[-1.02, 0, 3.05], 0.1, 0.94], clock: [[2.12, 0, 3.15], -0.14, 0.72], quit: [[-3.72, 0, 0.45], 0.12, 0.84] };
-  const TALL: Record<Name, Place> = { tv: [[0, 0, 0], 0, 1.16], phone: [[1.15, 0, 2.5], -0.2, 1], shelf: [[-1.5, 5.75, -1.4], 0.05, 0.74], board: [[1.55, 6.9, -1.7], -0.05, 0.72], fuse: [[0, 0, 0], 0, 1], typer: [[-1.4, 0, 2.75], 0.2, 0.86], proof: [[-1.78, 0, 4.7], 0.1, 0.78], clock: [[-0.02, 0, 4.9], 0, 0.74], quit: [[1.32, 0, 5.05], -0.1, 0.74] };
+  const WIDE: Record<Name, Place> = { tv: [[-0.15, 0, 0], 0.03, 1.24], phone: [[4.4, 0, 2.2], -0.32, 1.16], shelf: [[-5.5, 2.6, -1.45], 0.16, 0.9], board: [[5.55, 4.2, -1.9], -0.1, 0.92], fuse: [[0, 0, 0], 0, 1], typer: [[-5.0, 0, 2.3], 0.42, 0.94], proof: [[-1.02, 0, 3.05], 0.1, 0.94], clock: [[2.12, 0, 3.15], -0.14, 0.72], quit: [[-3.72, 0, 0.45], 0.12, 0.84], cutters: [[-2.85, 0, 4.15], 0.16, 0.95] };
+  const TALL: Record<Name, Place> = { tv: [[0, 0, 0], 0, 1.16], phone: [[1.15, 0, 2.5], -0.2, 1], shelf: [[-1.5, 5.75, -1.4], 0.05, 0.74], board: [[1.55, 6.9, -1.7], -0.05, 0.72], fuse: [[0, 0, 0], 0, 1], typer: [[-1.4, 0, 2.75], 0.2, 0.86], proof: [[-1.78, 0, 4.7], 0.1, 0.78], clock: [[-0.02, 0, 4.9], 0, 0.74], quit: [[1.32, 0, 5.05], -0.1, 0.74], cutters: [[-0.15, 0, 6.0], 0.04, 0.86] };
   const FUSE_W: P3[] = [[-3.6, 5.95, -1.3], [-2.6, 6.3, -1.3], [-1.5, 5.95, -1.3], [-0.4, 6.35, -1.3], [0.7, 6.0, -1.3], [1.75, 6.2, -1.2]];
   const FUSE_T: P3[] = [[-2.9, 5.35, -0.9], [-2.0, 5.62, -0.8], [-1.1, 5.35, -0.8], [-0.2, 5.62, -0.8], [0.7, 5.38, -0.7], [1.3, 5.45, -0.6]];
   let shape = '';
   function layout(tall: boolean) {
     const s = tall ? 'tall' : 'wide'; if (s === shape) return; shape = s;
     for (const k in parts) { const o = parts[k as Name], [p, ry, sc] = (tall ? TALL : WIDE)[k as Name]; o.position.set(...p); o.rotation.y = ry; o.scale.setScalar(sc); }
-    cards.forEach((c, i) => { c.position.set(tall ? 0 : (i - 1) * 2.85, tall ? 5.1 - i * 1.95 : i === 1 ? 1.85 : 3.05, tall ? 5.4 : 5.2 - (i === 1 ? 0 : 0.2)); c.scale.setScalar(tall ? 1 : 0.88); c.rotation.set(0, tall ? 0 : (1 - i) * 0.12, [0.04, -0.02, 0.03][i]); });
+    cards.forEach((c, i) => { c.position.set(tall ? 0 : (i - 1) * 2.85, tall ? 5.9 - i * 1.65 : i === 1 ? 1.85 : 3.05, tall ? 5.4 : 5.2 - (i === 1 ? 0 : 0.2)); c.scale.setScalar(0.88); c.rotation.set(0, tall ? 0 : (1 - i) * 0.12, [0.04, -0.02, 0.03][i]); });
     layFuse(tall ? FUSE_T : FUSE_W); coil();
   }
 
@@ -320,6 +328,9 @@ export function makeRoom(feed: THREE.Texture, hostage: HTMLCanvasElement) {
     // quit
     q.o = sm(q.o, q.open, 6, dt); q.p = sm(q.p, q.pull, 9, dt); domeG.rotation.x = -q.o * 1.9; arm.rotation.x = -0.42 + q.p * 1.35;
     dealt = sm(dealt, dealtT, CALM ? 60 : 5, dt); deck.visible = dealt > 0.01; deck.position.y = (1 - dealt) * 8; if (!CALM) cards.forEach((c, i) => { c.rotation.x = Math.sin(time * 1.3 + i) * 0.03; });
+    // bolt cutters: up, open, snap, twice, and back down with nothing to show for it
+    if (cutT > 0) { cutT = Math.max(0, cutT - dt / 1.7); const a = 1 - cutT, up = Math.sin(Math.min(1, a * 1.15) * Math.PI); lying.position.set(0, 0.13 + up * 1.1, up * 0.3); lying.rotation.z = up * 0.5; }
+    { const g = cutT > 0 ? Math.abs(Math.sin((1 - cutT) * Math.PI * 2)) * 0.3 : 0; arms.forEach((o, i) => { o.rotation.y = (i ? 1 : -1) * (0.1 + g); }); }
     // confetti
     if (conf.visible) { let alive = false; cf.forEach((c, i) => { if (c.p.y > 0.03) { alive = true; c.v.y -= dt * 5; c.v.multiplyScalar(Math.exp(-1.5 * dt)); c.p.addScaledVector(c.v, dt); c.p.x += Math.sin(time * 3 + i) * dt * 0.5; c.r += dt * 6; } else c.p.y = Math.max(c.p.y, c.p.z < 6.7 ? 0.03 : -9); o3.position.copy(c.p); o3.rotation.set(c.p.y > 0.05 ? c.r : 1.57, c.r * 0.7, 0); o3.updateMatrix(); conf.setMatrixAt(i, o3.matrix); }); if (alive) conf.instanceMatrix.needsUpdate = true; }
     drape = sm(drape, drapeT, 2.2, dt); curtain.visible = drape > 0.01; drapes.forEach((d, i) => { d.position.x = (i ? 1 : -1) * (14 - drape * 9.7); }); cs.position.y = 11 - smoothT(drape) * 8.2;
@@ -334,7 +345,7 @@ export function makeRoom(feed: THREE.Texture, hostage: HTMLCanvasElement) {
     setDim: (d: number) => { dim = d; },
     phoneTip: () => handset.getWorldPosition(new V()),
     setBurn: (b: number) => { burn = clamp(b); }, lift: (v: number) => { lift.v = v; }, ring: (on: boolean) => { lift.ring = on ? 1 : 0; }, /** True once at the start of every ring. */ rang: () => { const r = rang; rang = false; return r; },
-    glitch: (g = 1) => { if (!CALM) screenU.glitch.value = g; }, spin: () => { spin = 0.9; }, stampDown: () => { stamp.userData.t = 1; },
+    glitch: (g = 1) => { if (!CALM) screenU.glitch.value = g; }, spin: () => { spin = 0.9; }, cut: () => { cutT = 1; }, stampDown: () => { stamp.userData.t = 1; },
     quitOpen: (o: boolean) => { q.open = o ? 1 : 0; }, quitPull: (p: boolean) => { q.pull = p ? 1 : 0; }, isQuitOpen: () => q.open > 0,
     confetti() { conf.visible = true; cf.forEach(c => { c.p.set(range(-0.4, 0.4), 0.8, 4.2); c.v.set(range(-6, 6), range(7, 16), range(-6, 1.5)); }); },
     curtain: (on: boolean) => { drapeT = on ? 1 : 0; const h = (shape === 'tall' ? TALL : WIDE).clock[0]; clock.position.set(h[0] + (on && shape !== 'tall' ? 0.55 : 0), on ? 1.35 : h[1], on ? 6.25 : h[2]); if (CALM) drape = drapeT; }, pullTape: (i: number, on: boolean) => { if (tapes[i]) tapes[i].out = on ? 1 : 0; },

@@ -8,8 +8,9 @@ const browser = await chromium.launch({ args: ['--use-angle=d3d11', '--enable-gp
 const ok = m => { done.push(m); console.log('ok  ' + m); };
 async function room(opts = {}, query = '') {
   const page = await (await browser.newContext({ viewport: { width: 1600, height: 900 }, ...opts })).newPage();
+  await page.addInitScript(() => { const si = setInterval; window.setInterval = (f, ms, ...a) => ms === 100 ? si(() => { if (window.elf?.perf.frames > 2) f(); }, ms) : si(f, ms, ...a); }); // a slow test computer must not be sent to the text version
   page.on('pageerror', e => errors.push(e.message)); page.on('console', m => { if (m.type() === 'error' || m.type() === 'warning') errors.push(m.text()); });
-  await page.goto(URL_ + query); await page.waitForFunction(() => window.elf?.renderer.info.render.frame > 3, null, { timeout: 60000 });
+  await page.goto(URL_ + query); await page.waitForFunction(() => window.elf?.renderer.info.render.frame > 3, null, { timeout: 240000 });
   // the opening fills the window with his face; one key must end it and bring QUIT into the picture
   await page.waitForTimeout(400); await page.keyboard.press('Shift'); await page.waitForFunction(() => { const q = [...document.querySelectorAll('#props button')].find(x => x.textContent.startsWith('QUIT')).getBoundingClientRect(); return q.left >= 0 && q.bottom <= innerHeight; }, null, { timeout: 15000 }); await page.waitForTimeout(1500); if (query === '?cards') return page; await pick(page); return page;
 }

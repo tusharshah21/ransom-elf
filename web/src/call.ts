@@ -1,4 +1,5 @@
 // The page's side of the conversation: one call to ELF, and what the visitor is told about it. Shared by the room and the text version.
+import type { Answer as Answered } from '../../elf/breakout.ts';
 import { respond, type Tape } from '../../elf/nibs.ts';
 import { demand, type PromiseId } from '../../elf/phrases.ts';
 import type { News, Told } from '../../elf/talk.ts';
@@ -12,11 +13,14 @@ const visit = (LIVE && localStorage.getItem('visit')) || Array.from(crypto.getRa
 let calls = 0; if (!LIVE) addEventListener('pagehide', () => { if (calls) navigator.sendBeacon('/api/bye', JSON.stringify({ visit })); });
 
 /** null until ELF has been asked. False means ELF has no ears here. */
-export const elf = { ears: null as boolean | null, file: false };
+export const elf = { ears: null as boolean | null, file: false, cutters: null as boolean | null };
 let probe: Promise<boolean> | null = null;
-export const findElf = () => probe ??= fetch('/api/nibs', { signal: AbortSignal.timeout(8e3) }).then(async r => { const v = r.ok ? await r.json() as { ears?: boolean; file?: boolean } : {}; elf.file = v.file === true; return elf.ears = v.ears === true; }).catch(() => elf.ears = false);
+export const findElf = () => probe ??= fetch('/api/nibs', { signal: AbortSignal.timeout(8e3) }).then(async r => { const v = r.ok ? await r.json() as { ears?: boolean; file?: boolean; cutters?: boolean } : {}; elf.cutters = v.cutters === true; elf.file = v.file === true; return elf.ears = v.ears === true; }).catch(() => elf.ears = false);
 /** What is stored, where and for how long. It must match elf/memory.ts. */
 export const kept = () => !elf.file ? 'Nothing you say is stored.' : LIVE ? 'Stored: your words and the time, at Pinecone, under a random number, until your contract ends.' : 'Stored: your words and the time, at Pinecone, under a random number. Deleted when you leave, after 24 hours at most.';
+
+/** The bolt cutters: ELF asks for the hostage's connector. Nothing is sent along. */
+export const breakOut = () => fetch('/api/breakout', { method: 'POST', signal: AbortSignal.timeout(12e3) }).then(async r => await r.json() as Answered['body']).catch((): Answered['body'] => ({ kind: 'none', line: 'There is no lock here to cut. The cutters only work on the real site.' }));
 
 const to64 = async (b: Blob) => { const u = new Uint8Array(await b.arrayBuffer()); let s = ''; for (let i = 0; i < u.length; i += 8192) s += String.fromCharCode(...u.subarray(i, i + 8192)); return btoa(s); };
 export interface Scene { tapes: Tape[]; status: Status; turn: number; now: number; promise: PromiseId }

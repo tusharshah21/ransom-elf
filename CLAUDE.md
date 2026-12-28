@@ -20,7 +20,7 @@ Entry for Fly.io Hack-mas 2026 (submissions close before midnight PST, Friday 1 
 - `elf/` never imports from `vault/` except as a type. A test enforces this.
 - The service ELF can reach is `vault/status.ts`: GET only, two routes. Never add a write, release, reveal or upload route there. People use `vault/owner.ts`: two servers, `owner` and `witness`, neither granted to ELF. The witness server must never serve an owner route.
 - Box is written before VAULT's own disk (`vault/vault.ts`). Never record an event the other way round.
-- ELF has one route that accepts anything: `POST /api/plea` in `elf/server.ts`. It returns words, a mood and sound, and stores nothing a visitor says.
+- ELF has two routes that read what a visitor sends: `POST /api/plea` (returns words, a mood and sound) and `POST /api/bye` (deletes that visit's file). `POST /api/breakout` reads nothing: `elf/breakout.ts` sends one fixed request to Box's connector and passes on only Fly's exact refusal. It must never contact VAULT.
 - Never weaken a test to make it pass.
 
 ## Commands (PowerShell)

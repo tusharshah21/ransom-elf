@@ -3,6 +3,7 @@ import { existsSync, readFileSync, readdirSync, statSync, writeFileSync } from '
 import { createServer, type IncomingMessage } from 'node:http';
 import { join } from 'node:path';
 import type { Status } from '../vault/rules.ts';
+import { cutters } from './breakout.ts';
 import type { Tape } from './nibs.ts';
 import { partners, type Partners, type Service } from './partners.ts';
 import { PROMISES, SET, type PromiseId } from './phrases.ts';
@@ -38,7 +39,7 @@ export function readAsk(v: unknown) {
 }
 async function body(req: IncomingMessage) { const parts: Buffer[] = []; let n = 0; for await (const c of req) { n += (c as Buffer).length; if (n > MAX_BODY) return undefined; parts.push(c as Buffer); } try { return JSON.parse(Buffer.concat(parts).toString()) as unknown; } catch { return undefined; } }
 
-export function elfServer(dist: string, facts: string, owner: string, standIn = false, nibs: Partners | null = null, now = Date.now) {
+export function elfServer(dist: string, facts: string, owner: string, standIn = false, nibs: Partners | null = null, now = Date.now, cut = cutters('', '', () => {})) {
   const visits = new Map<string, number>(), minute = new Map<string, number>(); let since = 0;
   /** Turns per visit and tries per address and minute. Counts only: nothing anybody said. */
   const tooMany = (who: string, visit: string) => { if (now() - since > 60e3) { since = now(); minute.clear(); if (visits.size > 5000) visits.clear(); } const m = (minute.get(who) ?? 0) + 1; minute.set(who, m); if (m > PER_MINUTE) return 'Slow down. I am one elf with one phone. Give it a minute.'; const t = (visits.get(visit) ?? 0) + 1; visits.set(visit, t); return t > TURNS ? 'That is all my tape for one visit. The rest of the time is for doing it. Go.' : ''; };
@@ -58,8 +59,9 @@ export function elfServer(dist: string, facts: string, owner: string, standIn = 
       // one line of JSON at a time, so his first sentence can be heard while the rest is still being made
       try { await talk(nibs, ok.ask, n => { if (!res.headersSent) res.writeHead(200, { ...HEADERS, 'content-type': 'application/x-ndjson', 'cache-control': 'no-store, no-transform' }); res.write(JSON.stringify(n) + '\n'); }); return res.end(); } catch { if (res.headersSent) return res.end(); return json(503, { error: 'EARS', line: 'The line is terrible. Type it instead, I will read it with contempt.' }); }
     }
+    if (path === '/api/breakout' && req.method === 'POST') { req.resume(); if (!['same-origin', undefined].includes(req.headers['sec-fetch-site'] as string | undefined)) return json(403, { error: 'NO' }); const a = await cut.use(String(req.headers['fly-client-ip'] ?? req.socket.remoteAddress)); return json(a.code, a.body); } // whatever was sent with it is not read
     if (req.method !== 'GET' && req.method !== 'HEAD') return json(405, { error: 'read only' });
-    if (path === '/api/nibs') return json(200, { ears: !!nibs && await nibs.ready(), file: !!nibs?.memory.file });
+    if (path === '/api/nibs') return json(200, { ears: !!nibs && await nibs.ready(), file: !!nibs?.memory.file, cutters: cut.ready() });
     if (path === '/api/live') { try { const [status, picture] = await Promise.all([read('/status'), read('/proof-of-life')]); void over(status as Status).catch(() => {}); return json(200, { owner, status, picture, ...(standIn ? { standIn } : {}) }); } catch { return json(503, { owner, error: 'VAULT did not answer' }); } }
     const file = files.get(path === '/' ? '/index.html' : path); if (!file) return json(404, { error: 'not here' });
     res.writeHead(200, { ...HEADERS, 'content-type': TYPES[path === '/' ? 'html' : path.split('.').at(-1)!] ?? 'application/octet-stream', 'cache-control': path.startsWith('/assets/') ? 'public, max-age=31536000, immutable' : 'no-cache' }).end(file);
@@ -67,4 +69,6 @@ export function elfServer(dist: string, facts: string, owner: string, standIn = 
 }
 /** His set phrases, recorded in advance. A missing file is simply spoken by Deepgram when it is needed. */
 const recordings = (dir: string) => new Map(SET.filter(([f]) => existsSync(join(dir, f + '.mp3'))).map(([f, text]) => [text, readFileSync(join(dir, f + '.mp3'))]));
-if (import.meta.main) elfServer('dist', process.env.VAULT_STATUS ?? 'http://127.0.0.1:8081', process.env.OWNER_URL ?? 'http://localhost:8080/', !!process.env.BOX_STAND_IN, process.env.GATEWAY ? partners(process.env.GATEWAY, budget(process.env.USAGE ?? 'usage.json'), fetch, Date.now, process.env.VISITOR_FILE === 'on', recordings('dist/voice')) : null).listen(Number(process.env.PORT ?? 8082), process.env.HOST ?? '127.0.0.1', () => console.log('ELF is up'));
+/** The alarm goes to the service log, and to one address of Tushar's own if ALERT_URL is set. */
+const alarm = (what: string) => { console.error('ALERT ' + what); if (process.env.ALERT_URL) void fetch(process.env.ALERT_URL, { method: 'POST', body: 'RANSOM ELF: ' + what, signal: AbortSignal.timeout(10e3) }).catch(() => {}); };
+if (import.meta.main) elfServer('dist', process.env.VAULT_STATUS ?? 'http://127.0.0.1:8081', process.env.OWNER_URL ?? 'http://localhost:8080/', !!process.env.BOX_STAND_IN, process.env.GATEWAY ? partners(process.env.GATEWAY, budget(process.env.USAGE ?? 'usage.json'), fetch, Date.now, process.env.VISITOR_FILE === 'on', recordings('dist/voice')) : null, Date.now, cutters(process.env.BOX_GATE ?? '', process.env.CUTTERS ?? 'cutters-locked.json', alarm)).listen(Number(process.env.PORT ?? 8082), process.env.HOST ?? '127.0.0.1', () => console.log('ELF is up'));
