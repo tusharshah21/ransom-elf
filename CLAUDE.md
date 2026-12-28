@@ -20,6 +20,7 @@ Entry for Fly.io Hack-mas 2026 (submissions close before midnight PST, Friday 1 
 - `elf/` never imports from `vault/` except as a type. A test enforces this.
 - The service ELF can reach is `vault/status.ts`: GET only, two routes. Never add a write, release, reveal or upload route there. People use `vault/owner.ts`: two servers, `owner` and `witness`, neither granted to ELF. The witness server must never serve an owner route.
 - Box is written before VAULT's own disk (`vault/vault.ts`). Never record an event the other way round.
+- ELF has one route that accepts anything: `POST /api/plea` in `elf/server.ts`. It returns words, a mood and sound, and stores nothing a visitor says.
 - Never weaken a test to make it pass.
 
 ## Commands (PowerShell)
@@ -30,6 +31,7 @@ Entry for Fly.io Hack-mas 2026 (submissions close before midnight PST, Friday 1 
 - `node scripts/vault-play.mjs`: two real browsers play a whole contract against VAULT
 - `npm run elf`: ELF's server (set PORT if VAULT is running too); add `?live` to see the real contract
 - `node scripts/live-play.mjs`: VAULT, ELF and a browser together (needs a build)
+- `node scripts/talk-play.mjs [address] [tries]`: speaks to NIBS in a real browser; with no address the partners are a mock (needs a build)
 - `node scripts/secret-scan.mjs`: every committed version
 - `node scripts/deploy.mjs`, `node scripts/evidence.mjs`: real Sprites, only with permission
 - `node scripts/witness-door.mjs <org> open|shut`: lets a real witness reach VAULT

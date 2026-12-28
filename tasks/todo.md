@@ -30,7 +30,17 @@
 - [x] Visual pass A to E
 - [ ] **Blocked: Box connector (Tushar).** Then `node scripts/deploy.mjs your-org Asia/Kolkata ransom-elf`, then `node scripts/evidence.mjs your-org ransom-elf`
 - [ ] Check Box uploads through the gateway (Box normally uploads to a different address)
-- [ ] Gate, then ELF public, then Phase 3
+- [ ] Gate, then ELF public
+- [x] No checkpoint survives the start of a contract; repair never erases an ending; live room skips the opening
+
+## Phase 3
+- [x] Microphone, notice, voice, brain, memory, limits and fallbacks, against a mock gateway
+- [ ] **Blocked: Deepgram, Pinecone, Gemini connectors (Tushar)**
+- [ ] First real call of each: does Deepgram take webm and mp4?
+- [ ] `scripts/audition.mjs` inside ELF, then pick a voice
+- [ ] `scripts/tune.mjs` inside ELF, then set SAME in `elf/talk.ts`
+- [ ] 40 typed and 20 spoken pleas against the real model
+- [ ] `scripts/talk-play.mjs <address> 20` for the timing
 - [ ] Before publishing: decide the commit email. If hidden: back up the repo, rewrite only the emails, keep every date
 
 ## Open

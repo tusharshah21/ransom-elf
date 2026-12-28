@@ -106,5 +106,8 @@ Each judge session is its own contract object with a fictional hostage, its own 
 - **Judge mode (the default):** the browser runs the real `vault/rules.ts` against a pretend clock with a fictional hostage. It makes no request to VAULT.
 - **Live (`?live`):** ELF's server reads `/status` and `/proof-of-life` from VAULT and keeps each answer for a minute. Proof and QUIT open VAULT's own page in the full window. There is no time machine.
 
+## Talking to NIBS
+`POST /api/plea` on ELF takes words or a recording and returns words, a mood and sound. Deepgram hears and speaks, Pinecone turns excuses into vectors, Gemini words the line. Each goes through Fly's gateway, and each may fail: scripted lines, word matching and the mumble take over, and the corner label says so. ELF keeps nothing anybody says. The page holds the tapes and sends them along. The model gets no tools, its line is checked before it is spoken, and it can raise the distress alarm but never writes that reply.
+
 ## Still mocked
-A scripted NIBS and a synthetic mumble in place of speech, in both modes. Until Box is connected, a folder stands in for it, on the live VAULT too. All are labelled.
+Until the connectors exist: scripted lines, a synthetic mumble and made-up phone excuses, in both modes. Until Box is connected, a folder stands in for it, on the live VAULT too. All are labelled.
