@@ -1,6 +1,6 @@
 // The page's side of the conversation: one call to ELF, and what the visitor is told about it. Shared by the room and the text version.
 import type { Answer as Answered } from '../../elf/breakout.ts';
-import { distress } from '../../elf/care.ts';
+import { worrying } from '../../elf/care.ts';
 import { ordinary, respond, type Tape } from '../../elf/nibs.ts';
 import { demand, type PromiseId } from '../../elf/phrases.ts';
 import type { News, Told } from '../../elf/talk.ts';
@@ -31,7 +31,7 @@ const plain = (line: string, tapes: Tape[]): Answer => ({ heard: '', line, mood:
 /** Asks ELF. Without ELF, or when it is down, typed words get the scripted elf in this browser. `heard` is told what the microphone said, as soon as that is known. */
 export async function ask(said: string | Blob, at: Scene, heard: (text: string) => void = () => {}): Promise<Answer> {
   let sorry = 'The line is terrible. I heard none of that. Type it instead.', text = typeof said === 'string' ? said : ''; // what a lost recording said is not known, so these lines are never jokes
-  const stop = new AbortController(), late = setTimeout(() => stop.abort(), text ? distress(text) ? 5e3 : 15e3 : 30e3);
+  const stop = new AbortController(), late = setTimeout(() => stop.abort(), text ? worrying(text) ? 5e3 : 15e3 : 30e3);
   if (elf.ears !== false || LIVE) try {
     calls++; const r = await fetch('/api/plea', { method: 'POST', headers: { 'content-type': 'application/json' }, signal: stop.signal, body: JSON.stringify({ visit, live: LIVE, now: at.now, turn: at.turn, promise: at.promise, after: at.after, tapes: at.tapes, status: { ...at.status, deadlineAt: undefined, warningEndsAt: undefined }, ...(typeof said === 'string' ? { text: said } : { audio: await to64(said), type: said.type }) }) });
     if (r.ok && r.body) {

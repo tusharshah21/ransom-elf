@@ -1,5 +1,5 @@
 // Does somebody sound as if they are in trouble? Two word lists, for the times when nobody better can read the message.
-// distress() always counts, whatever the model says. worrying() is wider and is used when the model gave no usable answer, and to decide whether he may make a noise before it has.
+// Both count, whatever the model says: one wrong answer from it must not be enough for a joke. ALWAYS is plain, CAREFUL is vaguer.
 // Wide on purpose: a kind answer to a joke costs nothing, a joke in answer to this costs a lot.
 // ponytail: English, Hindi in Latin letters and Devanagari only. Any other language needs the model.
 
@@ -62,7 +62,5 @@ function plain(raw: string) {
     .replace(/\b(?:wanna|wana|wanting to|want 2)\b/g, 'want to').replace(/\bwould like to\b/g, 'want to').replace(/\b(?:gonna|gunna|going 2)\b/g, 'going to').replace(/\bany more\b/g, 'anymore').replace(/\bmy self\b/g, 'myself').replace(/\b(?:no ?one|no body)\b/g, 'nobody').replace(/\bevery ?one\b/g, 'everybody').replace(/\bsome ?one\b/g, 'somebody').replace(/\s+/g, ' ').trim();
 }
 const either = (s: string, ...lists: RegExp[]) => { const a = plain(s), b = a.replace(FILLER, ' ').replace(/\s+/g, ' ').trim(); return lists.some(r => r.test(a) || r.test(b)); };
-/** Certain enough to drop the act, whatever anybody else thinks. */
-export const distress = (s: string) => either(s, ALWAYS, ALWAYS_HI);
-/** For when no model has read it. When in doubt, this says yes. */
+/** When in doubt, this says yes. */
 export const worrying = (s: string) => either(s, ALWAYS, ALWAYS_HI, CAREFUL, CAREFUL_HI);

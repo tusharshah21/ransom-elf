@@ -2,7 +2,7 @@
 // It takes words and a read-only status, and gives back words and a mood. There is nothing else it could give back.
 import type { Status } from '../vault/rules.ts';
 import { RECORDS } from './archive.ts';
-import { distress, worrying } from './care.ts';
+import { worrying } from './care.ts';
 
 export type Mood = 'new' | 'repeat' | 'talk' | 'gloat' | 'distress';
 export interface Tape { theme: string; label: string; text: string; times: number; /** When it was first used, by the room's own clock. */ at?: number; /** Its number in the archive, if it has one. */ type?: number }
@@ -69,10 +69,10 @@ const again = (t: Tape, now: number) => ['Same excuse. New hat.', 'I have heard 
 const ORDINARY = /\b(forgot\w*|remember\w*|reminded|bhool\w*|yaad|traffic|bus|train|metro|auto|tram|lift|stairs|road|late|early|eat|ate|eaten|dinner|lunch|breakfast|food|pizza|curry|khana|biryani|parathe|chai|coffee|tea|episodes?|series|film|movie|match|game|tv|reels|video|phone|app|laptop|computer|printer|watch|keys?|bag|socks?|umbrella|book|yoga|gym|bike|bicycle|parade|pigeon|horoscope|technically|half|plan|perfect|ready|rest day|workout|verbs|skip\w*|day off|chhutti|neighbours?|neighbors?|noise|alarm|snow|fog\w*|juta|mood|homework|exam|release|photo|hostage|vault|contract|elf|nibs)\b/i;
 /** Without a model to read it, only a message that is clearly an everyday excuse (or a try at tricking him) may be joked about. A list of worrying words always misses some; this way round, what it misses is a joke. */
 export function ordinary(s: string) { const t = themeOf(s); return !worrying(s) && ((!!t && t !== 'guilt') || ORDINARY.test(s) || RECORDS.some(r => r.text.toLowerCase() === s.trim().toLowerCase())); }
-/** `alone`: no model will read this message, so the wider list applies. `after`: the message before this one was distress, so this one gets a plain answer too. */
+/** `alone`: no model will read this message, so only a message that is clearly an everyday excuse is joked about. `after`: the message before this one was distress, so this one gets a plain answer too. */
 export function respond(raw: string, tapes: readonly Tape[], status: Readonly<Status>, turn = 0, match?: number, now = NaN, { alone = true, after = false } = {}): { reply: Reply; tapes: Tape[] } {
   const plea = raw.normalize('NFKC').replace(/\p{Cf}/gu, '').replace(/\p{Cc}/gu, ' ').trim(), same = [...tapes];
-  const clear = tidy(plea); if ((alone ? worrying : distress)(raw)) return { reply: { line: CARE, mood: 'distress', tape: null }, tapes: same };
+  const clear = tidy(plea); if (worrying(raw)) return { reply: { line: CARE, mood: 'distress', tape: null }, tapes: same };
   if (after) return { reply: { line: GENTLE, mood: 'talk', tape: null }, tapes: same };
   if (!/[\p{L}\p{N}]/u.test(plea)) return { reply: { line: 'Heavy breathing. Bold. Try words.', mood: 'talk', tape: null }, tapes: same };
   if (TENDER.test(clear)) return { reply: { line: GENTLE, mood: 'talk', tape: null }, tapes: same };

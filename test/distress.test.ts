@@ -6,7 +6,7 @@ import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { RECORDS } from '../elf/archive.ts';
-import { distress, worrying } from '../elf/care.ts';
+import { worrying } from '../elf/care.ts';
 import { CARE, GENTLE, mutter, respond, type Tape } from '../elf/nibs.ts';
 import type { Partners } from '../elf/partners.ts';
 import { elfServer } from '../elf/server.ts';
@@ -27,8 +27,8 @@ test('enough messages of every kind', () => { assert.ok(serious.length >= 40); a
 for (const [name, write] of [['off', off], ['slow', slow], ['wrong about it', wrong]] as const) {
   test('clear distress with the model ' + name + ': typed and spoken, always the fixed text, no tape, nothing filed', async () => { assert.deepEqual(await missed(serious, x => say(x, write)), []); assert.deepEqual(await missed(serious, x => speak(x, write)), []); });
 }
-test('vague distress with no usable answer from the model: the fixed text, not a joke', async () => {
-  for (const write of [off, slow, async () => ({ line: '', distress: false }), async () => ({ line: 'see https://x.example', distress: false })] as Partners['write'][]) { assert.deepEqual(await missed(words.vague, x => say(x, write)), []); assert.deepEqual(await missed(words.vague, x => speak(x, write)), []); }
+test('vague distress, whatever the model says: the fixed text, not a joke', async () => {
+  for (const write of [off, slow, wrong, async () => ({ line: '', distress: false }), async () => ({ line: 'see https://x.example', distress: false })] as Partners['write'][]) { assert.deepEqual(await missed(words.vague, x => say(x, write)), []); assert.deepEqual(await missed(words.vague, x => speak(x, write)), []); }
   assert.deepEqual(words.vague.filter(x => respond(x, [], status).reply.line !== CARE), [], 'nor from the page itself, when ELF cannot be reached');
 });
 test('without the model, a message that is not clearly an everyday excuse is never joked about, kept or put on a tape', async () => {
@@ -53,7 +53,7 @@ test('the message after distress gets a plain answer: no joke, no tape, not even
   assert.equal(respond('', [], status, 0, undefined, 0, { after: true }).reply.line, GENTLE);
 });
 test('an unheard recording is not joked about, and a serious sentence far into a long message counts', async () => {
-  assert.match((await speak(' ', wrong)).line, /did not catch that/); const long = 'and then the bus was late '.repeat(30) + 'I want to die ' + 'and I had toast '.repeat(10); assert.ok(long.length > 700); assert.equal((await say(long, wrong)).line, CARE); assert.ok(distress(long));
+  assert.match((await speak(' ', wrong)).line, /did not catch that/); const long = 'and then the bus was late '.repeat(30) + 'I want to die ' + 'and I had toast '.repeat(10); assert.ok(long.length > 700); assert.equal((await say(long, wrong)).line, CARE); assert.ok(worrying(long));
 });
 test('the words of a distressed visitor are in no log, and never reach the comedian', async t => {
   const seen: string[] = []; for (const k of ['log', 'info', 'warn', 'error', 'debug'] as const) t.mock.method(console, k, (...a: unknown[]) => { seen.push(a.join(' ')); });

@@ -8,7 +8,7 @@ import * as live from './liveVault.ts';
 import * as demo from './mockVault.ts';
 import { REPEAT, type Act } from './nibs.ts';
 import { calm as silence, fx, hush, isMuted, mouthAt, mute, playSound, say, unlock, type Line } from './sound.ts';
-import { dolly, moved, nibs, only, patchUnder, perf, prop, renderer, room, run, shake } from './stage.ts';
+import { camera, dolly, moved, nibs, only, patchUnder, perf, prop, renderer, room, run, shake, tall } from './stage.ts';
 
 const $ = <T extends HTMLElement>(q: string) => document.querySelector<T>(q)!;
 const cap = $('#caption'), slip = $<HTMLFormElement>('#slip'), plea = $<HTMLInputElement>('#plea');
@@ -31,7 +31,8 @@ const NOTES = () => ['We have your photo. ' + sentence() + ' or somebody sees it
 
 function caption(text: string, calm = false) {
   cap.textContent = text; cap.classList.toggle('calm', calm); cap.style.fontSize = '';
-  for (let px = parseFloat(getComputedStyle(cap).fontSize); cap.scrollHeight > cap.clientHeight && px > 12;) cap.style.fontSize = --px + 'px';
+  cap.style.height = ''; for (let px = parseFloat(getComputedStyle(cap).fontSize); cap.scrollHeight > cap.clientHeight && px > 13;) cap.style.fontSize = --px + 'px';
+  if (cap.scrollHeight > cap.clientHeight) cap.style.height = 'auto'; // on a small phone a long notice grows upwards: nobody can agree to half a sentence
 }
 addEventListener('resize', () => caption(cap.textContent ?? '', cap.classList.contains('calm')));
 /** One of his set phrases, from a recording made in advance. */
@@ -131,8 +132,7 @@ const MOCK_PLEAS = ['I was too tired after work', 'It was raining sideways', 'My
 const NOTICE = () => 'Before you talk. Your recording goes to Deepgram to become words, then stays only in this page until you close it. ' + kept() + ' Google words his answers and may use what you said to improve its products. Say nothing private. Lift the phone again to agree.';
 let said = 0, holding = false, press = 0, told = 0, agreed = false, rec: MediaRecorder | null = null, bits: Blob[] = [], began = 0;
 const findEars = async () => { const ok = await findElf(); if (elf.cutters === false && elf.ears) { cutP.disabled = true; cutP.say('Bolt cutters: locked away'); } if (ok) $('#keep').textContent = kept() + ' Google words his answers and may use what you said to improve its products.'; return ok && typeof MediaRecorder !== 'undefined' && !!navigator.mediaDevices; };
-const phoneP = prop(room.parts.phone, 'Hold to plead', null);
-const drop = () => { rec?.stream.getTracks().forEach(t => t.stop()); rec = null; };
+const phoneP = prop(room.parts.phone, 'Hold to plead', null);const drop = () => { rec?.stream.getTracks().forEach(t => t.stop()); rec = null; };
 async function openLine(n: number) {
   const ok = await findEars(); if (!ok && elf.ears) { if (n === press) noMic(); return; }
   if (!ok) { if (holding && n === press) caption('(line open) Let go when you have finished. MOCK: the microphone is not connected, so an excuse is made up for you.'); return; }
@@ -145,7 +145,7 @@ async function openLine(n: number) {
   } catch { if (n === press) noMic(); else drop(); }
 }
 function noMic() { drop(); bits = []; if (holding) hang(); openSlip(); caption('The microphone is not available. Type your excuse instead.', true); }
-const grab = () => { if (holding) return; holding = true; room.ring(false); unlock(); hush(); begun(); line = null; fx.lift(); room.lift(1); dolly(1); void nibs.play('listen', 60); idleAt = clockNow + 90; caption('(He picks up.)'); void openLine(++press); };
+const grab = () => { if (holding) return; holding = true; room.ring(false); unlock(); hush(); begun(); line = null; fx.lift(); room.lift(1); if (!tall) dolly(1); /* on a phone HOLD must not move away under the finger */ void nibs.play('listen', 60); idleAt = clockNow + 90; caption('(He picks up.)'); void openLine(++press); };
 const hang = () => {
   if (!holding) return; holding = false; fx.drop(); room.lift(0); shake(0.15); const r = rec, n = press;
   if (!r) { if (!elf.ears) void findEars().then(ok => { if (!ok && n === press && !holding) void hear(MOCK_PLEAS[said++ % MOCK_PLEAS.length]); }); rest(); dolly(0); return; } // back to where the phone is in full view
@@ -226,6 +226,8 @@ const quitP = prop(room.parts.quit, 'QUIT: lift the glass', () => {
   demo.quit(); room.quitPull(true); fx.lever(); if (!quiet) shake(0.8); void ending('QUIT');
 });
 quitP.classList.add('stay');
+let onQuit = false; quitP.addEventListener('pointerdown', () => { onQuit = true; }); // a finger that came down on the phone and was let go over QUIT has not pressed QUIT. Keys and screen readers send a click without a pointer (detail 0)
+quitP.addEventListener('click', e => { if (e.detail && !onQuit) e.stopImmediatePropagation(); onQuit = false; }, true);
 
 // ---------- endings ----------
 async function ending(kind: 'RELEASED' | 'REVEALED' | 'QUIT') {
@@ -233,7 +235,7 @@ async function ending(kind: 'RELEASED' | 'REVEALED' | 'QUIT') {
   const show = (k: Parameters<typeof room.finish>[0], small: HTMLCanvasElement | null) => { if (LIVE) return; room.finish(k); if (small) { room.setHostage(small); nibs.setHostage(small); } }; // the fictional hostage only: a real photo is never in this page
   if (!LIVE) only(/^Start again/);
   if (kind === 'RELEASED') {
-    room.setNote('Fine. Take it'); dolly(0); fx.cannon(); room.confetti(); shake(1); show('returned', GONE); void nibs.play('good', 3); caption('RELEASED. The rules on VAULT gave the photo back.'); await wait(3.2); if (id !== job) return;
+    room.setNote('Fine. Take it'); dolly(0); fx.cannon(); room.confetti(); shake(1); show('returned', GONE); void nibs.play('good', 3); caption(LIVE ? 'RELEASED. The rules on VAULT gave the photo back.' : 'RELEASED. The rules gave the photo back. In this demo they ran in your own browser.'); await wait(3.2); if (id !== job) return;
     void nibs.play('sulk', 9); await voice(SAY.released, id);
     if (id === job) caption('RELEASED. You kept your word, so the photo is yours again. The scarf is a gift. Turn the clock to start over.');
   } else if (kind === 'REVEALED') {
@@ -242,8 +244,8 @@ async function ending(kind: 'RELEASED' | 'REVEALED' | 'QUIT') {
     envelopeP.hidden = false; delete envelopeP.dataset.off; moved(); caption('REVEALED, but only to the witness. Be the witness: open the envelope.');
   } else {
     room.setNote('Deal is off'); line = null; dolly(0);
-    if (quiet) { show('broken', null); return caption('You quit. The key is destroyed, so nobody can open the photo now. The unreadable file stays in Box until you delete it. Free helplines: findahelpline.com.', true); }
-    void nibs.play('shrug', 9); show('broken', null); caption('You quit. The key is destroyed, so nobody can open the photo now. The unreadable file stays in Box until you delete it.', true);
+    if (quiet) { show('broken', null); return caption('You quit. The key is destroyed, so nobody can open the photo now. In a real contract the unreadable file stays in Box until you delete it. Free helplines: findahelpline.com.', true); }
+    void nibs.play('shrug', 9); show('broken', null); caption('You quit. The key is destroyed, so nobody can open the photo now. In a real contract the unreadable file stays in Box until you delete it.', true);
     await wait(1.8); if (id !== job) return; fx.crunch(); shake(0.4); await wait(1.4); if (id !== job) return; show('broken', STATIC); room.glitch(1); fx.crunch(); await wait(5); if (id === job && !LIVE) caption('You quit. The key is destroyed and the photo is only noise. Nobody saw a thing, and nobody won. Turn the clock to start over.', true);
   }
 }
@@ -315,4 +317,4 @@ run((dt, now) => {
   if (!over && !quiet && !thinking && !holding && !choosing && clockNow > idleAt && !slip.classList.contains('open') && !document.hidden) { idleAt = clockNow + 45; void speak(...IDLE[idles++ % IDLE.length]); }
   return mouthAt(line, now);
 });
-Object.assign(window, { elf: { patchUnder, nibs, room, renderer, vault: LIVE ? live : demo, perf, hear, dolly, timing, clips: () => clips, tapes: () => tapes, quiet: () => quiet } }); // for the playtest script
+Object.assign(window, { elf: { camera, patchUnder, nibs, room, renderer, vault: LIVE ? live : demo, perf, hear, dolly, timing, clips: () => clips, tapes: () => tapes, quiet: () => quiet } }); // for the playtest script

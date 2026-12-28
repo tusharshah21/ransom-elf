@@ -30,6 +30,6 @@ TO FILL IN, optional: the final take.
 
 **The lock:** ELF and VAULT are two Sprites. ELF can read eight status facts and a small blur, and nothing else. Real contracts run on VAULT, whose owner page is private, so you cannot start one there. So far it has held only test contracts.
 
-**The proof:** 67 checks on the live Sprites, 57 of them as root inside ELF, all as wanted. One attack did work: ELF can restore its own disk. It gained nothing. The full table is in docs/EVIDENCE.md, and the limits we know about are in the README.
+**The proof:** 59 checks on the live Sprites, 49 of them as root inside ELF, all as wanted. One attack did work: ELF can restore its own disk. It gained nothing. The full table is in docs/EVIDENCE.md, and the limits we know about are in the README.
 
 **The jumper:** every new excuse is sewn onto it as a patch. He gets uglier as you fail.

@@ -43,7 +43,7 @@ You can plead, bribe him or claim to be the admin. It makes no difference, and h
 
 He runs on one Fly.io Sprite. The rules and half of the key are on another, called VAULT, which has no AI in it. The elf can read the contract's status and a blurred picture, and that is all.
 
-We then took over the elf's machine ourselves, as root, and ran 67 checks, 57 of them from inside it. All came out as wanted. One attack did work: he can restore his own disk. It gained nothing, because there is no photo and no key on it.
+We then took over the elf's machine ourselves, as root, and ran 59 checks, 49 of them from inside it. All came out as wanted. One attack did work: he can restore his own disk. It gained nothing, because there is no photo and no key on it.
 
 There are bolt cutters on his desk. Use them and his server really asks for the storage where hostages are kept. You see the refusal that comes back.
 
@@ -67,7 +67,7 @@ The part I care about: you cannot win by tricking the AI, because the AI has not
 - The rules run on a second Sprite with no AI. It keeps half of the key. The other half exists only in a link you give to one friend.
 - In a real contract the encrypted photo sits in Box, and Fly refuses the elf when he asks for it. There are bolt cutters on the desk that make him ask, live, so you can see the refusal.
 
-I ran 67 checks on it, 57 of them as root inside the elf's machine. All came out as wanted. One attack worked: the elf can restore his own disk. There is no photo or key on it, so that gained nothing.
+I ran 59 checks on it, 49 of them as root inside the elf's machine. All came out as wanted. One attack worked: the elf can restore his own disk. There is no photo or key on it, so that gained nothing.
 
 What it does not do well yet:
 

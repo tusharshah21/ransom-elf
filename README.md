@@ -27,7 +27,7 @@ There are two Fly.io Sprites, and only one of them has an elf in it.
 - **Every event is written to Box before VAULT's own disk,** so an old backup of VAULT finds out that a contract has ended. QUIT is the exception: it destroys VAULT's half of the key first and tells Box afterwards.
 - **Nothing is shown by a timer.** It takes the agreed number of missed days, then a final 24 hours, and then the witness has to open the page. An outage never counts as a miss.
 
-**We attacked it.** On 28 December 2026 we ran 67 checks on the live Sprites with a throwaway contract, and all 67 came out as wanted. 57 of them ran as root inside ELF. The other 10 are a control, comparisons before and after, ELF restoring itself, and a test with an old backup of VAULT. One thing did work from inside ELF: it can restore its own disk. It gained nothing, because there is no photo and no key in the old copy either. Every row is in [docs/EVIDENCE.md](docs/EVIDENCE.md), and the design is in [SPEC.md](SPEC.md).
+**We attacked it.** On 28 December 2026 we ran 59 checks on the live Sprites with a throwaway contract, and all 59 came out as wanted. 49 of them ran as root inside ELF. Eight more tries went to routes that do not exist inside a Sprite, so they prove nothing and are not counted. The other 10 are a control, comparisons before and after, ELF restoring itself, and a test with an old backup of VAULT. One thing did work from inside ELF: it can restore its own disk. It gained nothing, because there is no photo and no key in the old copy either. Every row is in [docs/EVIDENCE.md](docs/EVIDENCE.md), and the design is in [SPEC.md](SPEC.md).
 
 ## What each connector does
 All four are Sprites connectors, called through Fly's gateway, so our code never holds their keys.

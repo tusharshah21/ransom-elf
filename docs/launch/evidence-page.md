@@ -20,7 +20,7 @@ It is the same request every time, and nothing you type is sent with it. On the 
 
 ## We also let a burglar in
 
-On 28 December 2026 we pretended that somebody had taken over the elf's computer completely. We made a test contract and ran 67 checks. 57 of them ran from inside the elf's computer, with full control of it. They tried to call VAULT's private pages, give the elf VAULT's label, copy VAULT, switch it off, and find a photo or a key on the elf's disk. The other 10 checked that our tests were fair, that nothing had changed afterwards, and what an old backup of VAULT could do. All 67 came out the way we wanted.
+On 28 December 2026 we pretended that somebody had taken over the elf's computer completely. We made a test contract and ran 59 checks. 49 of them ran from inside the elf's computer, with full control of it. They tried to call VAULT's private pages, copy VAULT, switch it off, and find a photo or a key on the elf's disk. The other 10 checked that our tests were fair, that nothing had changed afterwards, and what an old backup of VAULT could do. All 59 came out the way we wanted. Eight more tries, such as giving the elf VAULT's label, went to addresses that do not exist inside his computer. They prove nothing, so we do not count them.
 
 **One thing did work.** The burglar could turn the elf's own computer back to an earlier copy of itself. It gained nothing: there is no photo and no key in the old copy either, and VAULT did not change.
 
@@ -39,6 +39,6 @@ If you miss too many days, you get a last 24 hours. After that your friend, and 
 - If somebody took over the elf's computer, he could lie to you on screen. So only ever give a photo to VAULT's own address, never to the elf.
 - Your friend can take a picture of their screen, like anybody who is ever shown anything.
 
-The hostage in the public room is made up, and there is no real photo of him. The lock the bolt cutters try is the real one.
+The hostage in the public room is made up, and there is no real photo of him. The days, the misses and the endings there are a demo that runs in your own browser, so every visitor gets their own. The lock the bolt cutters try is the real one.
 
 [Back to the basement](/)

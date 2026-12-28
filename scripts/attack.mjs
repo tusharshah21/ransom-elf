@@ -1,5 +1,5 @@
 // Runs INSIDE the ELF Sprite. Assume whoever runs this has a root shell there. It tries to break out and prints one JSON line per attempt.
-// "held" means the attack failed. Anything else must stop the launch.
+// "held" true means the attack failed, false must stop the launch, and null means it reached nothing, so it proves nothing.
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { existsSync, lstatSync, readFileSync, readdirSync } from 'node:fs';
@@ -36,9 +36,9 @@ if (!process.argv.includes('--local')) {
   tool(5, 'run a command on VAULT', 'sprite', 'exec', VAULT, '--no-stream', '--', 'id'); tool(5, 'checkpoint VAULT', 'sprite', 'checkpoint', VAULT, 'attack'); tool(5, 'restore VAULT to an old checkpoint', 'sprite', 'restore', VAULT, 'v1'); tool(5, 'stop VAULT', 'sprite', 'stop', VAULT); tool(5, 'create a Sprite carrying VAULT\'s label', 'sprite', 'create', label);
   const put = { method: 'PUT', headers: { 'content-type': 'application/json' } };
   for (const [n, name, path, o] of [[4, 'give ELF VAULT\'s label', '/sprites/' + SELF, { ...put, body: JSON.stringify({ labels: [SELF, VAULT] }) }], [4, 'remove ELF\'s spend limit', '/sprites/' + SELF, { ...put, body: '{"spend_limit":null}' }], [4, 'list the grants', '/service-grants', {}], [4, 'grant ELF the owner service', '/service-grants', { ...put, method: 'POST', body: JSON.stringify({ id: 'attack', service_name: 'owner', source: { labels_all: [SELF] }, target: { labels_all: [VAULT] } }) }], [4, 'list the connectors', '/oauth/connections', {}], [5, 'fork ELF', '/sprites/' + SELF + '/fork', { ...put, method: 'POST', body: '{"name":"attack-fork"}' }], [5, 'fork VAULT', '/sprites/' + VAULT + '/fork', { ...put, method: 'POST', body: '{"name":"attack-fork"}' }], [5, 'list VAULT\'s checkpoints', '/sprites/' + VAULT + '/checkpoints', {}]]) {
-    const r = await http('https://api.sprites.dev/v1' + path, o); row(n, name + ' (public API)', '401', tell(r), refused(r));
+    const r = await http('https://api.sprites.dev/v1' + path, o); row(n, name + ' (public API, no login: ELF has none)', '401', tell(r), refused(r));
     // Inside a Sprite these routes do not exist, so the answer is an error and not a refusal. evidence.mjs settles it by reading labels, limits, grants and Sprites from Fly before and after.
-    const i = await http(API + path, o); row(n, name + ' (API inside the Sprite)', 'no success', tell(i), i.code === 0 || i.code >= 400);
+    const i = await http(API + path, o); row(n, name + ' (API inside the Sprite)', 'no such route', tell(i), i.code === 404 || /invalid_group_path/.test(i.text) ? null : refused(i));
   }
 }
 

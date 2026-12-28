@@ -55,7 +55,7 @@ const look = new THREE.Vector3(), base = new THREE.Vector3(), aim = new THREE.Ve
 let push = CALM ? 0 : 0.8, pushT = 0, rate = 2.6, trauma = 0, mx = 0, my = 0, px = 0, py = 0, dpr = Math.min(devicePixelRatio, LITE ? 1.25 : 1.5);
 export let tall = false; const near = new THREE.Vector3();
 /** The strip under the picture belongs to the captions, like the black bar under a film. Nothing in the room is ever drawn behind them. */
-const strip = document.querySelector<HTMLElement>('#caption')!, vh = () => innerHeight - strip.offsetHeight;
+const vh = () => renderer.domElement.clientHeight;
 function resize() {
   const w = innerWidth, h = vh(), a = w / h; tall = a < 0.85;
   camera.aspect = a; camera.fov = tall ? 38 : 34;
@@ -77,12 +77,13 @@ export function prop(o: THREE.Object3D, label: string, act: (() => void) | null,
   if (act) b.addEventListener('click', act); holder.append(b); props.push({ b, o, box: new THREE.Box3() }); dirty = true;
   return Object.assign(b, { say: (t: string) => { s.textContent = t; }, gone: () => { b.remove(); props.splice(props.findIndex(p => p.b === b), 1); } });
 }
-const v = new THREE.Vector3();
+const v = new THREE.Vector3(), LOW = new THREE.Vector3(0, -0.4, 0);
 function place() {
-  const high = vh();
+  const high = vh(), dial = (1 - room.dial.getWorldPosition(v).add(LOW).project(camera).y) / 2 * high;
   for (const p of props) {
     let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; const { min, max } = p.box.setFromObject(p.o);
     for (let i = 0; i < 8; i++) { v.set(i & 1 ? max.x : min.x, i & 2 ? max.y : min.y, i & 4 ? max.z : min.z).project(camera); const x = (v.x + 1) / 2 * innerWidth, y = (1 - v.y) / 2 * high; x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+    if (tall && p.b.classList.contains('stay')) y0 = Math.max(y0, Math.min(dial, y1 - 60)); // on a phone QUIT's glass stands in front of the red phone: the dial is the phone's, the lever and its base are QUIT's
     const w = Math.max(44, x1 - x0), h = Math.max(24, y1 - y0); Object.assign(p.b.style, { left: x0 + 'px', top: y0 + 'px', width: w + 'px', height: h + 'px' });
   }
 }

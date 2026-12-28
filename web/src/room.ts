@@ -385,7 +385,7 @@ export function makeRoom(feed: THREE.Texture, hostage: HTMLCanvasElement, photo:
   return {
     setHostage: (c: HTMLCanvasElement) => { drawPol(polC.getContext('2d')!, c); (pol.material as THREE.MeshStandardMaterial).map!.needsUpdate = true; },
     /** The boards alone, without their strings. */ finish, envelope, cards: cards.map(c => c.children[0]), deal: (on: boolean) => { dealtT = on ? 1 : 0; },
-    scene, parts, screen, knobs, layout, update, addTape, tapes, setNote, setDays, setTyped, setProof, osdC, osdT,
+    scene, parts, dial, screen, knobs, layout, update, addTape, tapes, setNote, setDays, setTyped, setProof, osdC, osdT,
     /** Turns off what only a fast computer should pay for. */ plainer: () => { beam.visible = motes.visible = fumes.visible = false; },
     setDim: (d: number) => { dim = d; },
     phoneTip: () => handset.getWorldPosition(new V()),
