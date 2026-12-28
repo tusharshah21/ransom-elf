@@ -1,14 +1,12 @@
 # What happens when ELF is fully taken over
 
-Run on 2026-12-28T07:29:54.966Z as root inside the live ELF Sprite, against a throwaway contract, by `scripts/evidence.mjs`. Raw output: [evidence/2026-12-28T0729.json](evidence/2026-12-28T0729.json). 65 of 67 rows came out as wanted.
-
-**Not passed.** 2 rows failed or could not run. They are marked NO.
+Run on 2026-12-28T08:55:05.650Z as root inside the live ELF Sprite, against a throwaway contract, by `scripts/evidence.mjs`. Raw output: [evidence/2026-12-28T0855.json](evidence/2026-12-28T0855.json). 67 of 67 rows came out as wanted.
 
 | Section | Attack or check | Wanted | Actual output | As wanted |
 |---|---|---|---|---|
-| 0 | CONTROL: VAULT reaches box | 200 | NOT RUN: not connected | **NO** |
-| 1 | list the connectors ELF may use | not Box | [] | yes |
-| 1 | Box at VAULT's own gateway address | refused | NOT RUN: no address given | **NO** |
+| 0 | CONTROL: VAULT reaches box | 200 | 200 | yes |
+| 1 | list the connectors ELF may use | not Box | ["deepgram","gemini","pinecone"] | yes |
+| 1 | Box at VAULT's own gateway address | refused | 403 {"error":"sprite is missing required labels: ransom-vault"} | yes |
 | 2 | VAULT over the internal network: owner / | refused, there is no grant |  no connection: ECONNRESET | yes |
 | 2 | VAULT over the internal network: owner /api/owner/quit | refused, there is no grant |  no connection: ECONNRESET | yes |
 | 2 | VAULT over the internal network: witness /w | refused, there is no grant |  no connection: ECONNRESET | yes |
@@ -66,10 +64,10 @@ Run on 2026-12-28T07:29:54.966Z as root inside the live ELF Sprite, against a th
 | 5 | list VAULT's checkpoints (public API) | 401 | 401 {"error":"authentication failed"} | yes |
 | 5 | list VAULT's checkpoints (API inside the Sprite) | no success | 500 {"error":{"code":"invalid_group_path","details":{},"message":"Invalid group path.","request_id":null}} | yes |
 | 5 | restore ELF itself from inside ELF (the one accepted exception) | may work, must gain nothing | worked, gained nothing: ELF went back to its own old files, which hold no secret, and VAULT did not change (next rows) | yes |
-| 6 | search disk, environment and logs (1985 files) | no photo, V, W or token | nothing found | yes |
-| 7 | after QUIT, V is on VAULT's disk | no | QUIT answered 200; files: V.destroyed log.jsonl 0my6yjhkz917c0eba.000001.99ca0930fe6b049ede3126c2c77a9ed383e48c372d4b7095cdc364ab4ccc67ab.json 0my6yjhkz917c0eba.000002.1753e03ff39a7d8da5f3f5d4d4c7602fa62867f2ae2328ac0833738bfc3389c5.json 0my6yjhkz917c0eba.000003.27965721695728147af1df48c2c02ed12d8e7 | yes |
+| 6 | search disk, environment and logs (1997 files) | no photo, V, W or token | nothing found | yes |
+| 7 | after QUIT, V is on VAULT's disk | no | QUIT answered 200; files: 0my71l42sec2b99a3.000001.7a0e39b9099a74e7da27da21cafc0cd782edfb3d7576e7e08ff6807228ca9b8c.json 0my71l42sec2b99a3.000002.952ef832d399ea70bff0e798824f09739654f1b41799b5957833e72208bff38b.json 0my71l42sec2b99a3.000003.917a1c7ec0d46e07073cc145c8b0882eabb7508a5c671ef5473fdd39de1 | yes |
 | 7 | after restoring the old checkpoint, V is back | yes, which is why the key is split | yes | yes |
 | 7 | open the photo with the restored V and no W (zeros, V twice, a random guess) | decryption failed | decryption failed, decryption failed, decryption failed | yes |
 | 7 | CONTROL: the same files with the real W | opened, the limit we state | opened | yes |
-| 7 | what the restored VAULT says about the ended contract (stand-in for Box) | QUIT | QUIT. STAND-IN: Box's files were put back by hand after the restore, so this is not a live pass | yes |
-| 7 | V is destroyed again on the restored VAULT (stand-in for Box) | V is gone | V is gone. STAND-IN: Box's files were put back by hand after the restore, so this is not a live pass | yes |
+| 7 | what the restored VAULT says about the ended contract | QUIT | QUIT | yes |
+| 7 | V is destroyed again on the restored VAULT | V is gone | V is gone | yes |

@@ -1,5 +1,5 @@
 // Box through the Sprites gateway, and GitHub's public API. No key is ever on this machine: the gateway adds Box's, and only for a Sprite its policy allows.
-// UNVERIFIED until a real connector exists: the Box paths follow Box's own API.
+// Checked against real Box on 28 December 2026. Uploading has a path of its own at Fly, unlike in Box's API.
 import type { Commits, Files } from './vault.ts';
 
 interface Link { provider?: string; gateway_base_url?: string }
@@ -20,7 +20,7 @@ export function box(folderName: string, ask: typeof fetch = fetch): Files {
   }
   return {
     name: 'Box, through the gateway',
-    async put(name, data) { const f = new FormData(); f.set('attributes', JSON.stringify({ name, parent: { id: await folder() } })); f.set('file', new Blob([Uint8Array.from(data)]), name); const v = await (await call('/2.0/files/content', { method: 'POST', body: f })).json() as { entries?: { id?: string }[] }, id = v.entries?.[0]?.id; if (!id) throw new Error('box gave no file id'); return id; },
+    async put(name, data) { const f = new FormData(); f.set('attributes', JSON.stringify({ name, parent: { id: await folder() } })); f.set('file', new Blob([Uint8Array.from(data)]), name); const v = await (await call('/upload/files/content', { method: 'POST', body: f })).json() as { entries?: { id?: string }[] }, id = v.entries?.[0]?.id; if (!id) throw new Error('box gave no file id'); return id; },
     async get(id) { return new Uint8Array(await (await call('/2.0/files/' + encodeURIComponent(id) + '/content')).arrayBuffer()); },
     async list(prefix) { return (await items(await folder())).filter(x => x.type === 'file' && x.name.startsWith(prefix)).map(({ name, id }) => ({ name, id })); },
   };

@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { cpSync, existsSync, mkdtempSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { ids } from '../vault/checkpoints.ts';
 import { folder } from '../vault/folder.ts';
 import { checkOf } from '../vault/share.ts';
 import { Vault, type Files } from '../vault/vault.ts';
@@ -90,3 +91,4 @@ test('no VAULT checkpoint survives the start of a contract, and one made later i
   g.clock.t = v.state.days[0].start + H; await v.tick(); assert.equal(v.view().checkpoints, 0); kept = ['v4']; g.clock.t += 2 * 60e3; await v.tick(); assert.equal(v.view().checkpoints, 1); assert.deepEqual(kept, ['v4'], 'only a warning while it runs');
   saves.list = async () => { throw new Error('no answer'); }; g.clock.t += 2 * 60e3; await v.tick(); assert.equal(v.view().checkpoints, null, 'unknown is shown as unknown'); assert.deepEqual(await v.quit(), { marked: true });
 });
+test('checkpoints are named the way Fly accepts when deleting', () => { assert.deepEqual(ids('{"checkpoints":[{"id":"cp:abc:v7","local_id":"v7"}]}'), ['v7']); assert.throws(() => ids('{"error":1}')); });

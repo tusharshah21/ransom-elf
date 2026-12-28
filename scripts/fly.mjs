@@ -12,7 +12,7 @@ export const inside = (sprite, flags, ...c) => fly('exec', '', '-s', sprite, '--
 export const facts = name => JSON.parse(fly('api', '', '/v1/sprites/' + name));
 export const change = (name, body) => fly('api', '', '/v1/sprites/' + name, '-X', 'PUT', '-H', 'content-type: application/json', '-d', JSON.stringify(body));
 /** Fly's usage at list price, in dollars, over 7 days. Fly reports late, so stop well before the real ceiling. */
-export function spent(stop = 0.7) {
+export function spent(stop = 3.5) { // the ceiling is $4
   const by = {}; for (const u of JSON.parse(fly('usage', '', '--group-by', 'sprite', '--start', '7d', '--json')).usage) by[u.sprite_ref] = u.cpu_time_sec / 3600 * 0.0385 + u.reserved_memory_byte_sec / 1e9 / 3600 * 0.021875 + u.hot_storage_byte_sec / 2 ** 30 / 3600 * 0.000683 + (u.storage_byte_sec + (u.suspend_storage_byte_sec ?? 0)) / 2 ** 30 / 3600 * 0.000027 + u.storage_write_requests / 1000 * 0.005;
   const total = Object.values(by).reduce((a, b) => a + b, 0); console.log('Recorded usage at list price: $' + total.toFixed(4) + ' ' + JSON.stringify(by)); if (total >= stop) throw new Error('usage has reached $' + stop + '. Stopping.'); return { by, total };
 }
