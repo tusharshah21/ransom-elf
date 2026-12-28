@@ -1,0 +1,6 @@
+// Runs INSIDE ELF: records every set phrase in elf/phrases.ts to /tmp/voice, and listens to each one again to check that it says what it should.
+import { mkdirSync, writeFileSync } from 'node:fs';
+const { SET } = await import('/tmp/v/phrases.ts'), { VOICE } = await import('/home/sprite/app/elf/partners.ts');
+const list = await (await fetch('http://sprite.internal/v1/gateway/list')).json(), base = list.connections.find(c => c.provider === 'deepgram').gateway_base_url; mkdirSync('/tmp/voice', { recursive: true });
+for (const [file, text] of SET) { const r = await fetch(base + '/v1/speak?model=' + VOICE + '&encoding=mp3&mip_opt_out=true', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ text }) }), b = Buffer.from(await r.arrayBuffer()); if (!r.ok) throw new Error(String(r.status)); writeFileSync('/tmp/voice/' + file + '.mp3', b);
+  const h = await (await fetch(base + '/v1/listen?model=nova-3&language=en&mip_opt_out=true', { method: 'POST', headers: { 'content-type': 'audio/mpeg' }, body: b })).json(); console.log(file.padEnd(10), (h.metadata?.duration ?? 0).toFixed(2) + ' s', JSON.stringify(text), '=>', JSON.stringify(h.results?.channels?.[0]?.alternatives?.[0]?.transcript)); }

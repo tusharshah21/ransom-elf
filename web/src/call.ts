@@ -1,6 +1,7 @@
 // The page's side of the conversation: one call to ELF, and what the visitor is told about it. Shared by the room and the text version.
 import { respond, type Tape } from '../../elf/nibs.ts';
-import type { Told } from '../../elf/talk.ts';
+import { demand, type PromiseId } from '../../elf/phrases.ts';
+import type { News, Told } from '../../elf/talk.ts';
 import type { Status } from '../../vault/rules.ts';
 
 /** `?live` shows the real contract. Anything else is judge mode: made-up data, in this browser only, with no way to reach a real contract. */
@@ -18,17 +19,27 @@ export const findElf = () => probe ??= fetch('/api/nibs', { signal: AbortSignal.
 export const kept = () => !elf.file ? 'Nothing you say is stored.' : LIVE ? 'Stored: your words and the time, at Pinecone, under a random number, until your contract ends.' : 'Stored: your words and the time, at Pinecone, under a random number. Deleted when you leave, after 24 hours at most.';
 
 const to64 = async (b: Blob) => { const u = new Uint8Array(await b.arrayBuffer()); let s = ''; for (let i = 0; i < u.length; i += 8192) s += String.fromCharCode(...u.subarray(i, i + 8192)); return btoa(s); };
-export interface Scene { tapes: Tape[]; status: Status; turn: number; date: string }
-/** Asks ELF. Without ELF, or when it is down, typed words get the scripted elf in this browser. */
-export async function ask(said: string | Blob, at: Scene): Promise<Told> {
-  const plain = (l: string): Told => ({ heard: '', line: l, mood: 'talk', tape: null, tapes: at.tapes, audio: null, real: { ears: false, memory: false, brain: false, voice: false }, ms: {} });
+export interface Scene { tapes: Tape[]; status: Status; turn: number; date: string; promise: PromiseId }
+/** An answer, and his voice, sentence by sentence: null when there is no more, or when it failed. */
+export interface Answer extends Told { next(): Promise<ArrayBuffer | null> }
+const plain = (line: string, tapes: Tape[]): Answer => ({ heard: '', line, mood: 'talk', tape: null, tapes, real: { ears: false, memory: false, brain: false, voice: false }, ms: {}, next: async () => null });
+/** Asks ELF. Without ELF, or when it is down, typed words get the scripted elf in this browser. `heard` is told what the microphone said, as soon as that is known. */
+export async function ask(said: string | Blob, at: Scene, heard: (text: string) => void = () => {}): Promise<Answer> {
   let sorry = 'The line is terrible. Type it instead, I will read it with contempt.';
   if (elf.ears !== false || LIVE) try {
-    calls++; const r = await fetch('/api/plea', { method: 'POST', headers: { 'content-type': 'application/json' }, signal: AbortSignal.timeout(20e3), body: JSON.stringify({ visit, live: LIVE, date: at.date, turn: at.turn, tapes: at.tapes, status: { ...at.status, deadlineAt: undefined, warningEndsAt: undefined }, ...(typeof said === 'string' ? { text: said } : { audio: await to64(said), type: said.type }) }) });
-    if (r.ok) return await r.json() as Told; if (r.status === 429 || r.status === 503) { sorry = (await r.json() as { line?: string }).line ?? sorry; if (r.status === 429) return plain(sorry); }
+    calls++; const r = await fetch('/api/plea', { method: 'POST', headers: { 'content-type': 'application/json' }, signal: AbortSignal.timeout(30e3), body: JSON.stringify({ visit, live: LIVE, date: at.date, turn: at.turn, promise: at.promise, tapes: at.tapes, status: { ...at.status, deadlineAt: undefined, warningEndsAt: undefined }, ...(typeof said === 'string' ? { text: said } : { audio: await to64(said), type: said.type }) }) });
+    if (r.ok && r.body) {
+      const news = lines(r.body), sounds: ArrayBuffer[] = []; let over = false, wake = () => {};
+      for await (const n of news) {
+        if ('heard' in n) { heard(n.heard); continue; } if (!('told' in n)) break; const told = n.told;
+        void (async () => { try { for await (const s of news) { if (!('sound' in s) || s.sound === null) { told.real.voice = sounds.length > 0; break; } sounds.push(Uint8Array.from(atob(s.sound), c => c.charCodeAt(0)).buffer); wake(); } } catch { /* the line dropped: what arrived is still played */ } over = true; wake(); })();
+        return { ...told, next: async () => { while (!sounds.length && !over) await new Promise<void>(w => { wake = w; }); return sounds.shift() ?? null; } };
+      }
+    } else if (r.status === 429 || r.status === 503) { sorry = (await r.json() as { line?: string }).line ?? sorry; if (r.status === 429) return plain(sorry, at.tapes); }
   } catch { /* below */ }
-  if (typeof said !== 'string') return plain(sorry);
-  const { reply, tapes } = respond(said, at.tapes, at.status, at.turn); await new Promise(r => setTimeout(r, 900)); return { ...plain(reply.line), heard: said, mood: reply.mood, tape: reply.tape, tapes };
+  if (typeof said !== 'string') return plain(sorry, at.tapes);
+  const { reply, tapes } = respond(said, at.tapes, at.status, at.turn); await new Promise(r => setTimeout(r, 900)); return { ...plain(reply.line + (reply.mood === 'new' ? ' ' + demand(at.promise, at.turn) : ''), tapes), heard: said, mood: reply.mood, tape: reply.tape };
 }
+async function* lines(body: ReadableStream<Uint8Array>): AsyncGenerator<News> { const read = body.pipeThrough(new TextDecoderStream() as ReadableWritablePair<string, Uint8Array>).getReader(); let rest = ''; for (;;) { const { value, done } = await read.read(); if (done) return; rest += value; const all = rest.split('\n'); rest = all.pop()!; for (const l of all) if (l) yield JSON.parse(l) as News; } }
 /** The corner label. It names a part as a mock only while that part really is one. */
 export const label = (r: Told | null, box = false) => { const no = [!r || r.real.brain || r.mood === 'distress' || r.mood === 'talk' /* fixed text on purpose */ ? '' : 'words', !r || r.real.voice ? '' : 'voice', box ? 'Box' : ''].filter(Boolean); return (LIVE ? 'VAULT is real' : DEMO) + (no.length ? '. MOCK ' + no.join(' and ') : ''); };

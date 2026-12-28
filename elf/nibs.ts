@@ -24,6 +24,8 @@ const THEMES: [string, RegExp][] = [
   ['later', /\b(tomorrow|later|monday|next week|new year|soon|start again|kal|baad mein|agle hafte|somvaar|parso)\b/i],
   ['people', /\b(party|friends?|guests?|wedding|birthday|family|cousin|shaadi|mehmaan|rishtedaar|dost)\b/i],
 ];
+/** What he may mutter before he has thought: a theme, '' for anything neutral, or null when nothing funny should be heard. */
+export const mutter = (s: string) => DISTRESS.test(s) || TENDER.test(s) ? null : themeOf(s) ?? '';
 export const themeOf = (s: string) => THEMES.find(([, r]) => r.test(s))?.[0] ?? null;
 const STOP = new Set('the a an i im my me was is it to and of so but because just really very that this for in on at had have be been do did not no you your with ka ki ke hai tha thi main mera meri ne se ko'.split(' '));
 const words = (s: string) => new Set(s.toLowerCase().replace(/[^\p{L}\p{N} ]/gu, '').split(/\s+/).filter(w => w && !STOP.has(w)));
@@ -39,14 +41,14 @@ const label = (s: string) => { const t = s.trim().replace(/\s+/g, ' ').toLowerCa
 const FRESH: Record<string, string[]> = {
   authority: ['Oh, very official. I would obey you at once, except I do not have the photo. VAULT has the photo. I have a jumper.', 'You could be Father Christmas with a warrant. There is no button on this side of the wall.'],
   bribe: ['A bribe! I accept. Nothing happens, because I cannot do anything, but I do accept.', 'Lovely offer. Shame I am only the talent. The safe is in another machine.'],
-  guilt: ['Oh, that got me. Right here, in the felt. Now do the thing.', 'I wept. I wept into the hostage. Now it is soggy and so is your case.'],
-  tired: ['Tired! The excuse is tired. You, I believe, were on a sofa.', 'Sleepy, were we? I have not slept since 1986. I have buttons to sew.'],
-  weather: ['Weather. You were defeated by outside. I will sew you a tiny umbrella of shame.', 'It was wet? I am made of felt and I am less worried than you.'],
-  work: ['Work, was it? Busy, busy, and yet you found time to ring a kidnapper.', 'A meeting! That could have been a jog.'],
+  guilt: ['Oh, that got me. Right here, in the felt.', 'I wept. I wept into the hostage. Now it is soggy and so is that excuse.'],
+  tired: ['Tired! Even the excuse is yawning.', 'Sleepy, was it? I have not slept since 1986. I have buttons to sew.'],
+  weather: ['Weather. Defeated by outside. I will sew that excuse a tiny umbrella.', 'It was wet? I am made of felt, and even I am not impressed.'],
+  work: ['Work, was it? Busy, busy, and yet there was time to ring a kidnapper.', 'A meeting! It could have been a postcard.'],
   animal: ['The animal did it. I shall interview the animal.', 'Blaming a beast with no lawyer. Classy. On the jumper it goes.'],
-  kit: ['Your equipment betrayed you. All of it. At once. How tidy.', 'So your own belongings are in on this. Me too, technically.'],
+  kit: ['The equipment did it. All of it. At once. How tidy.', 'So the belongings are in on this. Me too, technically.'],
   later: ['Tomorrow! My favourite country. Nobody has ever been.', 'Later is where good photos go to be seen by your friend.'],
-  people: ['You were being popular. How awful for you.', 'A party. And did the party do your resolution? No. It had crisps.'],
+  people: ['Company. How awful. I hear it even had crisps.', 'A party. And did the party keep the promise? No. It had crisps.'],
   other: ['Ooh. New one. Hold still, I am sewing.', 'I have never heard that before and I would like to never hear it again.'],
 };
 const again = (t: Tape) => ['Stop. I know this tune. Tape says: "' + t.text + '". New hat, same excuse.', 'Wait. Wait. I have this one on cassette. "' + t.text + '". You are doing covers of yourself now.', 'That is excuse number ' + (t.times + 1) + ' wearing a moustache. Roll the tape. "' + t.text + '".'][t.times % 3];

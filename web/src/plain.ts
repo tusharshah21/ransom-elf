@@ -16,11 +16,13 @@ export function start(why: string) {
   line('NIBS', 'I have your photo. I do not even have the key. They do not trust me. Go on, why have you not done it?'); if (!calm) { act(true); setTimeout(() => act(false), 4e3); }
   $('#say').addEventListener('submit', async e => {
     e.preventDefault(); const said = plea.value.trim(); if (!said || send.disabled) return; plea.value = ''; send.disabled = true; voice.pause(); line('YOU', said);
-    const r = await ask(said, { tapes, status: vault.status(), turn: turn++, date: new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long' }) });
+    const r = await ask(said, { tapes, status: vault.status(), turn: turn++, date: new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long' }), promise: 'any' });
     if (r.mood === 'new' && r.tape !== null) r.tapes[r.tape] = { ...r.tapes[r.tape], date: new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long' }) };
     tapes = r.tapes; $('#mock').textContent = label({ ...r, real: { ...r.real, voice: true } }); send.disabled = false; plea.focus(); // no voice is promised here, so none is missing
     if (r.mood === 'repeat' && r.tape !== null) line('TAPE', '"' + tapes[r.tape].text + '"'); line('NIBS', r.line);
-    const serious = r.mood === 'distress'; if (!serious) act(true); if (r.audio) { voice.src = 'data:audio/mpeg;base64,' + r.audio; voice.onended = () => act(false); voice.play().catch(() => setTimeout(() => act(false), 4e3)); } else setTimeout(() => act(false), 4e3);
+    const serious = r.mood === 'distress'; if (!serious) act(true); const me = turn; let heard = false;
+    for (let b = await r.next(); b && me === turn; b = await r.next()) { heard = true; voice.src = URL.createObjectURL(new Blob([b], { type: 'audio/mpeg' })); if (!await new Promise<boolean>(done => { voice.onended = () => done(true); voice.onpause = () => { if (!voice.ended) done(false); }; voice.play().catch(() => done(false)); })) break; }
+    if (!heard) await new Promise(w => setTimeout(w, 4e3)); if (me === turn) act(false);
   });
   if (elf.ears === null) plea.focus({ preventScroll: true });
 }

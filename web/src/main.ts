@@ -1,5 +1,6 @@
-import type { Mood, Tape } from '../../elf/nibs.ts';
-import { ask, elf, findElf, kept, label, LIVE } from './call.ts';
+import { mutter, type Mood, type Tape } from '../../elf/nibs.ts';
+import { fileOf, HUMS, NEUTRAL, SAY, type PromiseId } from '../../elf/phrases.ts';
+import { ask, elf, findElf, kept, label, LIVE, type Answer } from './call.ts';
 import { CALM, canvas, clamp } from './felt.ts';
 import * as live from './liveVault.ts';
 import * as demo from './mockVault.ts';
@@ -24,21 +25,38 @@ function caption(text: string, calm = false) {
   for (let px = parseFloat(getComputedStyle(cap).fontSize); cap.scrollHeight > cap.clientHeight && px > 12;) cap.style.fontSize = --px + 'px';
 }
 addEventListener('resize', () => caption(cap.textContent ?? '', cap.classList.contains('calm')));
-/** NIBS speaks. Resolves when he shuts up, or at once if something newer has begun. */
-async function speak(text: string, act: Act, id = ++job, calm = false, audio: string | null = null) {
-  hush(); line = await voiced(text, calm, audio); if (id !== job) { hush(); return false; }
+/** One of his set phrases, from a recording made in advance. */
+const taped = new Map<string, Promise<ArrayBuffer | null>>();
+const phrase = (name: string) => { if (!taped.has(name)) taped.set(name, fetch('/voice/' + name + '.mp3').then(r => r.ok && r.headers.get('content-type')?.startsWith('audio') ? r.arrayBuffer() : null).catch(() => null)); return taped.get(name)!.then(b => b?.slice(0) ?? null); };
+/** NIBS says one of his set phrases. Resolves when he shuts up, or at once if something newer has begun. */
+async function speak(text: string, act: Act, id = ++job, calm = false) {
+  hush(); const name = fileOf(text); line = await voiced(text, calm, name ? await phrase(name) : null); if (id !== job) { hush(); return false; }
   caption(text, calm); void nibs.play(act, line.dur + 0.4); dolly(1); idleAt = clockNow + line.dur + 24;
   await wait(line.dur + 0.5); if (id !== job) return false;
   dolly(0); return true;
 }
-
-/** His real voice if there is one. Otherwise the mumble, which the corner label admits to. */
-async function voiced(text: string, calm: boolean, audio: string | null): Promise<Line> {
-  if (audio) try { const { dur, env } = await playSound(Uint8Array.from(atob(audio), c => c.charCodeAt(0)).buffer); if (timing.release && !timing.sound) timing.sound = performance.now(); return { text, start: performance.now() / 1000, dur, syl: [], env }; } catch { /* the browser could not play it */ }
-  return say(text, performance.now() / 1000, calm);
+/** Plays an answer sentence by sentence, starting the next as soon as the last has ended. `begin` runs when he is first heard. */
+async function answer(r: Answer, id: number, calm: boolean, begin: () => void) {
+  let b = await r.next(); if (id !== job) return; if (!b) r.real.voice = false; $('#mock').textContent = label(r, LIVE && live.standIn());
+  for (let first = true; first || b; first = false) { const l = await voiced(r.line, calm, b); if (id !== job) return hush(); line = l; if (first) { if (b && timing.release && !timing.sound) timing.sound = performance.now(); begin(); } const end = performance.now() + l.dur * 1000; idleAt = clockNow + l.dur + 30; b = b ? await r.next() : null; await wait(Math.max(0, (end - performance.now()) / 1000)); if (id !== job) return; }
+  idleAt = clockNow + 24;
 }
-/** For the timing test: when the phone was let go, when he moved, when he was first heard. */
-const timing = { release: 0, react: 0, sound: 0 };
+/** His real voice if there is one. Otherwise the mumble, which the corner label admits to. */
+async function voiced(text: string, calm: boolean, audio: ArrayBuffer | null): Promise<Line> {
+  if (audio) try { const { dur, env } = await playSound(audio); return { text, start: performance.now() / 1000, dur, syl: [], env }; } catch { /* the browser could not play it */ }
+  if (!/MOCK/.test($('#mock').textContent ?? '')) $('#mock').textContent += '. MOCK voice'; return say(text, performance.now() / 1000, calm);
+}
+/** While he thinks, a sound he recorded earlier. It waits a moment to learn what the excuse was, and stays silent if nothing funny should be heard. */
+let lastHum = '';
+async function hum(id: number, about: () => string | null | undefined) {
+  const until = (timing.release || performance.now()) + 480; while (about() === undefined && performance.now() < until) await wait(0.02);
+  const kind = about(); if (kind === null || id !== job) return; const own = kind && HUMS[kind] && kind !== lastHum ? kind : '', pool = NEUTRAL.filter(n => n !== lastHum), name = own || pool[Math.floor(Math.random() * pool.length)]; lastHum = name;
+  const b = await phrase(name); if (!b || id !== job) return; const l = await voiced(HUMS[name], false, b); if (id !== job) return hush(); line = l; if (timing.release && !timing.hum) timing.hum = performance.now(); await wait(l.dur + 0.1);
+}
+/** For the timing test: when the phone was let go, when he moved, his first sound, and his first real words. */
+const timing = { release: 0, react: 0, hum: 0, sound: 0 };
+/** Picked at the start. Until then he asks for "the thing". */
+let promise: PromiseId = 'any';
 const roomDate = () => new Date(vault.now()).toLocaleDateString('en-GB', { day: 'numeric', month: 'long' });
 
 function refresh() {
@@ -57,15 +75,17 @@ const ACT: Record<Mood, Act> = { new: 'new', repeat: 'repeat', talk: 'talk', glo
 let clips: (Blob | null)[] = [];
 async function hear(said: string | Blob) {
   room.ring(false); hush();
-  const id = ++job; closeQuit(); caption(typeof said === 'string' ? 'YOU: "' + said + '"' : '(He is thinking about what you just said.)'); line = null; idleAt = clockNow + 60; dolly(1); void nibs.play('steeple', 25); timing.react = performance.now();
-  const r = await ask(said, { tapes, status: vault.status(), turn: turn++, date: roomDate() }); if (id !== job && r.mood !== 'distress') return; $('#mock').textContent = label(r, LIVE && live.standIn());
+  const id = ++job; closeQuit(); caption(typeof said === 'string' ? 'YOU: "' + said + '"' : '(He is thinking about what you just said.)'); line = null; idleAt = clockNow + 60; dolly(1); void nibs.play('steeple', 25);
+  if (typeof said === 'string') Object.assign(timing, { release: performance.now(), hum: 0, sound: 0 }); timing.react = performance.now();
+  let about = typeof said === 'string' ? mutter(said) : undefined; const hummed = elf.ears === false ? null : hum(id, () => about);
+  const r = await ask(said, { tapes, status: vault.status(), turn: turn++, date: roomDate(), promise }, t => { about = mutter(t); }); if (id !== job && r.mood !== 'distress') return; await hummed; if (id !== job && r.mood !== 'distress') return;
   const i = r.tape; tapes = r.tapes;
   if (r.mood === 'new' && i !== null) {
     tapes[i] = { ...tapes[i], date: roomDate() }; clips[i] = typeof said === 'string' ? null : said;
-    void speak(r.line, 'new', id, false, r.audio); room.addTape(tapes[i].label, room.phoneTip()); fx.tape(); const n = i;
+    const done = answer(r, id, false, () => { caption(r.line); void nibs.play('new', 40); dolly(1); }); await Promise.race([done, wait(0.05)]); room.addTape(tapes[i].label, room.phoneTip()); fx.tape(); const n = i;
     tapeProps.push(prop(room.tapes[Math.min(n, room.tapes.length - 1)].g, 'Play tape: ' + tapes[n].label, () => play(n), n % 2 === 1));
     for (let k = 0; k < 4; k++) fx.sew(1.4 / 0.45 + k);
-    await wait(2.6); nibs.addPatch(i); fx.pop(); shake(0.2); moved();
+    await wait(2.6); nibs.addPatch(i); fx.pop(); shake(0.2); moved(); await done; if (id === job) { void nibs.play('stare'); dolly(0); }
   } else if (r.mood === 'repeat' && i !== null) {
     if (!tapeProps[i]) { room.addTape(tapes[i].label, room.phoneTip()); tapeProps.push(prop(room.tapes[Math.min(i, room.tapes.length - 1)].g, 'Play tape: ' + tapes[i].label, () => play(i), i % 2 === 1)); nibs.addPatch(i); } // remembered from an earlier visit
     // the silence is the joke: he stops, turns, and only then reaches for the tape
@@ -73,14 +93,13 @@ async function hear(said: string | Blob) {
     await wait(REPEAT.tape - REPEAT.lean - 1.7); if (id !== job) return; fx.sting(); shake(0.3); caption('(He has found a tape.)');
     await wait(REPEAT.press - REPEAT.tape); if (id !== job) return; room.glitch(0.8); osd = 'PLAYBACK  TAPE ' + String(i + 1).padStart(2, '0'); room.pullTape(i, true); fx.tape();
     const old = clips[i]; if (old || r.real.brain) { caption('TAPE, ' + (t.date ?? 'earlier') + ': "' + t.text + '"'); await wait(old ? 0.35 : 2); if (id !== job) return; if (old) { const d = await playSound(await old.arrayBuffer(), true).catch(() => null); if (d) await wait(Math.min(6, d.dur) + 0.5); hush(); } if (id !== job) return; }
-    line = await voiced(r.line, false, r.audio); if (id !== job) return hush(); caption(r.line); idleAt = clockNow + line.dur + 24; const dur = line.dur;
-    await wait(1.2); nibs.shamePatch(i); fx.pop(); await wait(Math.max(0, dur - 0.8)); osd = ''; room.pullTape(i, false); if (id === job) { dolly(0); void nibs.play('stare'); }
-  } else await speak(r.line, ACT[r.mood], r.mood === 'distress' ? ++job : id, r.mood === 'distress', r.audio);
+    await answer(r, id, false, () => { caption(r.line); void wait(1.2).then(() => { if (id === job) { nibs.shamePatch(i); fx.pop(); } }); }); osd = ''; room.pullTape(i, false); if (id === job) { dolly(0); void nibs.play('stare'); }
+  } else { const serious = r.mood === 'distress', me = serious ? ++job : id; hush(); await answer(r, me, serious, () => { caption(r.line, serious); void nibs.play(ACT[r.mood], 60); dolly(1); }); if (me === job) { dolly(0); void nibs.play('stare'); } }
 }
 async function play(i: number) {
   const t = tapes[i]; if (!t) return; const id = ++job; unlock(); hush(); fx.tape(); room.pullTape(i, true); osd = 'PLAYBACK  TAPE ' + String(i + 1).padStart(2, '0');
   await wait(0.35); const old = clips[i];
-  if (id === job) { if (old) { caption('TAPE, ' + (t.date ?? 'earlier') + ': "' + t.text + '"'); const d = await playSound(await old.arrayBuffer(), true).catch(() => null); await wait(Math.min(12, d?.dur ?? 1) + 0.3); } else await speak('"' + t.text + '"', 'gloat', id); }
+  if (id === job) { if (old) { caption('TAPE, ' + (t.date ?? 'earlier') + ': "' + t.text + '"'); const d = await playSound(await old.arrayBuffer(), true).catch(() => null); await wait(Math.min(12, d?.dur ?? 1) + 0.3); } else { caption('TAPE, ' + (t.date ?? 'earlier') + ' (typed): "' + t.text + '"'); void nibs.play('gloat'); await wait(3); } }
   room.pullTape(i, false); osd = '';
 }
 
@@ -96,7 +115,7 @@ async function openLine(n: number) {
   if (!told) { told = true; caption(NOTICE(), true); return; } const first = !agreed; agreed = true;
   try {
     const s = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } }); if (!holding || n !== press) { s.getTracks().forEach(t => t.stop()); if (first) caption('The line works. Hold the phone down while you talk, then let go.', true); return; }
-    bits = []; rec = new MediaRecorder(s, { mimeType: ['audio/webm;codecs=opus', 'audio/mp4', 'audio/ogg;codecs=opus'].find(t => MediaRecorder.isTypeSupported(t)), audioBitsPerSecond: 32000 }); rec.ondataavailable = e => bits.push(e.data); rec.start(); began = performance.now(); caption('(line open) Talk. Let go when you have finished.');
+    bits = []; rec = new MediaRecorder(s, { mimeType: ['audio/webm;codecs=opus', 'audio/mp4', 'audio/ogg;codecs=opus'].find(t => MediaRecorder.isTypeSupported(t)), audioBitsPerSecond: 32000 }); rec.ondataavailable = e => bits.push(e.data); rec.start(); began = performance.now(); caption('(line open) Talk. Let go when you have finished.'); for (const n of [...NEUTRAL, ...Object.keys(HUMS)]) void phrase(n);
     setTimeout(() => { if (n === press) hang(); }, 12e3);
   } catch { drop(); caption('The microphone is not available. Type your excuse instead.', true); if (holding) hang(); openSlip(); }
 }
@@ -105,7 +124,7 @@ const hang = () => {
   if (!holding) return; holding = false; fx.drop(); room.lift(0); shake(0.15); const r = rec, n = press;
   if (!r) { if (!elf.ears) void findEars().then(ok => { if (!ok && n === press && !holding) void hear(MOCK_PLEAS[said++ % MOCK_PLEAS.length]); }); void nibs.play('stare', 3); dolly(0); return; } // back to where the phone is in full view
   if (performance.now() - began < 500) { r.onstop = null; r.stop(); drop(); caption('Hold the phone down while you talk, then let go.', true); dolly(0); return; }
-  Object.assign(timing, { release: performance.now(), react: 0, sound: 0 }); void nibs.play('steeple', 25); timing.react = performance.now(); r.onstop = () => { const b = new Blob(bits, { type: r.mimeType }); drop(); if (n === press) void hear(b); }; r.stop();
+  Object.assign(timing, { release: performance.now(), react: 0, hum: 0, sound: 0 }); void nibs.play('steeple', 25); timing.react = performance.now(); r.onstop = () => { const b = new Blob(bits, { type: r.mimeType }); drop(); if (n === press) void hear(b); }; r.stop();
 };
 phoneP.addEventListener('pointerdown', e => { phoneP.setPointerCapture(e.pointerId); grab(); });
 for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) phoneP.addEventListener(t, hang);
@@ -117,7 +136,7 @@ phoneP.addEventListener('click', e => { if (e.detail === 0 && !holding) { grab()
 
 // ---------- typewriter ----------
 const typeP = prop(room.parts.typer, 'Type your excuse', () => openSlip());
-function openSlip(first = '') { void findEars(); room.ring(false); unlock(); slip.classList.add('open'); plea.value = first; plea.focus(); }
+function openSlip(first = '') { void findEars(); for (const n of Object.keys(HUMS)) void phrase(n); room.ring(false); unlock(); slip.classList.add('open'); plea.value = first; plea.focus(); }
 const closeSlip = () => { slip.classList.remove('open'); room.setTyped(''); typeP.focus({ preventScroll: true }); };
 plea.addEventListener('input', () => { room.setTyped(plea.value); fx.tick(); });
 slip.addEventListener('submit', e => { e.preventDefault(); const t = plea.value.trim(); closeSlip(); if (t) void hear(t); });
@@ -138,9 +157,9 @@ const boardP = prop(room.parts.board, '', () => { unlock(); caption(tally()); },
 // ---------- proof ----------
 prop(room.parts.proof, LIVE ? 'Go to VAULT: make a deal or hand in proof' : 'I did it today: hand in proof (mock)', async () => {
   unlock(); closeQuit(); if (LIVE) return toVault(); if (over) return; const r = demo.prove(); room.stampDown(); await wait(0.36); fx.coal(); shake(0.3);
-  if (r.refused) { void speak(r.refused === 'ALREADY_KEPT' ? 'Yes, yes, you did it. Once was plenty.' : 'Too late for proof. The last day is the last day.', 'talk'); return; }
+  if (r.refused) { void speak(r.refused === 'ALREADY_KEPT' ? SAY.once : SAY.late, 'talk'); return; }
   room.setProof('APPROVED'); fx.good(); const e = r.effects; refresh(); if (e.includes('RETURN_PHOTO')) return ending('RELEASED');
-  void speak(['You did it? On purpose? Disgusting. Well done. I hate it.', 'No. No! I had a whole poster planned.', 'Proper proof, with a stamp. I need to sit in the dark for a bit.'][vault.today() % 3], 'good');
+  void speak([SAY.good1, SAY.good2, SAY.good3][vault.today() % 3], 'good');
 });
 
 // ---------- time machine ----------
@@ -150,9 +169,9 @@ const clockP = prop(room.parts.clock, 'Time machine (demo): skip one day', async
   const e = demo.skipDay(), res = vault.results()[d]; refresh();
   if (e.includes('SHOW_WITNESS')) return ending('REVEALED');
   if (e.includes('RETURN_PHOTO')) return ending('RELEASED');
-  if (e.includes('WARN_BOTH')) { fx.coal(); fx.sting(); shake(0.7); room.setNote('Final warning. 24 hours'); void speak('That is all your coal. Twenty four hours. Then your friend may open the envelope. I do not decide that. Nobody down here does.', 'warn'); return; }
-  if (res === 'MISSED') { fx.coal(); shake(0.45); void speak(['No proof by midnight. One lump of coal. I polished it.', 'Another day, another lump. We could heat the house.', 'Coal! I love this job.'][vault.status().misses % 3], 'gloat'); }
-  else void speak(res === 'KEPT' ? 'Midnight, and you kept your word. I had such plans.' : 'Nobody could be sure about that day, so it does not count against you. Rules. Ugh.', 'sulk');
+  if (e.includes('WARN_BOTH')) { fx.coal(); fx.sting(); shake(0.7); room.setNote('Final warning. 24 hours'); void speak(SAY.warn, 'warn'); return; }
+  if (res === 'MISSED') { fx.coal(); shake(0.45); void speak([SAY.coal3, SAY.coal1, SAY.coal2][vault.status().misses % 3], 'gloat'); }
+  else void speak(res === 'KEPT' ? SAY.kept : SAY.unsure, 'sulk');
 });
 
 // ---------- QUIT: no elf, no pleading, one glass lid against accidents ----------
@@ -170,10 +189,10 @@ async function ending(kind: 'RELEASED' | 'REVEALED' | 'QUIT') {
   over = true; room.ring(false); const id = ++job; refresh(); clockP.say('Start again (demo)'); room.setBurn(1);
   if (kind === 'RELEASED') {
     room.setNote('Fine. Take it'); fx.cannon(); room.confetti(); shake(1); void nibs.play('good', 3); caption('RELEASED. The rules on VAULT gave the photo back.'); await wait(3.2); if (id !== job) return;
-    await speak('Take your photo. Take it. I never even liked you. I knitted it a scarf.', 'sulk', id);
+    await speak(SAY.released, 'sulk', id);
     if (id === job) caption('RELEASED. The photo is yours again. Turn the clock to start over.');
   } else if (kind === 'REVEALED') {
-    room.setNote('Too late'); void speak('Oh. Oh, they are actually looking. I feel strange.', 'talk', id); await wait(2.6); if (id !== job) return; fx.curtain(); room.curtain(true); only(/^Start again/); await wait(2); dolly(0); moved();
+    room.setNote('Too late'); void speak(SAY.looking, 'talk', id); await wait(2.6); if (id !== job) return; fx.curtain(); room.curtain(true); only(/^Start again/); await wait(2); dolly(0); moved();
     if (id === job) caption('REVEALED, but only to the witness who agreed to it. This room never shows the photo. Turn the clock to start over.');
   } else {
     room.setNote('Deal is off'); line = null; dolly(1); void nibs.play('shrug', 9); caption('You quit. The key is destroyed, so nobody can open the photo now. The unreadable file stays in Box until you delete it.', true); await wait(2.2); if (id === job) fx.crunch(); await wait(2.2); if (id === job) { fx.crunch(); dolly(0); }
@@ -183,18 +202,20 @@ function begin() {
   job++; hush(); over = false; tapes = []; clips = []; seenDay = -1; line = null; tapeProps.forEach(p => p.gone()); tapeProps = []; room.clearTapes(); nibs.clearPatches(); room.curtain(false); only(null); room.quitPull(false); room.quitOpen(false); quitP.say('QUIT: lift the glass'); clockP.say('Time machine (demo): skip one day'); dolly(0);
   if (!LIVE) demo.start(); refresh(); room.setNote(NOTES[0]); idleAt = clockNow + 22; void open();
 }
+/** His voice for the opening. A browser may keep it silent until the first touch, so his mouth follows the recording's length either way. */
+const talking = async (text: string, id: number) => { const l = await voiced(text, false, await phrase(fileOf(text)!)); if (id === job) line = l; };
 /** The first five seconds: his face, my photo, his demand. Then the camera eases back and the phone rings. Any key or touch cuts it short. */
 let opening = false;
 async function open() {
   if (LIVE) { room.ring(true); return; } // a real contract may be running, so QUIT is in view from the first frame
   const id = job; opening = true; while (perf.frames < 8) await wait(0.1); if (!opening) return; // not while the first frames are still being prepared
-  dolly(2, 1.3); void nibs.play('hostage', 6); line = say('I have your photo.', performance.now() / 1000); caption('NIBS: I have your photo.');
+  dolly(2, 1.3); void nibs.play('hostage', 6); caption('NIBS: ' + SAY.photo); void talking(SAY.photo, id);
   await wait(CALM ? 1.5 : 3.6); if (!opening) return; opening = false; dolly(0, 1.9); if (id !== job) return;
-  line = say("I don't even have the key. They don't trust me.", performance.now() / 1000); caption("NIBS: I don't even have the key. They don't trust me."); await wait(CALM ? 2 : 3.4); if (id !== job) return;
+  caption('NIBS: ' + SAY.nokey); void talking(SAY.nokey, id); await wait(CALM ? 2 : 3.4); if (id !== job) return;
   room.ring(true); caption('Your phone is ringing. Hold it down and plead with him, or just start typing.');
 }
 for (const t of ['pointerdown', 'keydown']) addEventListener(t, () => { if (opening) { opening = false; dolly(0, 5); room.ring(true); caption('Your phone is ringing. Hold it down and plead with him, or just start typing.'); } }, true);
-const IDLE: [string, Act][] = [['Tick. Tock. Felt hands, real deadline.', 'watch'], ['I can hear you not doing it.', 'point'], ['The hostage says hello. The hostage also says hurry. Cocoa is very hot.', 'cocoa'], ['One excuse. Two excuses. I am running out of fingers.', 'count'], ['Go on, ring me. I do love a story.', 'steeple']];
+const IDLE: [string, Act][] = [[SAY.idle1, 'watch'], [SAY.idle2, 'point'], [SAY.idle3, 'cocoa'], [SAY.idle4, 'count'], [SAY.idle5, 'steeple']]; let idles = 0;
 nibs.bell(() => fx.bell());
 
 // ---------- CCTV overlay ----------
@@ -225,7 +246,7 @@ if (LIVE) { room.parts.clock.visible = false; clockP.hidden = true; clockP.datas
 run((dt, now) => {
   clockNow += dt; drawOsd(); if (room.rang() && !isMuted()) fx.ring();
   const s = vault.status(), left = (s.warningEndsAt ?? s.deadlineAt ?? 0) - vault.now(); if (!over) room.setBurn(clamp(1 - left / 864e5, 0.02, 0.995));
-  if (!over && !holding && clockNow > idleAt && !slip.classList.contains('open') && !document.hidden) { idleAt = clockNow + 45; void speak(...IDLE[turn++ % IDLE.length]); }
+  if (!over && !holding && clockNow > idleAt && !slip.classList.contains('open') && !document.hidden) { idleAt = clockNow + 45; void speak(...IDLE[idles++ % IDLE.length]); }
   return mouthAt(line, now);
 });
 Object.assign(window, { elf: { patchUnder, nibs, room, renderer, vault: LIVE ? live : demo, perf, hear, dolly, timing, clips: () => clips, tapes: () => tapes } }); // for the playtest script
