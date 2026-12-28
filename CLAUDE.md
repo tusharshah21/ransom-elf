@@ -5,8 +5,8 @@ Entry for Fly.io Hack-mas 2026 (submissions close before midnight PST, Friday 1 
 ## Rules that override everything
 1. The model never decides. Release, reveal, misses and dates come from tested code in `vault/`.
 2. Fail safe: an outage, bug, unreachable witness or unreviewed proof never counts as a miss and never causes a reveal.
-3. The hostage is encrypted on VAULT before it goes to Box. The key never leaves VAULT.
-4. QUIT works in every state, with no AI and no pleading. It destroys the key. Tell the user the unreadable file stays in Box until they delete it, and state the checkpoint limit plainly.
+3. The photo is encrypted in the owner's browser. The key needs two shares: V on VAULT, and W, which exists only in the witness link and is never sent to any server. No plaintext photo ever reaches VAULT, ELF, Box or a log.
+4. QUIT works in every state, with no AI and no pleading. It destroys V. Tell the user the unreadable file stays in Box until they delete it, and state the checkpoint limit plainly.
 5. Only silly items of the user's own: nothing intimate, no other people, no minors. The user confirms. The witness accepts before a contract starts and sees the photo only on a VAULT page.
 6. A reveal needs the agreed number of misses, then a 24-hour final warning.
 7. NIBS mocks excuses, never bodies, health, money or identity. On real distress he drops the act and fixed text takes over.
@@ -17,13 +17,15 @@ Entry for Fly.io Hack-mas 2026 (submissions close before midnight PST, Friday 1 
 ## Hard boundaries in code
 - `vault/rules.ts` is pure: no I/O, no `Date.now()`. Time arrives in `event.at`.
 - `elf/` never imports from `vault/` except as a type. A test enforces this.
-- The service ELF can reach is `vault/status.ts`: GET only, two routes. Never add a write, release, reveal or upload route there.
+- The service ELF can reach is `vault/status.ts`: GET only, two routes. Never add a write, release, reveal or upload route there. People use `vault/owner.ts`, which ELF has no grant for.
 - Never weaken a test to make it pass.
 
 ## Commands (PowerShell)
 - `npm ci; npm start`: build and serve the room at http://127.0.0.1:5173
 - `npm run dev`: same address with live reload
 - `npm test`: rules, isolation and plea tests
+- `npm run vault`: VAULT on this computer (owner 8080, status 8081) with a folder standing in for Box
+- `node scripts/vault-play.mjs`: two real browsers play a whole contract against VAULT
 - `npm run shots`: screenshots into docs/shots (needs the server running and `npx playwright install chromium`)
 
 ## Style

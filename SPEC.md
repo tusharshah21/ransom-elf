@@ -7,10 +7,10 @@ NIBS takes a silly photo hostage. You keep a daily resolution and get it back, o
 
 | | ELF Sprite | VAULT Sprite |
 | - | - | - |
-| Public service | `http`: the room, voice, negotiator | `door`: upload, proof, witness and quit pages, own auth |
+| Public service | `http`: the room, voice, negotiator | `owner`: upload, proof, witness and quit pages, own login |
 | Internal service | none | `status`: read only, private URL, reached by a service grant |
 | Connectors | Deepgram, Pinecone, one LLM | Box, GitHub |
-| Holds | excuse tapes, sessions | contract, clock, key, audit log |
+| Holds | excuse tapes, sessions | contract, clock, share V, audit log |
 | LLM | yes | never |
 
 Stack: Node 24, TypeScript run natively, `node:http`, `node:crypto`, `node:test`, with Vite and three.js for the room. Why: one language and no server framework means each Sprite runs a single small process. Node runs the `.ts` files directly, so the vault code that is tested is the code that runs. three.js is the only runtime dependency, and it never reaches VAULT.
@@ -31,21 +31,22 @@ NONE -> AWAITING_WITNESS -> ACTIVE -> RELEASED
 - **Witness accepts**, then day 1 begins at the next local midnight, so nobody starts on a part day.
 - **A day** runs from local midnight to local midnight and may last 23 or 25 hours. If a clock change repeats midnight, the later one counts.
 - **Day results**: OPEN, PENDING, KEPT, MISSED, EXCUSED.
-- **MISSED needs positive evidence**: for GITHUB, a successful check made after the deadline that finds too few new commits; for WITNESS, an explicit rejection, or nothing handed in while VAULT was demonstrably up and settled the day within 6 hours of the deadline.
-- **EXCUSED** is everything uncertain: an outage touching the day, late settlement, no GitHub answer for 48 hours, no witness answer for 72 hours.
+- **MISSED needs positive evidence**: for GITHUB, a successful check made after the deadline that finds too few new commits; for WITNESS, an explicit rejection, or no proof time-stamped inside the day. When VAULT happened to wake up makes no difference.
+- **EXCUSED** is everything uncertain: an outage touching the day, no GitHub answer for 48 hours, no witness answer for 72 hours.
 - **Outage** is declared by the caller (GitHub or Box failing) or inferred when VAULT hears nothing for 30 hours. A daily automation wakes VAULT just after local midnight, so a longer silence means something broke.
+- **Late proof**: for 24 hours after a missed day the owner may still hand in proof for it, and the witness decides. This covers an outage that nobody noticed, so override rule 2 still holds.
 - **Final warning** lasts 24 elapsed hours. An outage during it restarts the full 24 hours.
 - **REVEALED only happens when the authenticated witness opens the VAULT page** after the warning. A timer alone never reveals anything.
-- **QUIT** works in every state, including after an ending, and always emits DESTROY_KEY.
+- **QUIT** works in every state, including after an ending, and always destroys V.
 - **Duplicate proof**: a file hash or commit SHA counts once in the whole contract.
 - **Clock going backwards** is clamped to the last time seen.
 - **Restart**: state is rebuilt by replaying an append-only, hash-chained log. A torn last line is dropped. A broken chain stops the service, which can never cause a miss or a reveal.
 
 ## API between Sprites
-`http://status--vault.sprite.internal/`, granted by label from `ransom-elf` to `ransom-vault`, service `status` only.
+`http://status--ransom-vault.sprite.internal/`, granted by label from `ransom-elf` to `ransom-vault`, service `status` only.
 
 - `GET /status` returns `{phase, day, days, daysLeft, misses, missLimit, deadlineAt, warningEndsAt}` and nothing else.
-- `GET /proof-of-life` returns a tiny pixelated image made by VAULT. Phase 2; answers 501 until then.
+- `GET /proof-of-life` returns a tiny pixelated image made by VAULT. At most 12 by 12 squares.
 - Every other path is 404 and every other method is 405.
 
 ELF caches status for at least 60 seconds and the browser counts down by itself, because each call can wake VAULT and spend credit.
@@ -59,21 +60,31 @@ The page served by ELF never touches the photo. If ELF were compromised, its Jav
 | - | - |
 | Prompt injection, fake authority, bribes | NIBS returns words and a mood. No tool, route or credential for release exists on ELF. |
 | ELF fully compromised | It can lie on screen and burn its own budget. It has no Box connector and one read-only grant. It could show a fake upload form, so the owner is told to upload only on the VAULT address. |
-| VAULT forked | A fork copies the disk (key included) and the labels. ELF is never granted `sprite.fork`, `sprite.exec` or any other lifecycle capability. |
+| VAULT forked | A fork copies the disk (V included) and the labels. V alone opens nothing. ELF is never granted `sprite.fork`, `sprite.exec` or any other lifecycle capability. |
 | Prefix grants matching too much | `vault` also matches `vault-2`. Require an exact-purpose label as well as a prefix, and keep one Sprite per label. |
-| Someone guesses the witness link | Single-use invite, then a session on the VAULT origin. No Box links, ever. |
+| Someone guesses the witness link | The link holds 256 random bits and cannot be guessed. No Box links, ever. |
 | Lying witness | Out of scope: they were chosen and accepted. QUIT remains available. |
-| Key surviving in a checkpoint | See below. |
+| V surviving in a checkpoint | The key is split. See below. |
 | Runaway cost | Spend limit on both Sprites, rate limits, no polling. See Costs. |
 
-### Destroying the key, honestly
-QUIT overwrites and deletes the key file. That does not reach copies made by the platform. Sprites 2 keeps up to 100 checkpoints per Sprite, each with the whole disk. The Sprites 2 docs describe only checkpoints someone creates; the Sprites 1 docs describe automatic ones. An idle Sprite is also suspended by default, which saves its memory. Design:
-1. Never checkpoint VAULT after a contract exists. Take the deployment checkpoint before the first key.
-2. Set VAULT to warm-stop when idle (`auto_idle: warm`), so memory holding the key is not saved to a suspend image.
-3. On QUIT, list VAULT's checkpoints and delete any made after the key. If one cannot be deleted, say so on the quit page.
-4. Say plainly: "The key is destroyed on the running machine. We cannot prove what the hosting platform keeps in its own backups."
+### The split key
+The photo is encrypted in the owner's browser with AES-256-GCM. The key is derived (HKDF-SHA-256) from two random 32-byte shares:
+- **V** is made by VAULT and kept on VAULT's disk.
+- **W** is made in the owner's browser and exists only after the `#` of the witness link. Browsers never send that part to a server.
 
-Overwriting a file on network-backed storage is not proof of erasure either, so the wording in point 4 stays.
+VAULT keeps V and a hash. The hash is of a proof derived from W, not of W itself, so the witness can show they hold W without sending it. Box holds the ciphertext. ELF holds nothing.
+
+1. The contract starts only when the witness accepts and their browser proves it holds W. They are not shown the photo, not even the blurred one.
+2. On a valid reveal the witness opens the VAULT page. VAULT reads the ciphertext from Box first, then hands over V and the ciphertext, and the witness's browser decrypts. VAULT never sends anything on a timer.
+3. QUIT, RELEASED and DECLINED destroy V. The witness page then deletes its copy of W.
+4. If W is lost, no reveal is possible. That is the safe outcome.
+5. When a contract ends, VAULT also leaves a mark in Box. A disk restored from an old checkpoint finds the mark before it can accept or open anything, and ends the contract again.
+
+**What a checkpoint can do now:** it can bring back V. Without W, V and the ciphertext are useless.
+
+**The limit that remains:** someone who holds W (for example, from the message the link was sent in), and an old checkpoint of VAULT, and the ciphertext from Box, can decrypt the photo. The owner made W, so the owner could also act as the witness; that only cheats themselves. A dishonest VAULT operator could serve a changed page that leaks W, as with any encryption done in a web page.
+
+Proof handed in by the owner is a sentence, not a photo, so no picture of anything reaches VAULT.
 
 ## Costs
 On the Free plan, using up the $5 moves the organisation to Developer and bills the whole month from the first cent. Set a spend limit on each Sprite before going public. Limits are checked about every 5 minutes, so they can overshoot by a few cents. Cold storage does not count towards them.
