@@ -184,7 +184,7 @@ export function makeNibs(hostage: HTMLCanvasElement) {
   });
   // hat: a rolled-up ski mask, eyeholes still showing, bell taped so he can sneak
   const cap = knit(12, 8, 24, (c, r) => r === 5 ? '#d9a21f' : (c + r) % 6 === 0 ? '#4d5668' : '#2c3442'), capM = knitMat(cap, 4, 2);
-  const hat = group(head, [0, 0.69, -0.11], [-0.33, 0, 0]);
+  const hat = group(head, [0, 0.725, -0.12], [-0.36, 0, 0]);
   mesh(hat, new THREE.SphereGeometry(0.475, 36, 16, 0, Math.PI * 2, 0, Math.PI / 2), capM, [0, 0.02, 0], [0, 0, 0], [1.02, 0.8, 0.98]);
   mesh(hat, new THREE.TorusGeometry(0.47, 0.085, 14, 48), capM, [0, 0.03, 0], [Math.PI / 2, 0, 0], [1.02, 0.98, 1]);
   for (const s of [-1, 1]) { const h = mesh(hat, new THREE.TorusGeometry(0.072, 0.02, 8, 20), felt('#c8402f', 3), [s * 0.15, 0.27, 0.355], [-0.75, s * 0.32, 0], [1.15, 0.8, 1]); mesh(h, new THREE.CircleGeometry(0.07, 18), felt('#0c0a0c'), [0, 0, 0.004]); }
@@ -372,7 +372,7 @@ export function makeNibs(hostage: HTMLCanvasElement) {
     head.rotation.set(c.headPitch - c.lean * 0.6, c.headYaw, c.headRoll);
     const j = CALM ? 0 : Math.sin(time * 13) * 0.012 * (Math.sin(time * 0.7) > 0.6 ? 1 : 0);
     for (const [e, lid, k] of [[eL, c.lidL, 1], [eR, c.lidR, 0.85]] as const) { e.ball.rotation.set(-c.lookY * 0.55 + j, c.lookX * 0.55 + j, 0); const cl = Math.max(lid, blink * k); e.up.rotation.x = -0.75 + cl * 1.75; e.lo.rotation.x = 0.85 - Math.max(c.squint * 0.75, blink * 0.5); }
-    const by = 0.755 + Math.min(c.browY, 0.055); brow[0].position.y = by + 0.005 - Math.max(0, c.browL) * 0.1; brow[1].position.y = by - Math.max(0, c.browR) * 0.1; brow[0].rotation.z = -c.browL * 0.5 - 0.03; brow[1].rotation.z = c.browR * 0.5 + 0.03; // positive is a frown
+    const by = 0.735 + clamp(c.browY, -0.05, 0.02); brow.forEach((b, i) => { const f = clamp(i ? c.browR : c.browL); b.position.set(0, by - f * 0.1, 0.5 + f * 0.06); }); brow[0].rotation.z = -c.browL * 0.5 - 0.03; brow[1].rotation.z = c.browR * 0.5 + 0.03; // positive is a frown
     shapeMouth(mouthOpen, c.smirk, c.frown, clamp(c.oh), clamp(c.grit), dt);
     ears[0].rotation.set(0, -vel.headYaw * 0.03, -0.12 - c.earL * 0.45 - vel.headPitch * 0.03 + Math.sin(time * 2.3) * 0.02); ears[1].rotation.set(0, -vel.headYaw * 0.03, 0.12 + c.earR * 0.45 + vel.headPitch * 0.03);
     tail.forEach((g, i) => { g.rotation.z = -0.36 - i * 0.05 - vel.headRoll * 0.05 - vel.x * 0.09 + Math.sin(time * 1.7 - i * 0.6) * 0.03 + (CALM ? 0 : Math.sin(time * 27 - i * 0.9) * 0.2 * c.jingle); g.rotation.x = -vel.headPitch * 0.045 - vel.z * 0.05 + (i ? 0.12 : 0); });

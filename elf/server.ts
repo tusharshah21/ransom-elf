@@ -7,7 +7,7 @@ import type { Tape } from './nibs.ts';
 import { partners, type Partners, type Service } from './partners.ts';
 import { talk } from './talk.ts';
 
-const TYPES: Record<string, string> = { html: 'text/html; charset=utf-8', js: 'text/javascript', css: 'text/css' };
+const TYPES: Record<string, string> = { html: 'text/html; charset=utf-8', js: 'text/javascript', css: 'text/css', jpg: 'image/jpeg', webp: 'image/webp', mp3: 'audio/mpeg' };
 const HEADERS = { 'x-content-type-options': 'nosniff', 'referrer-policy': 'no-referrer', 'permissions-policy': 'microphone=(self), camera=(), geolocation=()', 'content-security-policy': "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'" };
 
 /** VAULT may be asleep, so the first call can be slow or fail. Each answer is kept for a minute: every call can wake VAULT and cost money. */

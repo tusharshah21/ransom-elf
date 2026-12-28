@@ -85,6 +85,9 @@ function place() {
   }
 }
 export const moved = () => { dirty = true; };
+/** Only these buttons work; the rest are not in the scene. Null brings them all back. */
+export const only = (names: RegExp | null) => { for (const p of props) if (!p.b.dataset.off) p.b.hidden = !!names && !names.test(p.b.textContent ?? ''); dirty = true; };
+addEventListener('keydown', e => { if (e.key === 'Tab') pushT = Math.min(pushT, 0); }); // somebody is looking for a control, so show them all
 
 // A click on the monitor goes through the glass and into the basement.
 const ray = new THREE.Raycaster(), ptr = new THREE.Vector2();
@@ -124,6 +127,7 @@ export function run(tick: (dt: number, now: number) => number) {
     camera.position.set(eye.x + px * 0.9 + Math.sin(now * 51) * k * 0.13, eye.y - py * 0.5 + Math.sin(now * 67) * k * 0.13, eye.z);
     eye.copy(look).lerp(aim, p1); camera.lookAt(eye); camera.rotateZ(Math.sin(now * 43) * k * 0.012); camera.updateMatrixWorld();
     const mv = Math.abs(push + px + py - before) > 1e-5 || k > 0; if (mv) still = 0; else still++;
+    holder.classList.toggle('close', p1 > 0.05); holder.classList.toggle('moving', mv && Math.abs(pushT - push) > 0.02);
     if (dirty || (mv && perf.frames % 6 === 0) || still === 2) { place(); dirty = false; }
     // CAM 1 films at 30 frames a second, like it says on the tin. That is also half the work.
     if (film30) { feedAt = 0; renderer.toneMapping = THREE.NoToneMapping; renderer.setRenderTarget(feed); renderer.render(nibs.scene, nibs.cam); renderer.setRenderTarget(null); renderer.toneMapping = THREE.ACESFilmicToneMapping; }

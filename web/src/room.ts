@@ -164,12 +164,12 @@ export function makeRoom(feed: THREE.Texture, hostage: HTMLCanvasElement) {
     const g = dayC.getContext('2d')!; g.fillStyle = '#1f4a44'; g.fillRect(0, 0, 840, 380); g.strokeStyle = '#e0a325'; g.lineWidth = 9; g.setLineDash([20, 12]); g.strokeRect(12, 12, 816, 356); g.setLineDash([]);
     const n = days.length, w = 780 / n;
     days.forEach((d, i) => {
-      const x = 30 + i * w, y = 44; g.fillStyle = d === 'OPEN' ? (i === today ? '#d6362b' : '#efe2bf') : d === 'MISSED' ? '#b7a57c' : '#0f2623'; g.fillRect(x + 5, y, w - 10, 150); g.textAlign = 'center'; g.textBaseline = 'middle';
+      const x = 30 + i * w, y = 44; g.fillStyle = d === 'OPEN' ? (i === today ? '#d6362b' : '#efe2bf') : d === 'MISSED' ? '#f3ead2' : '#0f2623'; g.fillRect(x + 5, y, w - 10, 150); g.textAlign = 'center'; g.textBaseline = 'middle';
       g.fillStyle = i === today ? '#fff3d8' : '#2a1c16'; g.font = '900 62px Impact, sans-serif'; if (d === 'OPEN') g.fillText(String(i + 1), x + w / 2, y + 80);
       g.font = '82px Georgia, serif'; if (d === 'KEPT') { g.fillStyle = '#ffd24a'; star(g, x + w / 2, y + 76, 42); } if (d === 'MISSED') lump(g, x + w / 2, y + 80, 36);
       if (d === 'EXCUSED' || d === 'PENDING') { g.fillStyle = '#e88fa6'; g.font = '900 80px Georgia, serif'; g.fillText(d === 'PENDING' ? '?' : '~', x + w / 2, y + 80); }
     });
-    g.textAlign = 'left'; g.fillStyle = '#efe2bf'; g.font = '900 42px Impact, sans-serif'; g.fillText('MISSED', 34, 299); for (let i = 0; i < limit; i++) { g.strokeStyle = '#efe2bf'; g.lineWidth = 5; g.beginPath(); g.arc(212 + i * 92, 284, 38, 0, 7); g.stroke(); if (i < misses) lump(g, 212 + i * 92, 284, 33); }
+    g.textAlign = 'left'; g.fillStyle = '#efe2bf'; g.font = '900 42px Impact, sans-serif'; g.fillText('MISSED', 34, 299); for (let i = 0; i < limit; i++) { g.strokeStyle = '#efe2bf'; g.lineWidth = 5; g.beginPath(); g.arc(212 + i * 92, 284, 38, 0, 7); if (i < misses) { g.fillStyle = '#ff7a4d'; g.fill(); } g.stroke(); if (i < misses) lump(g, 212 + i * 92, 284, 23); }
     g.textAlign = 'right'; g.font = '900 40px Impact, sans-serif'; g.fillText(limit === 1 ? 'ONE MISSED DAY:' : limit + ' MISSED DAYS:', 804, 274, 318); g.fillStyle = '#ff8a6a'; g.fillText('FINAL WARNING', 804, 324, 318); dayT.needsUpdate = true;
   }
   const star = (g: CanvasRenderingContext2D, x: number, y: number, r: number) => { g.beginPath(); for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5 - Math.PI / 2, q = i % 2 ? r * 0.45 : r; g.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q); } g.fill(); };
@@ -326,7 +326,7 @@ export function makeRoom(feed: THREE.Texture, hostage: HTMLCanvasElement) {
     glitch: (g = 1) => { if (!CALM) screenU.glitch.value = g; }, spin: () => { spin = 0.9; }, stampDown: () => { stamp.userData.t = 1; },
     quitOpen: (o: boolean) => { q.open = o ? 1 : 0; }, quitPull: (p: boolean) => { q.pull = p ? 1 : 0; }, isQuitOpen: () => q.open > 0,
     confetti() { conf.visible = true; cf.forEach(c => { c.p.set(range(-0.4, 0.4), 0.8, 4.2); c.v.set(range(-6, 6), range(7, 16), range(-6, 1.5)); }); },
-    curtain: (on: boolean) => { drapeT = on ? 1 : 0; clock.position.z = on ? 6.25 : (shape === 'tall' ? TALL : WIDE).clock[0][2]; if (CALM) drape = drapeT; }, pullTape: (i: number, on: boolean) => { if (tapes[i]) tapes[i].out = on ? 1 : 0; },
+    curtain: (on: boolean) => { drapeT = on ? 1 : 0; const h = (shape === 'tall' ? TALL : WIDE).clock[0]; clock.position.set(h[0] + (on && shape !== 'tall' ? 0.55 : 0), on ? 1.35 : h[1], on ? 6.25 : h[2]); if (CALM) drape = drapeT; }, pullTape: (i: number, on: boolean) => { if (tapes[i]) tapes[i].out = on ? 1 : 0; },
     clearTapes() { odds.visible = true; for (const t of tapes) shelf.remove(t.g); tapes.length = 0; conf.visible = false; },
   };
 }
