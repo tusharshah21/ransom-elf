@@ -62,7 +62,7 @@ If one fails, a scripted line, word matching or a mumble takes over, and the lab
 - **He can be slow.** In 20 tries on the live page his first real words took a median of 2.1 seconds and at worst 6.1. The backup Gemini model was in use, and in 4 of the 20 it did not answer and he used a scripted line.
 - **The spoken tests used synthetic voices.** No real person's voice and no real phone has been tested yet.
 - **He runs on Google's free tier.** On a busy day he falls back to scripted lines, and the label says so.
-- **He is a joke, not help.** If somebody sounds in real distress he drops the act and gives a fixed, serious answer. The check behind that is a word list and the model. No expert has reviewed it.
+- **He is a joke, not help.** If somebody sounds in real distress he drops the act and gives a fixed, serious answer. The check behind that is a word list and the model. When the model cannot answer, he jokes only about messages that are clearly everyday excuses. No expert has reviewed it.
 
 ## Run it
 Needs Node 24.

@@ -34,6 +34,10 @@ test('vague distress with no usable answer from the model: the fixed text, not a
 test('without the model, a message that is not clearly an everyday excuse is never joked about, kept or put on a tape', async () => {
   assert.ok(words.unlisted.length >= 40); await Promise.all(words.unlisted.flatMap(x => [off, slow].map(async write => { const r = await say(x, write); assert.ok([CARE, GENTLE].includes(r.line), x + ' got ' + r.line); assert.equal(r.tape, null); assert.deepEqual(r.tapes, [old]); const p = respond(x, [], status).reply; assert.ok([CARE, GENTLE].includes(p.line), 'page: ' + x); })));
 });
+test('a recording that arrives as nonsense, with no model to read it, gets the fixed serious text', async () => {
+  const garbled = ['Muhar Abgina Nahihey.', 'Maine Bahut Aqalahun Avar Nahi Hota.']; // what Deepgram really made of two Hinglish sentences about distress
+  for (const write of [off, slow]) assert.deepEqual(await missed(garbled, x => speak(x, write)), []); assert.equal((await speak('My train was late', off)).mood, 'new');
+});
 test('ordinary excuses that sound similar get a joke from the model, and are never taken for distress without it', async () => {
   assert.deepEqual([...words.ordinary, ...RECORDS.map(r => r.text)].filter(worrying), []);
   for (const x of words.ordinary) { const r = await say(x, wrong); assert.ok(['new', 'repeat'].includes(r.mood), x + ' got ' + r.mood); assert.notEqual((await say(x, off)).line, CARE); }
