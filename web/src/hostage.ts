@@ -44,5 +44,7 @@ export const PHOTO = canvas(1000, 1000, g => {
 export const PIXELS = canvas(18, 18, g => { const mid = canvas(90, 90, m => { m.imageSmoothingQuality = 'high'; m.drawImage(PHOTO, 0, 0, 90, 90); }); g.imageSmoothingQuality = 'high'; g.filter = 'saturate(1.25)'; g.drawImage(mid, 0, 0, 18, 18); });
 /** After RELEASED. */
 export const GONE = canvas(260, 260, g => { g.fillStyle = '#2a211d'; g.fillRect(0, 0, 260, 260); g.fillStyle = '#e9dcb9'; g.font = '700 64px ' + HAND; g.textAlign = 'center'; g.fillText('IOU', 130, 116); g.font = '700 34px ' + HAND; g.fillText('one tree', 130, 168); });
-/** After QUIT: what a scrambled file looks like. */
-export const STATIC = canvas(100, 100, g => { const d = g.createImageData(100, 100); for (let i = 0; i < 1e4; i++) { const v = rnd() < 0.5 ? 30 : 215; d.data.set([v, v, v * 0.95, 255], i * 4); } g.putImageData(d, 0, 0); });
+/** Soft analogue TV snow: fine grain smeared along the lines, with slow bands. No blocks, so nobody tries to scan it. */
+export const snow = (n: number) => canvas(n, n, g => { const w = Math.ceil(n / 2.2), h = Math.ceil(n / 1.5), dots = canvas(w, h, s => { const d = s.createImageData(w, h); for (let i = 0; i < w * h; i++) { const v = 52 + (rnd() + rnd() + rnd()) / 3 * 150; d.data.set([v * 0.97, v, v * 1.05, 255], i * 4); } s.putImageData(d, 0, 0); }); g.imageSmoothingQuality = 'high'; g.filter = 'blur(' + n / 900 + 'px)'; g.drawImage(dots, 0, 0, n, n); g.filter = 'none'; for (let i = 0; i < 5; i++) { const y = rnd() * n, r = range(0.08, 0.2) * n, q = g.createLinearGradient(0, y - r, 0, y + r), c = i % 2 ? '235,240,255' : '8,10,18'; q.addColorStop(0, 'rgba(' + c + ',0)'); q.addColorStop(0.5, 'rgba(' + c + ',.2)'); q.addColorStop(1, 'rgba(' + c + ',0)'); g.fillStyle = q; g.fillRect(0, y - r, n, r * 2); } });
+/** After QUIT: nothing but noise. */
+export const STATIC = snow(260);

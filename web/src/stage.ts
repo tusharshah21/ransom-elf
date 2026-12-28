@@ -4,10 +4,10 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
-import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { CALM, LITE, clamp } from './felt.ts';
 import { PHOTO, PIXELS } from './hostage.ts';
+import { on } from './look.ts';
 import { makeNibs } from './nibs.ts';
 import { makeRoom } from './room.ts';
 
@@ -15,26 +15,38 @@ const el = document.querySelector<HTMLCanvasElement>('#c')!;
 export const renderer = new THREE.WebGLRenderer({ canvas: el, antialias: LITE, powerPreference: 'high-performance' });
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.08;
-document.documentElement.classList.toggle('lite', LITE);
+for (const [name, set] of [['lite', LITE], ['old-colour', !on('colour')], ['old-ui', !on('ui')]] as const) document.documentElement.classList.toggle(name, set);
 
 const feed = new THREE.WebGLRenderTarget(LITE ? 512 : 800, LITE ? 384 : 600, { type: THREE.HalfFloatType, samples: LITE ? 0 : 2 });
 export const nibs = makeNibs(PIXELS), room = makeRoom(feed.texture, PIXELS, PHOTO);
-const env = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
-room.scene.environment = nibs.scene.environment = env; room.scene.environmentIntensity = 0.1; nibs.scene.environmentIntensity = 0.12;
+/** What shiny things see: a dark warm room with one lamp, a cold window and a row of bulbs. */
+function den() {
+  const s = new THREE.Scene(), lit = (r: number, g: number, b: number) => new THREE.MeshBasicMaterial({ color: new THREE.Color(r, g, b), side: THREE.DoubleSide });
+  s.add(new THREE.Mesh(new THREE.BoxGeometry(20, 12, 20), lit(0.34, 0.2, 0.17)));
+  for (const [x, y, z, w, h, m] of [[-6, 5, 6, 5, 3.4, lit(14, 9, 5)], [8, 3, 3, 1.6, 5, lit(5, 7, 12)], [0, 5.9, 0, 5, 5, lit(3.4, 2.2, 1.5)], [0, -5.9, 0, 18, 18, lit(0.16, 0.07, 0.05)], ...Array.from({ length: 7 }, (_, i) => [-7 + i * 2.3, 1.2 + (i % 2) * 0.5, 9, 0.5, 0.5, lit(26, 15, 6)] as const)] as const) { const p = new THREE.Mesh(new THREE.PlaneGeometry(w, h), m); p.position.set(x, y, z); p.lookAt(0, 0, 0); s.add(p); }
+  return s;
+}
+const env = new THREE.PMREMGenerator(renderer).fromScene(on('materials') ? den() : new RoomEnvironment(), on('materials') ? 0.02 : 0.04).texture;
+room.scene.environment = nibs.scene.environment = env; nibs.scene.environmentIntensity = on('materials') ? 0.3 : 0.12;
 
 export const camera = new THREE.PerspectiveCamera(34, 1, 0.1, 60);
-let composer: EffectComposer | null = null, film: ShaderPass | null = null;
+let composer: EffectComposer | null = null, film: ShaderPass | null = null, bloom: UnrealBloomPass | null = null;
 if (!LITE) {
   composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 2 }));
   composer.addPass(new RenderPass(room.scene, camera));
-  composer.addPass(new UnrealBloomPass(new THREE.Vector2(256, 256), 0.38, 0.7, 1.0));
-  composer.addPass(new OutputPass());
+  composer.addPass(bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), ...(on('grade') ? [0.34, 0.55, 1.05] : [0.38, 0.7, 1.0]) as [number, number, number]));
   film = new ShaderPass({
     uniforms: { tDiffuse: { value: null }, time: { value: 0 } }, vertexShader: 'varying vec2 u; void main(){u=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
     fragmentShader: `uniform sampler2D tDiffuse; uniform float time; varying vec2 u; float h(vec2 p){p=fract(p*vec2(443.897,441.423));p+=dot(p,p.yx+19.19);return fract((p.x+p.y)*p.x);}
       void main(){ vec2 c=u-.5; float r=dot(c,c); vec3 v; v.r=texture2D(tDiffuse,u+c*r*.006).r; v.g=texture2D(tDiffuse,u).g; v.b=texture2D(tDiffuse,u-c*r*.006).b;
-        float y=dot(v,vec3(.3,.59,.11)); v=mix(v,v*vec3(.86,1.02,1.08),(1.-smoothstep(0.,.35,y))*.6); v=mix(v,v*vec3(1.06,1.,.9),smoothstep(.4,1.,y)*.7);
-        float g=h(floor(gl_FragCoord.xy/1.5)+fract(time)*91.7)-.5; v+=g*.085*(1.-y*.6); v*=1.-smoothstep(.16,.62,r)*.85; gl_FragColor=vec4(v,1.); }`,
+        gl_FragColor=vec4(v,1.);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+        v=gl_FragColor.rgb; float y=dot(v,vec3(.3,.59,.11)); ${on('grade')
+      ? `v=mix(v,v*v*(3.-2.*v),.22); v=mix(v,v*vec3(.96,.96,1.09),(1.-smoothstep(0.,.35,y))*.7); v=mix(v,v*vec3(1.035,1.,.95),smoothstep(.45,1.,y)*.6); v+=vec3(.010,.007,.012)*(1.-y);
+        float g=h(gl_FragCoord.xy+fract(time)*91.7)-.5; v+=g*.032*(1.-y*.6); v*=1.-smoothstep(.18,.7,r)*.62;`
+      : `v=mix(v,v*vec3(.86,1.02,1.08),(1.-smoothstep(0.,.35,y))*.6); v=mix(v,v*vec3(1.06,1.,.9),smoothstep(.4,1.,y)*.7);
+        float g=h(floor(gl_FragCoord.xy/1.5)+fract(time)*91.7)-.5; v+=g*.085*(1.-y*.6); v*=1.-smoothstep(.16,.62,r)*.85;`} gl_FragColor=vec4(v,1.); }`,
   });
   composer.addPass(film);
 }
@@ -48,7 +60,7 @@ function resize() {
   const w = innerWidth, h = vh(), a = w / h; tall = a < 0.85;
   camera.aspect = a; camera.fov = tall ? 38 : 34;
   if (tall) { base.set(0, 7.6, 17.6 * Math.max(1, 0.5 / a)); look.set(0, 2.95, 0.6); } else { base.set(0, 3.8, 14.1 * Math.max(1, 1.72 / a)); look.set(0, 2.55, 0); }
-  camera.updateProjectionMatrix(); renderer.setPixelRatio(dpr); renderer.setSize(w, h, false); composer?.setPixelRatio(dpr); composer?.setSize(w, h); room.layout(tall); dirty = true;
+  camera.updateProjectionMatrix(); renderer.setPixelRatio(dpr); renderer.setSize(w, h, false); composer?.setPixelRatio(dpr); composer?.setSize(w, h); bloom?.setSize(w * dpr / 2, h * dpr / 2); room.layout(tall); dirty = true;
 }
 let dirty = true;
 addEventListener('resize', resize);
@@ -95,7 +107,7 @@ let still = 0, feedAt = 1, level = 0, spent = 0, counted = 0, lastAt = 0, bad = 
 /** One notch cheaper each time the average falls under about 28 frames a second. Aims for a steady 30, never climbs back, so it cannot flicker. */
 function stepDown() {
   level++;
-  if (level === 1) dpr = Math.max(0.75, dpr - 0.25);
+  if (level === 1) { room.plainer(); dpr = Math.max(0.75, dpr - 0.25); } // the extras go first
   if (level === 2) { dpr = 0.75; for (const s of [room.scene, nibs.scene]) s.traverse(o => { const f = o as THREE.InstancedMesh; if (f.isInstancedMesh && (f.material as THREE.Material).customProgramCacheKey() === 'fuzz') f.count = Math.ceil(f.count / 2); }); }
   if (level === 3) for (const s of [room.scene, nibs.scene]) s.traverse(o => { const l = o as THREE.SpotLight; if (l.isSpotLight) l.shadow.autoUpdate = false; }); // shadows stay where they fell
   if (level === 4) { dpr = 0.6; feed.setSize(384, 288); }
@@ -122,6 +134,7 @@ export function run(tick: (dt: number, now: number) => number) {
     // CAM 1 films at 30 frames a second, like it says on the tin. That is also half the work.
     if (film30) { feedAt = 0; renderer.toneMapping = THREE.NoToneMapping; renderer.setRenderTarget(feed); renderer.render(nibs.scene, nibs.cam); renderer.setRenderTarget(null); renderer.toneMapping = THREE.ACESFilmicToneMapping; }
     if (composer) { film!.uniforms.time.value = CALM ? 0.5 : now % 10; composer.render(raw); } else renderer.render(room.scene, camera);
+    if (perf.frames === 40) { const was = renderer.getRenderTarget(); renderer.setRenderTarget(composer?.readBuffer ?? null); void renderer.compileAsync(room.scene, camera); renderer.setRenderTarget(was); } // the endings are prepared now, so they do not stutter when they come
     // drop resolution when the machine cannot keep up
     perf.frames++; if (raw < 0.25 && t0 - bornAt > 5000) { spent += raw; counted++; } // the first seconds are shader compiling, not the machine
     if (spent > 2.5) { if (spent / counted > (level >= 2 ? 0.041 : 0.036)) { if (++bad >= 2 && level < 4) { stepDown(); bad = 0; } } else bad = 0; spent = counted = 0; }

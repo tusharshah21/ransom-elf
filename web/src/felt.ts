@@ -1,5 +1,6 @@
 // Hand-made materials: everything visible is drawn in code, no image files.
 import * as THREE from 'three';
+import { C, on } from './look.ts';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 export const LITE = new URLSearchParams(location.search).has('lite') || (matchMedia('(pointer: coarse)').matches && !new URLSearchParams(location.search).has('full'));
@@ -34,19 +35,28 @@ const fibre = canvas(512, 512, (g, w, h) => {
     for (const ox of [0, -w, w]) { g.beginPath(); g.moveTo(x + ox, y); g.quadraticCurveTo(x + ox + Math.cos(a) * l, y + Math.sin(a) * l, x + ox + Math.cos(a + 1.1) * l, y + Math.sin(a + 1.1) * l); g.stroke(); }
   }
 });
-const fibreTex = new Map<number, [THREE.Texture, THREE.Texture]>();
-const fibres = (rep: number) => {
-  if (!fibreTex.has(rep)) fibreTex.set(rep, [tex(fibre, true, rep), tex(fibre, false, rep)]);
-  return fibreTex.get(rep)!;
-};
+const NEW = on('materials');
+/** A normal map worked out from a drawn height map. Crisper than a bump map, and one texture read instead of three. */
+function normals(c: HTMLCanvasElement, k: number) {
+  const w = c.width, h = c.height, s = c.getContext('2d')!.getImageData(0, 0, w, h).data;
+  return canvas(w, h, g => { const d = g.createImageData(w, h), o = d.data; for (let y = 0, i = 0; y < h; y++) { const a = (y ? y - 1 : h - 1) * w, b = (y < h - 1 ? y + 1 : 0) * w, r = y * w; for (let x = 0; x < w; x++, i += 4) { const nx = (s[(r + (x ? x - 1 : w - 1)) * 4] - s[(r + (x < w - 1 ? x + 1 : 0)) * 4]) * k / 255, ny = (s[(b + x) * 4] - s[(a + x) * 4]) * k / 255, l = 127.5 / Math.hypot(nx, ny, 1); o[i] = nx * l + 127.5; o[i + 1] = ny * l + 127.5; o[i + 2] = l + 127.5; o[i + 3] = 255; } } g.putImageData(d, 0, 0); });
+}
+/** The raised surface of a material: height map `c`, repeated, at the strength its bump map used to have. */
+const reliefs = new Map<HTMLCanvasElement, THREE.Texture>();
+export function relief(c: HTMLCanvasElement, rx: number, ry: number, bump: number, k = 1.6): THREE.MeshStandardMaterialParameters {
+  if (!NEW) return { bumpMap: tex(c, false, rx, ry), bumpScale: bump };
+  if (!reliefs.has(c)) reliefs.set(c, tex(normals(c, k), false, 1)); const t = reliefs.get(c)!.clone(); t.repeat.set(rx, ry); t.needsUpdate = true; return { normalMap: t, normalScale: new THREE.Vector2(bump / 5, bump / 5) };
+}
+const fibreTex = new Map<number, THREE.Texture>();
+const fibres = (rep: number) => { if (!fibreTex.has(rep)) fibreTex.set(rep, tex(fibre, true, rep)); return fibreTex.get(rep)!; };
 
 const cache = new Map<string, THREE.MeshPhysicalMaterial>();
 export function felt(color: THREE.ColorRepresentation, rep = 2, bump = 3) {
   const key = new THREE.Color(color).getHexString() + rep + bump;
   let m = cache.get(key);
   if (!m) {
-    const [map, bumpMap] = fibres(rep), c = new THREE.Color(color);
-    m = new THREE.MeshPhysicalMaterial({ color: c, map, bumpMap, bumpScale: bump, roughness: 1 });
+    const c = new THREE.Color(color);
+    m = new THREE.MeshPhysicalMaterial({ color: c, map: fibres(rep), ...relief(fibre, rep, rep, bump), roughness: 1 });
     if (!LITE) { m.sheen = 0.7; m.sheenRoughness = 0.55; m.sheenColor = c.clone().lerp(new THREE.Color('#fff3dc'), 0.45); }
     cache.set(key, m);
   }
@@ -54,7 +64,7 @@ export function felt(color: THREE.ColorRepresentation, rep = 2, bump = 3) {
 }
 
 export const paper = (c: HTMLCanvasElement, extra: THREE.MeshStandardMaterialParameters = {}) =>
-  new THREE.MeshStandardMaterial({ map: tex(c), roughness: 0.92, bumpMap: fibres(1)[1], bumpScale: 0.6, side: THREE.DoubleSide, ...extra });
+  new THREE.MeshStandardMaterial({ map: tex(c), color: on('colour') ? '#b2a89e' : '#ffffff' /* paper stays quieter than his face */, roughness: 0.92, ...relief(fibre, 1, 1, 0.6), side: THREE.DoubleSide, ...extra });
 
 const corrugation = canvas(256, 64, (g, w, h) => {
   g.fillStyle = '#9a7146'; g.fillRect(0, 0, w, h);
@@ -68,7 +78,18 @@ const kraft = canvas(512, 512, (g, w, h) => {
   for (let i = 0; i < 2600; i++) { g.fillStyle = `rgba(${rnd() < 0.5 ? '70,44,20' : '240,208,160'},${range(0.04, 0.2)})`; g.fillRect(rnd() * w, rnd() * h, range(2, 18), range(0.7, 1.8)); }
   for (let y = 0; y < h; y += 14) { g.fillStyle = 'rgba(60,35,15,.10)'; g.fillRect(0, y, w, 5); }
 });
-export const cardboard = (tint: THREE.ColorRepresentation = '#ffffff', rep = 1) => new THREE.MeshStandardMaterial({ map: tex(kraft, true, rep), bumpMap: tex(kraft, false, rep), bumpScale: 1.5, roughness: 0.95, color: tint });
+export const cardboard = (tint: THREE.ColorRepresentation = '#ffffff', rep = 1) => new THREE.MeshStandardMaterial({ map: tex(kraft, true, rep), ...relief(kraft, rep, rep, 1.5), roughness: 0.95, color: tint });
+// Worn varnish over walnut: long grain, a few knots, and patches where elbows have taken the shine off.
+const grain = (g: CanvasRenderingContext2D, w: number, h: number, dark: string, light: string, a: number) => { for (let i = 0; i < 420; i++) { const y = rnd() * h, p = rnd() * 6.3, q = range(1, 7), l = rnd() < 0.7; g.strokeStyle = 'rgba(' + (l ? dark : light) + ',' + range(0.05, a) + ')'; g.lineWidth = range(0.6, l ? 4 : 1.6); for (const o of [-h, 0, h]) { g.beginPath(); for (let x = 0; x <= w; x += 16) g.lineTo(x, y + o + Math.sin(x / w * 6.283 + p) * q + Math.sin(x / w * 12.566 + p * 2) * q * 0.4); g.stroke(); } } };
+let woods: [THREE.Texture, THREE.Texture] | null = null;
+export function wood(tint: THREE.ColorRepresentation, rep = 1) {
+  if (!NEW) return cardboard(tint, rep);
+  woods ??= [tex(canvas(512, 512, (g, w, h) => { g.fillStyle = '#cda684'; g.fillRect(0, 0, w, h); grain(g, w, h, '70,38,20', '255,226,190', 0.2); }), true, 1),
+    tex(canvas(512, 512, (g, w, h) => { g.fillStyle = 'rgb(255,96,0)'; g.fillRect(0, 0, w, h); g.filter = 'blur(9px)'; for (let i = 0; i < 46; i++) { const v = Math.floor(range(60, 225)); g.fillStyle = 'rgba(255,' + v + ',0,.55)'; g.beginPath(); g.ellipse(range(40, w - 40), range(40, h - 40), range(12, 70), range(6, 26), 0, 0, 7); g.fill(); } g.filter = 'none'; grain(g, w, h, '255,215,0', '255,70,0', 0.3); }), false, 1)];
+  const [map, rough] = woods.map(t => { const c = t.clone(); c.repeat.set(rep, rep); c.needsUpdate = true; return c; }); return new THREE.MeshStandardMaterial({ color: tint, map, roughnessMap: rough, roughness: 1, envMapIntensity: 0.9 });
+}
+/** Dull brass, handled a lot. */
+export const brass = (color: THREE.ColorRepresentation, metalness: number, roughness: number) => new THREE.MeshStandardMaterial(NEW ? { color, metalness: 0.95, roughness: 0.48, ...relief(fibre, 1, 1, 0.5), envMapIntensity: 1.8 } : { color, metalness, roughness });
 export const cardEdge = (rep = 3) => new THREE.MeshStandardMaterial({ map: tex(corrugation, true, rep, 1), roughness: 1 });
 
 // Chunky knitting. paint(col,row) returns the yarn colour of one stitch.
@@ -93,13 +114,13 @@ export function knit(cols: number, rows: number, px: number, paint: (c: number, 
   const hgt = canvas(cols * px, rows * px, (g, w, h) => {
     g.fillStyle = '#000'; g.fillRect(0, 0, w, h);
     for (let r = -1; r < rows + 1; r++) for (let c = 0; c < cols; c++) stitch(g, c * px, r * px, () => {
-      const q = g.createRadialGradient(0, 0, 0, 0, 0, px * 0.31); q.addColorStop(0, '#fff'); q.addColorStop(1, '#333'); g.fillStyle = q; g.fill();
+      const q = g.createRadialGradient(0, 0, 0, 0, 0, px * 0.31); q.addColorStop(0, '#fff'); q.addColorStop(1, '#333'); g.fillStyle = q; g.fill(); if (NEW) { g.strokeStyle = 'rgba(0,0,0,.3)'; g.lineWidth = px * 0.05; for (let i = -2; i < 4; i++) { g.beginPath(); g.moveTo(-px * 0.3, i * px * 0.1); g.lineTo(px * 0.3, i * px * 0.1 - px * 0.12); g.stroke(); } } // the twist in the yarn
     });
   });
   return { col, hgt };
 }
 export function knitMat(k: { col: HTMLCanvasElement; hgt: HTMLCanvasElement }, rx = 1, ry = 1, bump = 6) {
-  const m = new THREE.MeshPhysicalMaterial({ map: tex(k.col, true, rx, ry), bumpMap: tex(k.hgt, false, rx, ry), bumpScale: bump, roughness: 1 });
+  const m = new THREE.MeshPhysicalMaterial({ map: tex(k.col, true, rx, ry), ...relief(k.hgt, rx, ry, bump, 2.2), roughness: 1 });
   if (!LITE) { m.sheen = 0.5; m.sheenRoughness = 0.6; m.sheenColor = new THREE.Color('#8a7a66'); }
   return m;
 }
@@ -115,6 +136,7 @@ export function bake(g: THREE.Group, mat: THREE.MeshStandardMaterial) {
 export function fuzz(mesh: THREE.Mesh, len = 0.05, dens = 60, layers = LITE ? 5 : 12, tint: THREE.ColorRepresentation = '#ffffff') {
   const src = mesh.material as THREE.MeshStandardMaterial;
   const m = new THREE.MeshStandardMaterial({ color: src.color.clone().multiply(new THREE.Color(tint)), roughness: 1, vertexColors: src.vertexColors });
+  if (src.emissiveMap) { m.emissive.copy(src.emissive); m.emissiveMap = src.emissiveMap; m.emissiveIntensity = src.emissiveIntensity * 0.7; }
   m.onBeforeCompile = s => {
     s.uniforms.uLen = { value: len }; s.uniforms.uDens = { value: dens }; s.uniforms.uN = { value: layers };
     s.vertexShader = 'uniform float uLen,uN; varying vec3 vP; varying float vH;\n' + s.vertexShader.replace('#include <begin_vertex>',
@@ -146,7 +168,7 @@ export function yarn(parent: THREE.Object3D, pts: [number, number, number][], ra
 
 // Tinsel: thin foil strips around a curve, ordered from its end so a fuse can burn by lowering count.
 export function tinsel(parent: THREE.Object3D, curve: THREE.Curve<THREE.Vector3>, n: number, len: number, colors: string[], width = 0.018) {
-  const m = new THREE.MeshStandardMaterial({ metalness: 1, roughness: 0.24, side: THREE.DoubleSide, envMapIntensity: 2.2 });
+  const m = new THREE.MeshStandardMaterial({ metalness: 1, roughness: NEW ? 0.27 : 0.24, side: THREE.DoubleSide, envMapIntensity: 2.2 });
   const t = new THREE.InstancedMesh(new THREE.PlaneGeometry(width, 1).translate(0, 0.5, 0), m, LITE ? Math.floor(n * 0.5) : n);
   const o = new THREE.Object3D();
   for (let i = 0; i < t.count; i++) {
@@ -161,7 +183,7 @@ export function tinsel(parent: THREE.Object3D, curve: THREE.Curve<THREE.Vector3>
 
 // Letters cut from magazines. Each is its own scrap of paper.
 const FACES = ['900 {}px Impact, sans-serif', '700 {}px Georgia, serif', '900 {}px "Arial Black", sans-serif', '700 {}px "Courier New", monospace', 'italic 700 {}px "Times New Roman", serif', '700 {}px "Trebuchet MS", sans-serif'];
-const SCRAPS: [string, string][] = [['#f3ead2', '#161210'], ['#d6362b', '#fff3d8'], ['#171513', '#f1e6c8'], ['#f0bf3a', '#1c1408'], ['#2c7f86', '#fdf4dd'], ['#efe6d6', '#b3231d'], ['#e88fa6', '#231018'], ['#fffdf5', '#26408f']];
+const SCRAPS: [string, string][] = [['#f3ead2', '#161210'], [C.scraps[0], '#fff3d8'], ['#171513', '#f1e6c8'], [C.scraps[1], '#1c1408'], [C.scraps[2], '#fdf4dd'], ['#efe6d6', '#b3231d'], [C.scraps[3], '#231018'], ['#fffdf5', '#26408f']];
 export function ransom(g: CanvasRenderingContext2D, text: string, x: number, y: number, maxW: number, size: number, center = true) {
   const lines: string[] = [''], cw = size * 0.86;
   for (const w of text.toUpperCase().split(' ')) { const l = lines.at(-1)!; if (l && (l.length + 1 + w.length) * cw > maxW) lines.push(w); else lines[lines.length - 1] = l ? l + ' ' + w : w; }
