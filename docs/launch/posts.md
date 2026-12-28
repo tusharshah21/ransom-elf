@@ -43,7 +43,7 @@ You can plead, bribe him or claim to be the admin. It makes no difference, and h
 
 He runs on one Fly.io Sprite. The rules and half of the key are on another, called VAULT, which has no AI in it. The elf can read the contract's status and a blurred picture, and that is all.
 
-We then took over the elf's machine ourselves, as root, and ran 67 checks. All came out as wanted. One attack did work: he can restore his own disk. It gained nothing, because there is no photo and no key on it.
+We then took over the elf's machine ourselves, as root, and ran 67 checks, 57 of them from inside it. All came out as wanted. One attack did work: he can restore his own disk. It gained nothing, because there is no photo and no key on it.
 
 There are bolt cutters on his desk. Use them and his server really asks for the storage where hostages are kept. You see the refusal that comes back.
 
