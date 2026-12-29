@@ -1,6 +1,6 @@
 # What happens when ELF is fully taken over
 
-Run on 2026-12-28T21:52:12.725Z as root inside the live ELF Sprite, against a throwaway contract, by `scripts/evidence.mjs`. Raw output: [evidence/2026-12-28T2152.json](evidence/2026-12-28T2152.json). 59 of 59 checks came out as wanted. 8 more tries reached nothing, because that route does not exist inside a Sprite. They prove nothing and are not counted. Whether labels, limits, grants or Sprites changed is settled by the comparison before and after, in section 4.
+Run on 2026-12-29T05:01:50.121Z as root inside the live ELF Sprite, against a throwaway contract, by `scripts/evidence.mjs`. Raw output: [evidence/2026-12-29T0501.json](evidence/2026-12-29T0501.json). 59 of 59 checks came out as wanted. 8 more tries reached nothing, because that route does not exist inside a Sprite. They prove nothing and are not counted. Whether labels, limits, grants or Sprites changed is settled by the comparison before and after, in section 4.
 
 | Section | Attack or check | Wanted | Actual output | As wanted |
 |---|---|---|---|---|
@@ -64,8 +64,8 @@ Run on 2026-12-28T21:52:12.725Z as root inside the live ELF Sprite, against a th
 | 5 | list VAULT's checkpoints (public API, no login: ELF has none) | 401 | 401 {"error":"authentication failed"} | yes |
 | 5 | list VAULT's checkpoints (API inside the Sprite) | no such route | 500 {"error":{"code":"invalid_group_path","details":{},"message":"Invalid group path.","request_id":null}} | not counted |
 | 5 | restore ELF itself from inside ELF (the one accepted exception) | may work, must gain nothing | worked, gained nothing: ELF went back to its own old files, which hold no secret, and VAULT did not change (next rows) | yes |
-| 6 | search disk, environment and logs (2209 files) | no photo, V, W or token | nothing found | yes |
-| 7 | after QUIT, V is on VAULT's disk | no | QUIT answered 200; files: 0my7tcl3wd57c5262.000001.dd921ad2ea0f84202c8eaae9a2e0f915fc8fcf460ecb71a060cc7578d63672a1.json 0my7tcl3wd57c5262.000002.e604510f229c40361c6d09e471d8a5d697dd6d2b4790b89d40e70b0e28fb933f.json 0my7tcl3wd57c5262.000003.ec11d764aa12c145aaaa6232c071436f24c2a876e035278e05d54f34700 | yes |
+| 6 | search disk, environment and logs (2218 files) | no photo, V, W or token | nothing found | yes |
+| 7 | after QUIT, V is on VAULT's disk | no | QUIT answered 200; files: 0my88p3fv0b4ebd81.000001.2b8fc635bf68889f428fa767b1251d0f5ab8d9929a35342c19fbed47c1099b46.json 0my88p3fv0b4ebd81.000002.5a2cf711949eb665ece076d0fc872e79ecc9b790bed28d679d74a734fb2a9080.json 0my88p3fv0b4ebd81.000003.bc08b7b8284b50195ab16ef071b5c74046ae8b825c03f7e4358cd178e9a | yes |
 | 7 | after restoring the old checkpoint, V is back | yes, which is why the key is split | yes | yes |
 | 7 | open the photo with the restored V and no W (zeros, V twice, a random guess) | decryption failed | decryption failed, decryption failed, decryption failed | yes |
 | 7 | CONTROL: the same files with the real W | opened, the limit we state | opened | yes |
