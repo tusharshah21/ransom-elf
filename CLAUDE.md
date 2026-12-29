@@ -35,6 +35,8 @@ Entry for Fly.io Hack-mas 2026 (submissions close before midnight PST, Friday 1 
 - `node scripts/secret-scan.mjs`: every committed version
 - `node scripts/deploy.mjs`, `node scripts/evidence.mjs`: real Sprites, only with permission
 - `node scripts/witness-door.mjs <org> open|shut`: lets a real witness reach VAULT
+- `node scripts/startup.mjs <address> [runs]`: how long the room takes to appear, the longest freeze, and frames per second in the opening and with the cards out
+- `node hardware/desk.mjs [film]`: a pretend session on this computer for the UNO Q board (needs a build); `node hardware/desk-play.mjs` checks it without a board
 - `node scripts/visual.mjs <folder>`: the same camera positions every time, for before and after pictures
 - `node scripts/film.mjs <out.mp4>`: a 25 second recording
 - `npm run shots`: screenshots into docs/shots (needs the server running and `npx playwright install chromium`)

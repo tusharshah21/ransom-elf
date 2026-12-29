@@ -1,12 +1,12 @@
 """RANSOM ELF, the body on an Arduino UNO Q: all of the thinking. The sketch only shows what this sends.
 
-It follows a PRETEND demo session through ELF. It never sees a real contract and it never talks to VAULT.
+It follows a PRETEND demo session on your own computer (hardware/desk.mjs). It never sees a real contract and it never talks to VAULT.
 The 5x7 letters are from Tushar Shah's Nishi Daak (github.com/tusharshah21/Nishi-Daak).
 """
 import json, queue, random, sys, threading, time, urllib.error, urllib.request
 
 CODE = ""  # <- the eight characters shown on the demo page. Then press Run.
-ELF = "https://ransom-elf-caoge.sprites.app"
+ELF = ""  # <- the address that node hardware/desk.mjs prints, for example http://192.168.1.20:5305
 
 COLS, ROWS = 13, 8
 CHECK, FILM, FILM_MAX = 300, 5, 600  # seconds. Each check can wake ELF and cost money, so five minutes is normal and filming ends by itself

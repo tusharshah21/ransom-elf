@@ -8,7 +8,7 @@ NIBS, a felt elf, is holding a silly photo hostage until you keep your New Year'
 
 ## Play in 30 seconds
 1. **Pick a card.** That is the resolution you have not kept.
-2. **Give an excuse.** Start typing, or hold the red phone and talk. The first time you lift the phone it tells you where your words go; lift it again to agree.
+2. **Give an excuse.** Before the phone rings, a short note says what is recorded, who gets it and when it is deleted. Choose "Use my voice" and hold the red phone while you talk, or choose "I'll type".
 3. **Give the same excuse in other words.** He finds the tape. If you spoke the first time, he plays your own voice back at you.
 4. **Press BREAK HIM OUT.** The elf's server really asks for the place where hostages are kept, and you see the refusal that comes back.
 
@@ -80,7 +80,7 @@ Open http://127.0.0.1:5173. On your own computer there are no connectors, so NIB
 | `npm run vault` | VAULT on your computer, with a folder standing in for Box |
 | `npm run elf` | ELF's own server (set `PORT` if VAULT is running too) |
 
-**Optional, in progress:** a small body for NIBS on an Arduino UNO Q board. Nothing here needs it.
+**Optional, not tested on a real board yet:** a small body for NIBS on an Arduino UNO Q ([hardware/GUIDE.md](hardware/GUIDE.md)). It follows a pretend session on your own computer. The website knows nothing about it.
 
 ## Credits
 - [three.js](https://threejs.org) (MIT), [Vite](https://vite.dev) (MIT), [TypeScript](https://www.typescriptlang.org) and [Playwright](https://playwright.dev) (both Apache 2.0).

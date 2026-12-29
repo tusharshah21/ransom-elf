@@ -5,7 +5,7 @@ import { confetti, dust, smoke, sparks } from './bits.ts';
 import { C, on } from './look.ts';
 import { snow } from './hostage.ts';
 import { CARDS, PROMISES } from '../../elf/phrases.ts';
-import { CALM, HAND, LITE, bake, canvas, cardEdge, cardboard, clamp, felt, fuzz, glue, group, knitMat, knitted, mesh, paper, pick, ransom, range, rnd, tex, tinsel, wood, brass, relief, yarn, breath } from './felt.ts';
+import { CALM, HAND, LITE, bake, canvas, cardEdge, cardboard, clamp, felt, fuzz, glue, group, knitMat, knitted, mesh, paper, pick, ransom, range, rnd, tex, tinsel, wood, brass, relief, yarn, breath, crisp } from './felt.ts';
 const INK = on('colour') ? '#8a0a0c' : '#b3231d'; // red letters on the signs, dark enough to stay 4.5 to 1 after the lamps and the film
 
 const V = THREE.Vector3;
@@ -84,7 +84,7 @@ export async function makeRoom(feed: THREE.Texture, hostage: HTMLCanvasElement, 
   // tangled fairy lights around the bezel
   const wire: P3[] = [], glint = new THREE.Color();
   for (let i = 0; i <= 26; i++) { const a = -0.42 + i / 26 * Math.PI * 1.28, c = Math.cos(a), s = Math.sin(a), e = 0.36; wire.push([Math.sign(c) * Math.abs(c) ** e * (W / 2 - 0.1) + range(-0.05, 0.05), 2.1 + Math.sign(s) * Math.abs(s) ** e * (H / 2 - 0.02) + range(-0.05, 0.05), 0.52 + rnd() * 0.05]); }
-  yarn(tv, wire, 0.018, C.wire, 220);
+  yarn(tv, wire, 0.018, C.wire, 220).castShadow = false; // thin shadows on the set look like cracks in it
   const glass = new THREE.SphereGeometry(0.066, 14, 12), gn = glass.attributes.normal; glass.setAttribute('color', new THREE.BufferAttribute(Float32Array.from({ length: gn.count * 3 }, (_, i) => { const z = Math.max(0, gn.getZ(Math.floor(i / 3))); return 0.22 + 1.1 * z * z * z; }), 3)); glass.scale(1, 1.5, 1); // bright in the middle, dark at the rim, like glass with a filament in it
   const bulbs = new THREE.InstancedMesh(glass, new THREE.MeshBasicMaterial({ vertexColors: true }), wire.length), hues = wire.map((_, i) => new THREE.Color(C.lights[i % C.lights.length])); wire.forEach((p, i) => bulbs.setMatrixAt(i, new THREE.Matrix4().makeTranslation(p[0], p[1] - 0.05, p[2] + 0.05))); bulbs.frustumCulled = false; tv.add(bulbs);
   // cotton-wool snow and candy-cane aerial
@@ -137,7 +137,7 @@ export async function makeRoom(feed: THREE.Texture, hostage: HTMLCanvasElement, 
   const shelf = group(scene);
   for (const y of [0, 1.55]) { mesh(shelf, new RoundedBoxGeometry(3.3, 0.13, 0.95, 3, 0.03), wood(C.shelf, 1), [0, y, 0]); mesh(shelf, new THREE.PlaneGeometry(3.26, 0.11), cardEdge(3), [0, y, 0.48]); }
   for (const s of [-1, 1]) mesh(shelf, new RoundedBoxGeometry(0.12, 3.2, 0.9, 2, 0.03), wood(C.shelfSide, 1), [s * 1.62, 1.5, 0]);
-  mesh(shelf, new THREE.PlaneGeometry(2.7, 0.46), paper(canvas(1080, 184, (g, w, h) => { g.fillStyle = '#c69c68'; g.fillRect(0, 0, w, h); ransom(g, 'excuses', 0, 34, w, 116); })), [0, 3.28, 0.3], [0, 0, 0.03]);
+  mesh(shelf, new THREE.PlaneGeometry(2.7, 0.46), crisp(paper(canvas(1080, 184, (g, w, h) => { g.fillStyle = '#c69c68'; g.fillRect(0, 0, w, h); ransom(g, 'excuses', 0, 34, w, 116); }))), [0, 3.28, 0.3], [0, 0, 0.03]);
   tinsel(shelf, new THREE.CatmullRomCurve3([new V(-1.7, 3.06, 0.35), new V(-0.8, 2.86, 0.5), new V(0, 3.02, 0.5), new V(0.8, 2.84, 0.5), new V(1.7, 3.06, 0.35)]), 420, 0.17, C.shelfTinsel);
   glue(shelf);
   // his haberdashery, until the tapes need the room
@@ -171,7 +171,7 @@ export async function makeRoom(feed: THREE.Texture, hostage: HTMLCanvasElement, 
   glue(board);
   const noteC = canvas(700, 820, () => {}), noteT = tex(noteC);
   const curl = (w: number, h: number, k: number) => { const g = new THREE.PlaneGeometry(w, h, 12, 12), q = g.attributes.position; for (let i = 0; i < q.count; i++) { const x = q.getX(i) / w, y = q.getY(i) / h; q.setZ(i, Math.max(0, -y) ** 2 * k + Math.abs(x) ** 3 * k * 1.6); } g.computeVertexNormals(); return g; };
-  const note = mesh(board, curl(2.35, 2.75, 0.42), new THREE.MeshStandardMaterial({ map: noteT, color: on('colour') ? '#8c8378' : '#ffffff', roughness: 0.95, side: THREE.DoubleSide }), [-0.72, 0.62, 0.09], [0, 0, 0.045]);
+  const note = mesh(board, curl(2.35, 2.75, 0.42), crisp(new THREE.MeshStandardMaterial({ map: noteT, color: on('colour') ? '#a89e91' : '#ffffff', roughness: 0.95, side: THREE.DoubleSide })), [-0.72, 0.62, 0.09], [0, 0, 0.045]);
   let noteText = '';
   function setNote(text: string) { if (text === noteText) return; noteText = text; const g = noteC.getContext('2d')!; g.fillStyle = C.paper; g.fillRect(0, 0, 700, 820); g.strokeStyle = 'rgba(90,130,170,.35)'; g.lineWidth = 2; for (let y = 60; y < 820; y += 44) { g.beginPath(); g.moveTo(0, y); g.lineTo(700, y); g.stroke(); } g.fillStyle = 'rgba(120,70,20,.18)'; g.beginPath(); g.arc(560, 700, 70, 0, 7); g.arc(560, 700, 60, 0, 7, true); g.fill(); let size = 104; const lines = (z: number) => { let n = 1, l = 0; for (const w of text.split(' ')) { if (l && (l + 1 + w.length) * z * 0.86 > 620) { n++; l = w.length; } else l += (l ? 1 : 0) + w.length; } return n; }; while (lines(size) * size * 1.38 > 690 || Math.max(...text.split(' ').map(w => w.length)) * size * 0.86 > 640) size -= 4; ransom(g, text, 40, 44, 620, size); noteT.needsUpdate = true; note.scale.setScalar(1.12); }
   const drawPol = (g: CanvasRenderingContext2D, hostage: HTMLCanvasElement) => { g.fillStyle = '#f7f1e2'; g.fillRect(0, 0, 300, 350); g.imageSmoothingEnabled = false; g.drawImage(hostage, 20, 20, 260, 260); g.fillStyle = '#26211f'; g.font = '700 27px ' + HAND; g.textAlign = 'center'; g.fillText('the hostage', 150, 325); };
@@ -179,7 +179,7 @@ export async function makeRoom(feed: THREE.Texture, hostage: HTMLCanvasElement, 
   const pin = (x: number, y: number, c: string) => mesh(board, new THREE.SphereGeometry(0.065, 12, 10), new THREE.MeshPhysicalMaterial({ color: c, roughness: 0.3, clearcoat: 1 }), [x, y, 0.2]);
   pin(-0.75, 1.93, '#ff4f4f'); pin(1.22, 1.78, '#ffce3a');   yarn(board, [[-0.75, 1.93, 0.24], [0.2, 1.8, 0.22], [1.22, 1.78, 0.24]], 0.014, '#d01f2d', 14);   // the day card: seven doors, stars, coal
   const dayC = canvas(840, 380, () => {}), dayT = tex(dayC);
-  mesh(board, new THREE.PlaneGeometry(3.4, 1.54), paper(dayC, { map: dayT, ...(on('colour') ? { color: '#8c8378' } : {}) }), [0.02, -1.32, 0.12], [0, 0, -0.02]);
+  mesh(board, new THREE.PlaneGeometry(3.4, 1.54), crisp(paper(dayC, { map: dayT, ...(on('colour') ? { color: '#a89e91' } : {}) })), [0.02, -1.32, 0.12], [0, 0, -0.02]);
   function setDays(days: string[], today: number, misses: number, limit: number) {
     const g = dayC.getContext('2d')!; g.fillStyle = C.days; g.fillRect(0, 0, 840, 380); g.strokeStyle = C.brass; g.lineWidth = 9; g.setLineDash([20, 12]); g.strokeRect(12, 12, 816, 356); g.setLineDash([]);
     const n = days.length, w = 780 / n;
@@ -281,7 +281,7 @@ export async function makeRoom(feed: THREE.Texture, hostage: HTMLCanvasElement, 
   const cards = CARDS.map((id, i) => {
     const g = group(deck), face = paper(canvas(720, 500, (c, w, h) => { c.fillStyle = ['#e9dcb9', '#dfe3cd', '#ecd3c4'][i]; c.fillRect(0, 0, w, h); c.strokeStyle = '#b3231d'; c.lineWidth = 8; c.setLineDash([22, 13]); c.strokeRect(20, 20, w - 40, h - 40); c.setLineDash([]); c.fillStyle = '#b3231d'; c.font = '900 92px Impact, sans-serif'; c.fillText(String(i + 1), 48, 122); ransom(c, PROMISES[id].card, 60, 148, w - 120, 74); }));
     mesh(g, new RoundedBoxGeometry(2.5, 1.74, 0.06, 2, 0.03), cardboard(C.boardEdge, 0.6)); mesh(g, new THREE.PlaneGeometry(2.42, 1.66), face, [0, 0, 0.035]);
-    for (const s of [-1, 1]) yarn(g, [[s * 0.95, 0.84, 0], [s * 0.95, 9, 0]], 0.016, '#d01f2d', 4); glue(g); return g;
+    for (const s of [-1, 1]) yarn(g, [[s * 0.95, 0.84, 0], [s * 0.95, 9, 0]], 0.016, '#d01f2d', 4).castShadow = false; glue(g); return g;
   });
   const curtain = group(scene, [0, 0, 5.6]); curtain.visible = false;
   const cu = new THREE.PlaneGeometry(9, 16, 90, 1), cq = cu.attributes.position; for (let i = 0; i < cq.count; i++) cq.setZ(i, Math.sin(cq.getX(i) * 6.5) * 0.17 + Math.sin(cq.getX(i) * 2.9) * 0.07); cu.computeVertexNormals();
@@ -354,7 +354,7 @@ export async function makeRoom(feed: THREE.Texture, hostage: HTMLCanvasElement, 
     const s = tall ? 'tall' : 'wide'; if (s === shape) return; shape = s;
     for (const k in parts) { const o = parts[k as Name], [p, ry, sc] = (tall ? TALL : WIDE)[k as Name]; o.position.set(...p); o.rotation.y = ry; o.scale.setScalar(sc); }
     tag.position.y = tall ? 0.32 : 0.42;
-    cards.forEach((c, i) => { c.position.set(tall ? 0 : (i - 1) * 2.85, tall ? 5.9 - i * 1.65 : i === 1 ? 1.85 : 3.05, tall ? 5.4 : 5.2 - (i === 1 ? 0 : 0.2)); c.scale.setScalar(0.88); c.rotation.set(0, tall ? 0 : (1 - i) * 0.12, [0.04, -0.02, 0.03][i]); });
+    cards.forEach((c, i) => { c.position.set(tall ? [-1.02, 1.02, 0][i] : (i - 1) * 2.9, tall ? (i === 2 ? 6.06 : 7.3) : i === 1 ? 0.9 : 3.0, tall ? 5.4 - (i === 2 ? 0.1 : 0) : 5.2 - (i === 1 ? 0 : 0.2)); c.scale.setScalar(tall ? 0.71 : 0.74); c.rotation.set(0, tall ? 0 : (1 - i) * 0.12, [0.04, -0.02, 0.03][i]); /* never in front of him, or of QUIT */ });
     cs.position.x = tall ? 0 : -3.05; cs.scale.setScalar(tall ? 0.88 : 0.7); // beside the envelope, or above it on a phone: the clock and the photo never cover it
     layFuse(tall ? FUSE_T : FUSE_W); coil(); blot();
   }
@@ -363,7 +363,7 @@ export async function makeRoom(feed: THREE.Texture, hostage: HTMLCanvasElement, 
   let time = 0, tickNo = 0;
   const sm = (a: number, b: number, k: number, dt: number) => a + (b - a) * (1 - Math.exp(-k * dt));
   function update(dt: number, shadows = true) {
-    time += dt; if (shadows && ++tickNo % 2 === 0) key.shadow.needsUpdate = true; screenU.time.value = time; screenU.glitch.value = Math.max(0, screenU.glitch.value - dt * 1.9);
+    time += dt; if ((shadows && ++tickNo % 2 === 0) || Math.abs(dealt - dealtT) > 0.01) key.shadow.needsUpdate = true; /* the cards take their shadows with them, even when the rest stay still */ screenU.time.value = time; screenU.glitch.value = Math.max(0, screenU.glitch.value - dt * 1.9);
     // handset spring and cord swing
     const beat = time % 2.8, ringing = lift.ring > 0 && beat < 1.4 && !CALM; if (lift.ring && beat < dt) rang = true;
     alarm = sm(alarm, lift.ring ? (CALM ? 0.6 : beat < 1.4 ? 0.75 + 0.25 * Math.sin(time * 9) : 0.3) : 0, 9, dt); red.emissiveIntensity = on('colour') ? 0.1 + alarm * 0.17 : alarm * 0.55; halo.material.opacity = alarm * 0.34; phone.rotation.z = ringing ? Math.sin(time * 61) * 0.022 : 0; phone.position.y = ringing ? Math.abs(Math.sin(time * 30)) * 0.05 : 0; light();

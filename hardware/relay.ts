@@ -1,4 +1,4 @@
-// PROPOSAL, not in use: ELF does not have this route until hardware/live.patch is approved and applied.
+// Used by hardware/desk.mjs on your own computer. The website does not have it.
 // A pretend demo session tells it a few numbers, and one board that knows the pairing code reads them. Memory only. It never contacts VAULT and it refuses anything marked real.
 import { randomInt } from 'node:crypto';
 import type { Status } from '../vault/rules.ts';

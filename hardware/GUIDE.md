@@ -1,6 +1,6 @@
 # NIBS on your desk: one page for the morning
 
-**Nothing here has run on the real board.** The simulator runs the real board program (Python) and the real relay. The sketch has not even been compiled. The live ELF does not have the route the board needs until you approve step 0.
+**Nothing here has run on the real board.** The real board program (Python) has followed a real browser session on a computer. The sketch has not even been compiled. The website has nothing to do with any of this: everything runs on your own computer.
 
 He follows a pretend demo session in one open browser tab. He never sees a real contract, and he never talks to VAULT.
 
@@ -26,28 +26,26 @@ No parts at hand? The small red LED on the board copies the outside one. For the
 
 ## Steps
 
-0. **Approve the route (one decision).** ELF is public, so I did not open anything. `hardware/live.patch` holds every line that would change: it moves the relay to `elf/relay.ts` and the page part to `web/src/board.ts`, and adds one import, one line and one route to `elf/server.ts`, about ten lines to `web/src/main.ts` and one sentence to `CLAUDE.md`. Then test and deploy as usual.
+1. Start the desk session on your computer. It prints the address the board needs. If Windows asks, allow Node.js on private networks only.
 
    ```powershell
    cd C:\open\ransom-elf
-   git apply --check hardware/live.patch
-   git apply hardware/live.patch
-   npx tsc; npm test
+   npm run build
+   node hardware/desk.mjs
    ```
 
-1. Connect the board by USB, open Arduino App Lab, and wait for the board's logo to finish (20 to 30 seconds). It must be on Wi-Fi.
-2. Create a new app called Ransom Elf. Copy in the contents of `hardware/board/python/main.py`, `hardware/board/sketch/sketch.ino` and `hardware/board/sketch/sketch.yaml`. No bricks are needed.
-3. Open https://ransom-elf-caoge.sprites.app/?board on the laptop. A code of eight characters appears at the top left. Keep that tab open and in front.
-4. In `main.py`, put the code between the quotes of `CODE = ""` and press Run. He says ASKING, then opens his eyes.
-5. Hold the button for one second to end the demo. He says ENDING, then ASKED, and ENDED once the page has really ended it. In normal mode that can take up to ten minutes; while filming, about ten seconds.
+2. Connect the board by USB, open Arduino App Lab, and wait for the board's logo to finish (20 to 30 seconds). It must be on the same Wi-Fi as your computer.
+3. Create a new app called Ransom Elf. Copy in the contents of `hardware/board/python/main.py`, `hardware/board/sketch/sketch.ino` and `hardware/board/sketch/sketch.yaml`. No bricks are needed.
+4. Open http://127.0.0.1:5305 on the computer. A code of eight characters appears at the top left. Keep that tab open and in front. This session uses his scripted answers, and the label says so.
+5. In `main.py`, put the code between the quotes of `CODE = ""` and the address from step 1 between the quotes of `ELF = ""`. Press Run. He says ASKING, then opens his eyes.
+6. Hold the button for one second to end the demo. He says ENDING, then ASKED, and ENDED once the page has really ended it. In normal mode that can take up to ten minutes; while filming, about ten seconds.
+7. When you have finished, press Ctrl+C in the PowerShell window. Nothing keeps running.
 
 A code dies 12 minutes after its tab closes, or after three hours. Then he says NO DEMO and stops asking. Open the page again, change the code, press Run.
 
 ## Filming
 
-Open `/?board=film` instead of `/?board`, then pair as above. Checks are 5 seconds apart for the first ten minutes, then drop back to five minutes by themselves. For another ten minutes, reload the page and use the new code. Do not show the code on camera: until it expires, anybody who has it could change the pretend numbers or end your demo.
-
-Why five minutes normally: ELF sleeps after 30 seconds without a visitor. The page and the board each call every five minutes, so at worst they keep it awake about a fifth of the time. Filming keeps it awake all the time.
+Start it with `node hardware/desk.mjs film`, then pair as above. Checks are 5 seconds apart for the first ten minutes, then drop back to five minutes by themselves. For another ten minutes, reload the page and use the new code. Other people on the same Wi-Fi can reach only the two questions the board asks, and only with the code, so keep the code off camera.
 
 ## What he shows
 
@@ -57,22 +55,22 @@ Why five minutes normally: ELF sleeps after 30 seconds without a visitor. The pa
 | Dim, calm eyes, no words, no red light | The page gave its serious reply. He stays quiet until you pair again |
 | Red light | Flashes faster at 6 hours, 1 hour, 10 minutes and 1 minute before midnight. Never above 3 flashes a second |
 | OLD NEWS | The last news is over 11 minutes old, or midnight passed and the page has not said what happened |
-| NO ANSWER | ELF did not answer or refused. He tries again after 30 seconds, three times, then every five minutes |
+| NO ANSWER | Your computer did not answer or refused. He tries again after 30 seconds, three times, then every five minutes |
 | NO CODE, NO DEMO | No code typed in, or the code has expired |
-| NOT SENT | The button could not reach ELF. Use QUIT on the page |
+| NOT SENT | The button could not reach your computer. Use QUIT on the page |
 | Dim cross | The Python program has stopped |
 
 ## Nothing happens? Look here first
 
 1. Only a dim cross: read the Python tab in App Lab. Press Run again.
 2. `MsgPack.h: No such file` when compiling: the library list in `sketch.yaml` did not get copied.
-3. NO ANSWER: does the board have internet? He also says this while the route from step 0 is not live.
+3. NO ANSWER: is `node hardware/desk.mjs` still running, is the board on the same Wi-Fi, is the address in `ELF` right, and did Windows allow Node.js on this network? Some office networks do not let devices talk to each other: use a phone hotspot.
 4. Letters smear or crawl: change `SCROLL` near the top of `main.py`.
 5. Outside LED dark but the small one flashes: turn the LED round.
 
 ## Not tested
 
-The sketch on a board or in a compiler. Frames over the Bridge at up to 25 a second. Brightness and readability of the real lights (they are blue, and brighter than a screen). The wiring. The button's bounce. HTTPS from the board to the live ELF.
+The sketch on a board or in a compiler. Frames over the Bridge at up to 25 a second. Brightness and readability of the real lights (they are blue, and brighter than a screen). The wiring. The button's bounce. The way from the board to your computer over Wi-Fi.
 
 ## Checked in official sources, and guessed
 

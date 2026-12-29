@@ -9,7 +9,7 @@ html, body { height: 100%; background: #050404; overflow: hidden; overscroll-beh
 
 /* Real buttons laid over the props: this is what the keyboard, touch and screen readers use. */
 #props button { position: fixed; background: none; border: 0; padding: 0; cursor: pointer; color: transparent; font: 700 15px "Courier New", monospace; -webkit-tap-highlight-color: transparent; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
-#props button span { position: absolute; left: 50%; bottom: calc(100% + 2px); transform: translateX(-50%) rotate(-2deg); max-width: 60vw; width: max-content; background: #f3ead2; color: #17110f; padding: 5px 10px; box-shadow: 0 3px 8px #000a; opacity: 0; pointer-events: none; }
+#props button span { position: absolute; left: 50%; bottom: calc(100% + 2px); transform: translateX(calc(-50% + var(--dx, 0px))) rotate(-2deg); max-width: 60vw; width: max-content; background: #f3ead2; color: #17110f; padding: 5px 10px; box-shadow: 0 3px 8px #000a; opacity: 0; pointer-events: none; }
 #props button.under span { bottom: auto; top: 4px; }
 #props button:hover span, #props button:focus-visible span { opacity: 1; }
 #props button:focus-visible { outline: 4px dashed #ffd9a0; outline-offset: 2px; border-radius: 10px; }
@@ -31,17 +31,20 @@ html, body { height: 100%; background: #050404; overflow: hidden; overscroll-beh
 @media (prefers-reduced-motion: reduce) { #load p { animation: none; } }
 
 /* What Fly answered when the bolt cutters were used. */
-#cut { position: fixed; right: 1.5vw; top: 40%; transform: translateY(-50%) rotate(-1.2deg); width: min(30vw, 440px); min-width: 330px; max-height: calc(100% - var(--strip) - 16px); overflow: auto; padding: 16px 22px 18px; background: #f3ead2; color: #17110f; box-shadow: 0 10px 40px #000d; font: 700 15px/1.4 "Courier New", monospace; z-index: 2; }
-#cut[hidden] { display: none; }
-#cut h2 { display: inline-block; margin-bottom: 10px; padding: 0 12px; border: 6px solid #b3231d; color: #b3231d; font: 900 44px/1.25 Impact, sans-serif; letter-spacing: 3px; transform: rotate(-2deg); }
-#cut dl { margin-bottom: 10px; }
-#cut dt { color: #7a2c22; }
-#cut dd { overflow-wrap: anywhere; margin-bottom: 6px; }
-#cut p { margin-bottom: 12px; }
-#cut a { color: #17110f; margin-right: 14px; }
-#cut button { font: 900 17px Impact, sans-serif; letter-spacing: 1px; background: #b3231d; color: #fff3d8; border: 0; padding: 8px 18px; cursor: pointer; }
-#cut button:focus-visible, #cut a:focus-visible { outline: 3px solid #17110f; outline-offset: 3px; }
-@media (max-width: 700px) { #cut { right: 3vw; left: 3vw; top: 8px; transform: rotate(-.6deg); width: auto; min-width: 0; padding: 8px 14px 10px; font-size: 12px; line-height: 1.25; } #cut h2 { font-size: 24px; border-width: 4px; margin-bottom: 4px; } #cut p { margin-bottom: 6px; } #cut dl { margin-bottom: 4px; } #cut dd { margin-bottom: 2px; } }
+:is(#cut, #ask) { position: fixed; right: 1.5vw; top: 40%; transform: translateY(-50%) rotate(-1.2deg); width: min(30vw, 440px); min-width: 330px; max-height: calc(100% - var(--strip) - 16px); overflow: auto; padding: 16px 22px 18px; background: #f3ead2; color: #17110f; box-shadow: 0 10px 40px #000d; font: 700 15px/1.4 "Courier New", monospace; z-index: 2; }
+:is(#cut, #ask)[hidden] { display: none; }
+:is(#cut, #ask) h2 { display: inline-block; margin-bottom: 10px; padding: 0 12px; border: 6px solid #b3231d; color: #b3231d; font: 900 44px/1.25 Impact, sans-serif; letter-spacing: 3px; transform: rotate(-2deg); }
+:is(#cut, #ask) dl { margin-bottom: 10px; }
+:is(#cut, #ask) dt { color: #7a2c22; }
+:is(#cut, #ask) dd { overflow-wrap: anywhere; margin-bottom: 6px; }
+:is(#cut, #ask) p { margin-bottom: 12px; }
+:is(#cut, #ask) a { display: block; width: fit-content; color: #17110f; margin-bottom: 18px; padding: 4px 0; }
+#ask h2 { font-size: 27px; border-width: 4px; }
+#ask button { margin: 0 10px 8px 0; }
+#ask:focus { outline: none; }
+:is(#cut, #ask) button { font: 900 17px Impact, sans-serif; letter-spacing: 1px; background: #b3231d; color: #fff3d8; border: 0; padding: 8px 18px; cursor: pointer; }
+:is(#cut, #ask) button:focus-visible, #cut a:focus-visible { outline: 3px solid #17110f; outline-offset: 3px; }
+@media (max-width: 700px) { :is(#cut, #ask) { right: 3vw; left: 3vw; top: 42px; transform: rotate(-.6deg); width: auto; min-width: 0; padding: 8px 14px 10px; font-size: 12px; line-height: 1.25; } :is(#cut, #ask) h2 { font-size: 24px; border-width: 4px; margin-bottom: 4px; } :is(#cut, #ask) p { margin-bottom: 6px; } :is(#cut, #ask) dl { margin-bottom: 4px; } :is(#cut, #ask) dd { margin-bottom: 2px; } }
 
 /* The text version. */
 body.plain { overflow: auto; height: auto; }
@@ -90,15 +93,16 @@ body.plain { overflow: auto; height: auto; }
 :root:not(.old-ui) #slip::before { content: ""; position: absolute; left: -12px; right: -12px; top: -10px; height: 16px; border-radius: 8px; background: linear-gradient(90deg, #b88c48 0 14px, #0000 14px calc(100% - 14px), #b88c48 calc(100% - 14px)), linear-gradient(#4a4348, #1b1719 55%, #0d0a0b); box-shadow: 0 3px 6px #0009; pointer-events: none; }
 :root:not(.old-ui) #slip label { color: #7a2220; }
 :root:not(.old-ui) :is(#slip, #plain form) input { border-bottom: 2px solid #1c1210; caret-color: #8f1d1f; }
-:root:not(.old-ui) :is(#slip, #cut, #plain) button { font: 700 16px/1.2 "Courier New", monospace; letter-spacing: 0; background: #8f1d1f; color: #fff3e0; padding: 11px 18px; border-radius: 3px; outline: 1.5px dashed #ffd9a08c; outline-offset: -5px; box-shadow: 0 2px 0 #4c0d10, 0 4px 9px #0007; transform: none; }
-:root:not(.old-ui) :is(#slip, #cut) button:focus-visible { outline: 3px solid #1c1210; outline-offset: 3px; }
+:root:not(.old-ui) :is(#slip, #cut, #ask, #plain) button { font: 700 16px/1.2 "Courier New", monospace; letter-spacing: 0; background: #8f1d1f; color: #fff3e0; padding: 11px 18px; border-radius: 3px; outline: 1.5px dashed #ffd9a08c; outline-offset: -5px; box-shadow: 0 2px 0 #4c0d10, 0 4px 9px #0007; transform: none; }
+:root:not(.old-ui) :is(#slip, #cut, #ask) button:focus-visible { outline: 3px solid #1c1210; outline-offset: 3px; }
 :root:not(.old-ui) #plain button:focus-visible { outline: 3px solid #ffd9a0; outline-offset: 3px; }
-:root:not(.old-ui) #cut { background: #ecdfca; border-radius: 3px; outline: 1.5px dashed #8f2a2a; outline-offset: -8px; padding: 22px 28px 22px; }
-:root:not(.old-ui) #cut h2 { border-color: #9c1f1c; color: #9c1f1c; }
+:root:not(.old-ui) :is(#cut, #ask) { background: #ecdfca; border-radius: 3px; outline: 1.5px dashed #8f2a2a; outline-offset: -8px; padding: 22px 28px 22px; }
+:root:not(.old-ui) :is(#cut, #ask) h2 { border-color: #9c1f1c; color: #9c1f1c; }
 @media (max-width: 700px) {
   :root:not(.old-ui) :is(#props button span, #mock) { font-size: 12px; padding: 7px 12px; }
   :root:not(.old-ui) #mock { font-size: 11px; padding: 4px 10px; top: max(6px, env(safe-area-inset-top)); outline-offset: -3px; } /* clear of the EXCUSES sign */
-  :root:not(.old-ui) #cut { padding: 14px 20px; }
+  :root:not(.old-ui) :is(#cut, #ask) { padding: 14px 20px; max-height: calc(100% - var(--strip) - 50px); }
+  #ask h2 { font-size: 20px; }
   :root:not(.old-ui) #slip { padding: 14px 18px calc(6px + env(safe-area-inset-bottom)); gap: 4px 8px; } :root:not(.old-ui) #slip::before { left: 0; right: 0; top: 0; height: 9px; border-radius: 0; } /* low enough to leave the word QUIT in sight */
   :root:not(.old-ui) #slip label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } :root:not(.old-ui) #slip small { line-height: 1.15; } :root:not(.old-ui) #slip input::placeholder { color: #5a4632; font-size: 15px; }
 }

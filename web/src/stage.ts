@@ -54,9 +54,10 @@ if (!LITE) {
   composer.addPass(new RenderPass(room.scene, camera));
   composer.addPass(bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), ...(on('grade') ? [0.34, 0.55, 1.05] : [0.38, 0.7, 1.0]) as [number, number, number]));
   film = new ShaderPass({
-    uniforms: { tDiffuse: { value: null }, time: { value: 0 } }, vertexShader: 'varying vec2 u; void main(){u=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-    fragmentShader: `uniform sampler2D tDiffuse; uniform float time; varying vec2 u; float h(vec2 p){p=fract(p*vec2(443.897,441.423));p+=dot(p,p.yx+19.19);return fract((p.x+p.y)*p.x);}
+    uniforms: { tDiffuse: { value: null }, time: { value: 0 }, px: { value: new THREE.Vector2() }, sharp: { value: 0 } }, vertexShader: 'varying vec2 u; void main(){u=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+    fragmentShader: `uniform sampler2D tDiffuse; uniform float time, sharp; uniform vec2 px; varying vec2 u; float h(vec2 p){p=fract(p*vec2(443.897,441.423));p+=dot(p,p.yx+19.19);return fract((p.x+p.y)*p.x);}
       void main(){ vec2 c=u-.5; float r=dot(c,c); vec3 v; v.r=texture2D(tDiffuse,u+c*r*.006).r; v.g=texture2D(tDiffuse,u).g; v.b=texture2D(tDiffuse,u-c*r*.006).b;
+        vec3 d=v-.25*(texture2D(tDiffuse,u+vec2(px.x,0.)).rgb+texture2D(tDiffuse,u-vec2(px.x,0.)).rgb+texture2D(tDiffuse,u+vec2(0.,px.y)).rgb+texture2D(tDiffuse,u-vec2(0.,px.y)).rgb); v=max(v+clamp(d,-.12,.12)*sharp,0.); // fewer pixels, crisper edges
         gl_FragColor=vec4(v,1.);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
@@ -78,7 +79,7 @@ function resize() {
   const w = innerWidth, h = vh(), a = w / h; tall = a < 0.85;
   camera.aspect = a; camera.fov = tall ? 38 : 34;
   if (tall) { base.set(0, 7.6, 17.6 * Math.max(1, 0.5 / a)); look.set(0, 2.95, 0.6); } else { base.set(0, 3.8, 14.1 * Math.max(1, 1.72 / a)); look.set(0, 2.55, 0); }
-  camera.updateProjectionMatrix(); renderer.setPixelRatio(dpr); renderer.setSize(w, h, false); composer?.setPixelRatio(dpr); composer?.setSize(w, h); bloom?.setSize(w * dpr / 2, h * dpr / 2); room.layout(tall); dirty = true;
+  camera.updateProjectionMatrix(); renderer.setPixelRatio(dpr); renderer.setSize(w, h, false); if (film) { film.uniforms.px.value.set(1 / (w * dpr), 1 / (h * dpr)); film.uniforms.sharp.value = clamp(1.6 - dpr, 0.35, 0.8); } composer?.setPixelRatio(dpr); composer?.setSize(w, h); bloom?.setSize(w * dpr / 2, h * dpr / 2); room.layout(tall); dirty = true;
 }
 let dirty = true;
 addEventListener('resize', resize);
@@ -93,7 +94,7 @@ const props: Prop[] = [], holder = document.querySelector('#props')!;
 export function prop(o: THREE.Object3D, label: string, act: (() => void) | null, under = false) {
   const b = document.createElement('button'); b.type = 'button'; const s = document.createElement('span'); s.textContent = label; b.append(s); if (under) b.className = 'under';
   if (act) b.addEventListener('click', act); holder.append(b); props.push({ b, o, box: new THREE.Box3() }); dirty = true;
-  return Object.assign(b, { say: (t: string) => { s.textContent = t; }, gone: () => { b.remove(); props.splice(props.findIndex(p => p.b === b), 1); } });
+  return Object.assign(b, { say: (t: string) => { s.textContent = t; dirty = true; }, gone: () => { b.remove(); props.splice(props.findIndex(p => p.b === b), 1); } });
 }
 const v = new THREE.Vector3(), LOW = new THREE.Vector3(0, -0.4, 0);
 function place() {
@@ -104,6 +105,10 @@ function place() {
     if (tall && p.b.classList.contains('stay')) y0 = Math.max(y0, Math.min(dial, y1 - 60)); // on a phone QUIT's glass stands in front of the red phone: the dial is the phone's, the lever and its base are QUIT's
     const w = Math.max(44, x1 - x0), h = Math.max(24, y1 - y0); Object.assign(p.b.style, { left: x0 + 'px', top: y0 + 'px', width: w + 'px', height: h + 'px' });
   }
+  // a label stays inside the window, and never lies over QUIT
+  const quit = props.find(p => p.b.classList.contains('stay'))?.b.getBoundingClientRect();
+  for (const { b } of props) { const o = b.getBoundingClientRect(); if (!tall && quit && o.left < quit.left && o.right > quit.left && o.top < quit.bottom && o.bottom > quit.top) b.style.width = quit.left - o.left - 6 + 'px'; const s = b.firstElementChild as HTMLElement; s.style.setProperty('--dx', '0px'); const r = s.getBoundingClientRect(); if (!r.width) continue; const fit = (x: number) => clamp(x, 6, Math.max(6, innerWidth - r.width - 6)); let x = fit(r.left); const hits = (x: number) => !!quit && !b.classList.contains('stay') && x < quit.right && x + r.width > quit.left && r.top < quit.bottom && r.bottom > quit.top;
+    if (hits(x)) x = [fit(quit!.right + 4), fit(quit!.left - r.width - 4)].filter(q => !hits(q)).sort((p, q) => Math.abs(p - r.left) - Math.abs(q - r.left))[0] ?? x; s.style.setProperty('--dx', x - r.left + 'px'); }
 }
 export const moved = () => { dirty = true; };
 /** Only these buttons work; the rest are not in the scene. Null brings them all back. */
