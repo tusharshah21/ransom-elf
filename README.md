@@ -58,7 +58,7 @@ If one fails, a scripted line, word matching or a mumble takes over, and the lab
 - **An old checkpoint of VAULT, the witness link and the file in Box together open the photo.** It takes all three.
 - **You have to trust the page.** A dishonest operator of VAULT could serve a changed page that leaks the key. That is true of any encryption done in a web page.
 - **After QUIT, the unreadable file stays in Box** until the owner deletes it. If VAULT stops answering, [docs/EMERGENCY-QUIT.md](docs/EMERGENCY-QUIT.md) shows how to quit without it.
-- **He is sometimes wrong about repeats.** On 30 new pairs of excuses he got 26 right. He missed one repeat and called three new excuses old.
+- **He is sometimes wrong about repeats.** On the latest 30 new pairs of excuses he got 24 right. He called two new excuses old, missed two repeats, and twice gave a plain answer without judging. On 30 other pairs the day before he got 26 right, with three false accusations and one missed repeat.
 - **He can be slow.** In 20 tries on the live page his first real words took a median of 2.1 seconds and at worst 6.1. The backup Gemini model was in use, and in 4 of the 20 it did not answer and he used a scripted line.
 - **The first visitor in a while waits a little.** The site sleeps when nobody is there. Waking it took about 2.5 seconds in our tests, and once almost 9.
 - **The spoken tests used synthetic voices.** No real person's voice and no real phone has been tested yet.

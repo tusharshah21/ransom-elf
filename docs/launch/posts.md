@@ -71,7 +71,7 @@ I ran 59 checks on it, 49 of them as root inside the elf's machine. All came out
 
 What it does not do well yet:
 
-- He recognised repeated excuses correctly in 26 of 30 new test pairs. Three of the four mistakes were new excuses that he called old.
+- He judged 50 of 60 new test pairs correctly (26 of 30, then 24 of 30 a day later). Five of the ten mistakes were new excuses that he called old.
 - His first real words took a median of 2.1 seconds over 20 tries, and 6.1 at worst.
 - My spoken tests used synthetic voices, so real accents are untested.
 - If the free AI quota runs out he uses scripted lines, and the corner label says MOCK.
