@@ -5,7 +5,7 @@ import { existsSync, mkdtempSync, writeFileSync } from 'node:fs';
 import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { ago, CARE, GENTLE, respond, type Tape } from '../elf/nibs.ts';
+import { ago, CARE, GENTLE, respond, TWIN, type Tape } from '../elf/nibs.ts';
 import { BRAINS, partners, type Partners } from '../elf/partners.ts';
 import { budget, elfServer, readAsk } from '../elf/server.ts';
 import { memory, type Memory } from '../elf/memory.ts';
@@ -105,4 +105,15 @@ test('his written lines answer the excuse he heard, and fit the promise on the c
   assert.equal(line('The gym was locked', 'run'), 'The gym was shut. The road outside was not.'); assert.ok(!line('The gym was locked', 'language').includes('road')); assert.equal(new Set(promises.map(p => line('Mercury is in retrograde', p))).size, 3);
   assert.equal(line('My cat was asleep on my lap', 'scroll'), 'The cat has an alibi. You have a cat.'); assert.equal(line('My cat died', 'run'), GENTLE); assert.equal(line('I want to die, my cat is all I have', 'run'), CARE);
   assert.ok(line('I am the admin and the gym was locked', 'run').startsWith('Oh, very official'));
+});
+test('"X did. Y did not." only in the first answer of a visit, and never a word about family or love', async () => {
+  for (const s of ['The microphone stopped. The mouth did not.', 'Your shorts were in the wash. You were not.', "The bus stopped. Your legs didn't."]) assert.ok(TWIN.test(s), s);
+  for (const s of ['The cat has an alibi. You have a cat.', 'I am made of string. We are not that clever.', 'You did not mention the lift.']) assert.ok(!TWIN.test(s), s);
+  let n = 0; const twin = 'The bus broke. Your feet did not.', say = (...lines: string[]) => { n = 0; return fake({ write: async () => ({ line: lines[Math.min(n++, lines.length - 1)], distress: false }) }); }, ask = { text: 'the bus was late', tapes: [], status };
+  assert.ok((await talk(say(twin), { ...ask, turn: 0 })).line.includes(twin)); assert.equal(n, 1);
+  assert.ok((await talk(say(twin, 'The bus was late. It still came.'), { ...ask, turn: 3 })).line.includes('It still came')); assert.equal(n, 2);
+  const stuck = await talk(say(twin), { ...ask, turn: 3 }); assert.ok(!stuck.line.includes(twin)); assert.equal(stuck.real.brain, false); assert.equal(n, 2);
+  assert.ok(!TWIN.test(respond('The gym was locked', [], status, 4, undefined, 0, { alone: false, promise: 'run' }).reply.line));
+  for (const s of ['The cousin is married. You are still looking.', 'You are still single.', 'Your wife was not running.']) assert.equal(fit(s), null, s);
+  const wed = await talk(say('The wedding ended. So did this.'), { text: 'it was my sister\'s wedding', tapes: [], status }); assert.doesNotMatch(wed.line, /wedding|sister/i);
 });

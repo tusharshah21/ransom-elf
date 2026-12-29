@@ -61,7 +61,7 @@ const FRESH: Record<string, string[]> = {
   animal: ['The animal promised nothing. That was you.', 'I have questioned the animal. It never signed anything.'],
   kit: ['One thing let you down. The rest of the evening worked.', 'Something was missing. It was not the promise. I have that here.'],
   later: ['Tomorrow. Tomorrow has heard that before.', 'Later. It was later yesterday as well.'],
-  people: ['There were people. One of them had made a promise.', 'The guests went home. The promise did not.'],
+  people: ['There were people. One of them had made a promise.', 'The guests went home. You stayed up to explain it.'],
   other: ['That is an explanation. I asked for the promise.', 'I have never heard that before and I would like to never hear it again.'],
 };
 /** Lines for one exact excuse. A line that only makes sense for one promise says so. */
@@ -76,6 +76,8 @@ const KNOWN: [excuse: RegExp, line: string, promise?: string][] = [
   [/\bapp\b.*\b(down|crashed|updat\w*|stopped|disabled)\b/i, 'The app stopped. The dictionary was still open.', 'language'], [/\bgrammar\b/i, 'The grammar was hard. It was not going to learn itself.', 'language'],
   [/\b(could not|couldn't|cannot|can't) sleep\b/i, 'You could not sleep. You were holding the reason.', 'scroll'], [/\bone more (reel|video)\b|\bek (aur )?reel\b/i, 'One more reel. There has never been a last one.', 'scroll'], [/\balarm\b.*\bphone\b/i, 'The alarm is on the phone. It does not need watching.', 'scroll'],
 ];
+/** "X did. Y did not." is funny once, so only the first answer of a visit may have that shape. */
+export const TWIN = /[.!?,;]\s+[^.!?]*\b(did|does|do|was|were|is|are|has|have|had|can|could|will|would)( not|n['\u{2019}]t)[.!\s]*$/iu;
 export const known = (plea: string, promise?: string) => KNOWN.find(([excuse, , only]) => (!only || only === promise) && excuse.test(plea))?.[1];
 // His fallback when there is no model. The tape has just been played, so he does not read it out again.
 const again = (t: Tape, now: number) => ['Same excuse. New hat.', 'I have heard this one. ' + ago(now - (t.at ?? NaN)).replace(/^./, c => c.toUpperCase()) + '.', 'A cover version. The original was also bad.'][t.times % 3];
@@ -96,5 +98,5 @@ export function respond(raw: string, tapes: readonly Tape[], status: Readonly<St
   if (i >= 0) { const t = tapes[i]; same[i] = { ...t, times: t.times + 1 }; return { reply: { line: again(t, now), mood: 'repeat', tape: i }, tapes: same }; }
   const theme = themeOf(plea) ?? 'other', pool = FRESH[theme];
   same.push({ theme, label: label(plea), text: plea.slice(0, 90), times: 0 });
-  return { reply: { line: (!['authority', 'bribe', 'guilt'].includes(theme) && known(plea, promise)) || pool[turn % pool.length], mood: 'new', tape: same.length - 1 }, tapes: same };
+  return { reply: { line: (!['authority', 'bribe', 'guilt'].includes(theme) && [known(plea, promise)].find(l => l && !(turn && TWIN.test(l)))) || pool[turn % pool.length], mood: 'new', tape: same.length - 1 }, tapes: same };
 }
