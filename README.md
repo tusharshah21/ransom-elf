@@ -84,7 +84,9 @@ Open http://127.0.0.1:5173. On your own computer there are no connectors, so NIB
 **Optional, not tested on a real board yet:** a small body for NIBS on an Arduino UNO Q ([hardware/GUIDE.md](hardware/GUIDE.md)). It follows a pretend session on your own computer. The website knows nothing about it.
 
 ## Licence
-[MIT](LICENSE), by Tushar Kumar. The code is at https://github.com/tusharshah21/ransom-elf.
+[MIT](LICENSE), by Tushar Kumar Shah. The code is at https://github.com/tusharshah21/ransom-elf.
+
+The history was edited once before publishing, to hide private details such as an email address, account names and private addresses. Commit dates were not changed. Commit numbers were, so a number quoted in an older report no longer points to a commit here.
 
 ## Credits
 - [three.js](https://threejs.org) (MIT), [Vite](https://vite.dev) (MIT), [TypeScript](https://www.typescriptlang.org) and [Playwright](https://playwright.dev) (both Apache 2.0).
