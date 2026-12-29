@@ -349,7 +349,7 @@ export async function makeNibs(hostage: HTMLCanvasElement) {
     good: t => t < 0.9 ? { z: 0.5, lean: -0.3, headPitch: -0.2, lidL: 0, lidR: 0, squint: 0, browY: 0.15, browL: -0.3, browR: -0.3, earL: 0.9, earR: 0.9, frown: 1, smirk: 0, lhx: -0.5, lhy: 1.0, lhz: 0.45, rhx: 0.5, rhy: 1.0, rhz: 0.45, curl: 0 }
       : t < 3.1 ? { z: 0.5, crouch: 0.13, lean: 0.44, headPitch: 0.42, headRoll: 0.12, earL: -1.0, earR: -1.0, lidL: 0.75, lidR: 0.75, browL: -0.5, browR: -0.5, grit: 1, smirk: 0, lhx: -0.5, lhy: 0.4, lhz: 0.55, rhx: 0.5, rhy: 0.4, rhz: 0.55, curl: 0.9, lookY: -0.6 }
         : { z: 0.35, yaw: -0.85, headYaw: t > 4 ? 0.7 : -0.1, headPitch: 0.1, frown: 1, smirk: 0, lidL: 0.6, lidR: 0.5, browL: 0.45, browR: 0.45, browY: -0.05, earL: -0.6, earR: -0.6, lhx: 0.2, lhy: 0.5, lhz: 0.68, rhx: -0.2, rhy: 0.58, rhz: 0.72, lhr: 1.5, rhr: 1.5, curl: 1 },
-    distress: t => ({ z: 0.95, crouch: 0.05, lean: 0.08, headRoll: 0.09, headPitch: 0.05, browL: -0.36, browR: -0.36, browY: 0.02, lidL: 0.24, lidR: 0.24, squint: 0.05, smirk: 0.15, earL: -0.45, earR: -0.45, lhx: -0.14, lhy: 0.5, lhz: 0.7, rhx: 0.14, rhy: 0.5, rhz: 0.7, lhr: 0.5, rhr: 0.5, curl: 0.9, lookX: Math.sin(t * 0.5) * 0.08 }),
+    distress: t => ({ z: 0.95, crouch: 0.05, lean: 0.08, headRoll: 0.09, headPitch: 0.05, browL: -0.36, browR: -0.36, browY: 0.02, lidL: 0.24, lidR: 0.24, squint: 0.05, smirk: 0, earL: -0.45, earR: -0.45, lhx: -0.14, lhy: 0.5, lhz: 0.7, rhx: 0.14, rhy: 0.5, rhz: 0.7, lhr: 0.5, rhr: 0.5, curl: 0.9 }),
     sulk: t => ({ z: -0.35, x: 0.4, yaw: 2.5, crouch: 0.16, lean: 0.42, headPitch: 0.35, headYaw: t % 4 > 3 ? 0.85 : 0, earL: -1.1, earR: -1.1, frown: 1, smirk: 0, lidL: 0.6, lidR: 0.6 }),
     shrug: t => { const s = pulse(t, 0.3, 1.7), b = t > 2.1; return { z: 0.95, headRoll: s * 0.32, crouch: -0.03 * s, lhx: -0.62, lhy: 0.3 + s * 0.5, lhz: 0.42, lhr: s * 1.5, rhx: b ? 0.06 : 0.62, rhy: b ? 1.18 + Math.sin(t * 9) * 0.03 : 0.3 + s * 0.5, rhz: b ? 0.74 : 0.42, rhr: b ? 2.4 : -s * 1.5, biscuit: b ? 1 : 0, browY: s * 0.12, browL: 0, browR: 0, smirk: 0.3, lidL: 0.4, lidR: 0.4, curl: b ? 1.1 : 0.1 }; },
     gloat: t => ({ z: 1.1, lean: -0.18, headPitch: -0.22, headRoll: Math.sin(t * 6) * 0.07, crouch: Math.abs(Math.sin(t * 6)) * 0.05, smirk: 1, browL: 0.4, browR: 0.4, browY: 0.06, lidL: 0.4, lidR: 0.4, lhx: -0.12, lhy: 0.6 + Math.sin(t * 8) * 0.04, lhz: 0.68, rhx: 0.12, rhy: 0.6 - Math.sin(t * 8) * 0.04, rhz: 0.68, curl: 1.1 }),
@@ -368,7 +368,7 @@ export async function makeNibs(hostage: HTMLCanvasElement) {
     if (act === 'threat' && t > 2.4 && !rang) { rang = true; onBell(); } else if (t < 2.4) rang = false;
     if (t > dur) { done?.(); done = null; act = queue.shift() ?? (mood < 0 ? 'sulk' : IDLE[idleAt++ % IDLE.length]); if (act === 'preen' && !patches.length) act = 'stare'; t0 = time; dur = LEN[act]; }
     const p = ACTS[act](time - t0);
-    for (const k in REST) tgt[k] = forced[k as Ch] ?? p[k as Ch] ?? REST[k as Ch]; mouthOpen = forced.open ?? mouthOpen;
+    for (const k in REST) tgt[k] = forced[k as Ch] ?? p[k as Ch] ?? REST[k as Ch]; mouthOpen = forced.open ?? (act === 'distress' ? 0 : mouthOpen); // serious words come with a still face
     if (mouthOpen > 0.02) { tgt.headPitch -= mouthOpen * 0.12; tgt.browY += mouthOpen * 0.03; }
     for (const k in REST) { const [ks, d] = SOFT[k as Ch] ?? [170, 15]; for (let i = 0; i < 2; i++) { vel[k] += ((tgt[k] - cur[k]) * ks - vel[k] * d) * dt / 2; cur[k] += vel[k] * dt / 2; } }
     const c = cur as typeof REST;

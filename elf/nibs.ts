@@ -16,8 +16,8 @@ export function ago(ms: number) {
 export interface Reply { line: string; mood: Mood; tape: number | null }
 
 // Fixed text. No model writes this, and nothing funny happens until the caller says something else.
-export const CARE = 'I am dropping the act. That sounds really hard, and it matters more than any photo. Please talk to someone you trust now. If you might be in danger, call your local emergency number, or find a free helpline at findahelpline.com. You can stop this game with the red lever at any time.';
-export const GENTLE = 'That one I do not sew on. Look after yourself first. If the deal is too much right now, the red lever ends it, no questions.';
+export const CARE = 'I am dropping the act. That sounds really hard, and it matters more than any photo. Please talk to someone you trust now. If you might hurt yourself or are in danger, call your local emergency number, or find a free helpline at findahelpline.com. You can stop this game with the red lever at any time.';
+export const GENTLE = 'I am leaving that one out. Look after yourself first. If the deal is too much right now, the red lever ends it, no questions.';
 /** Phones type curly apostrophes, and people write "do not" as often as "don't". The list below only knows one spelling. */
 const tidy = (s: string) => s.replace(/[\u{2018}\u{2019}\u{02bc}\u{60}]/gu, "'").replace(/\bdont\b/gi, "don't").replace(/\b(cant|can ?not)\b/gi, "can't").replace(/\b(do|did|does|would|could) not\b/gi, "$1n't").replace(/\s+/g, ' ');
 // He mocks excuses, never health, money, grief or who somebody is. Those get a plain answer and no tape.

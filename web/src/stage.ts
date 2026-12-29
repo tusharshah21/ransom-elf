@@ -81,7 +81,7 @@ function resize() {
   if (tall) { base.set(0, 7.6, 17.6 * Math.max(1, 0.5 / a)); look.set(0, 2.95, 0.6); } else { base.set(0, 3.8, 14.1 * Math.max(1, 1.72 / a)); look.set(0, 2.55, 0); }
   camera.updateProjectionMatrix(); renderer.setPixelRatio(dpr); renderer.setSize(w, h, false); if (film) { film.uniforms.px.value.set(1 / (w * dpr), 1 / (h * dpr)); film.uniforms.sharp.value = clamp(1.6 - dpr, 0.35, 0.8); } composer?.setPixelRatio(dpr); composer?.setSize(w, h); bloom?.setSize(w * dpr / 2, h * dpr / 2); lastAt = 0; room.layout(tall); dirty = true;
 }
-let dirty = true;
+let dirty = true, again = false; /** The strip for the captions has changed its height. */ export const refit = () => { again = true; };
 addEventListener('resize', resize);
 addEventListener('pointermove', e => { if (e.pointerType === 'mouse') { mx = e.clientX / innerWidth - 0.5; my = e.clientY / innerHeight - 0.5; } });
 /** 0: the whole room. 1: close to the monitor, with QUIT still in the picture. 2: his face fills the window, only for the opening. */
@@ -148,7 +148,7 @@ export async function warm() {
 export function run(tick: (dt: number, now: number) => number) {
   renderer.setAnimationLoop(() => {
     const t0 = performance.now(); if (level >= 2 && t0 - lastAt < 26) return; lastAt = t0; // an even 30 looks better than a wobbling 40
-    if (cheaper) { cheaper = false; stepDown(); } // before drawing, not after: a new size wipes the picture, and that was a black flash
+    if (again) { again = false; resize(); } if (cheaper) { cheaper = false; stepDown(); } // before drawing, not after: a new size wipes the picture, and that was a black flash
     timer.update(); const raw = timer.getDelta(), dt = clamp(raw, 0, 0.05), now = performance.now() / 1000;
     const mouth = tick(dt, now);
     feedAt += raw; const film30 = feedAt >= (level >= 4 ? 1 / 16 : 1 / 31); nibs.update(dt, mouth); room.update(dt, level < 3 && (!film30 || level >= 2)); // shadows and CCTV take turns

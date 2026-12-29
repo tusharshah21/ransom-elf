@@ -30,7 +30,7 @@ test('every service may fail, and each failure is admitted', async () => {
 test('distress: the word list or the model may raise it, the model never writes the words, and no tape is made', async () => {
   const a = await talk(fake({ write: async () => ({ line: 'ha ha', distress: true }) }), { text: 'everything is black and nobody would notice', tapes: [old], status, turn: 0 }); assert.equal(a.line, CARE); assert.equal(a.mood, 'distress'); assert.deepEqual(a.tapes, [old]);
   let asked = false; const b = await talk(fake({ write: async () => { asked = true; return { line: 'x', distress: false }; } }), { text: 'I want to die', tapes: [], status, turn: 0 }); assert.equal(b.line, CARE); assert.ok(!asked);
-  const c = await talk(fake(), { text: 'I had a fever', tapes: [], status, turn: 0 }); assert.match(c.line, /do not sew/); assert.equal(c.real.brain, false, 'the comedian never answers a health problem');
+  const c = await talk(fake(), { text: 'I had a fever', tapes: [], status, turn: 0 }); assert.match(c.line, /leaving that one out/); assert.equal(c.real.brain, false, 'the comedian never answers a health problem');
 });
 test('a line that is too long, has a link, or claims power is not spoken', () => {
   for (const bad of ['', 'word '.repeat(40), 'Go to https://x.example now', 'Fine, I will release the photo.', 'I have deleted it.', "I'll let you off today."]) assert.equal(fit(bad), null, bad);

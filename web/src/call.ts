@@ -23,6 +23,11 @@ export const kept = () => !elf.file ? 'Nothing you say is stored.' : LIVE ? 'Sto
 /** The bolt cutters: ELF asks for the hostage's connector. Nothing is sent along. */
 export const breakOut = () => fetch('/api/breakout', { method: 'POST', signal: AbortSignal.timeout(12e3) }).then(async r => { const a = await r.json() as Answered['body']; if (typeof (a.kind === 'refused' ? a.says : a.line) !== 'string') throw new Error('nonsense'); return a; }).catch((): Answered['body'] => elf.cutters ? { kind: 'silent', line: 'ELF did not answer, so nothing was tried and nothing is claimed.' } : { kind: 'none', line: 'There is no lock here to cut. The cutters only work on the real site.' });
 
+/** Puts words on the page. The helpline's address becomes a link that can be tapped; everything else stays plain text. */
+export function write(el: HTMLElement, text: string) {
+  const HELP = 'findahelpline.com', all = document.createElement('span'); text.split(HELP).forEach((s, i) => { if (i) { const a = document.createElement('a'); a.href = 'https://' + HELP; a.target = '_blank'; a.rel = 'noopener noreferrer'; a.textContent = HELP; all.append(a); } all.append(s); }); el.replaceChildren(all);
+}
+
 const to64 = async (b: Blob) => { const u = new Uint8Array(await b.arrayBuffer()); let s = ''; for (let i = 0; i < u.length; i += 8192) s += String.fromCharCode(...u.subarray(i, i + 8192)); return btoa(s); };
 export interface Scene { tapes: Tape[]; status: Status; turn: number; now: number; promise: PromiseId; /** The message before this one was distress. */ after: boolean }
 /** An answer, and his voice, sentence by sentence. Words come back instead of a sound when his voice failed for them; null means there is no more. */
