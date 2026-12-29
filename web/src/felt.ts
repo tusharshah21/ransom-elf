@@ -73,7 +73,7 @@ export function felt(color: THREE.ColorRepresentation, rep = 2, bump = 3) {
 }
 
 /** For paper with words on it: the sharper copy of the texture, and a little light of its own, so it can be read in a dark room. */
-export const crisp = <T extends THREE.MeshStandardMaterial>(m: T) => Object.assign(m, { customProgramCacheKey: () => 'crisp', onBeforeCompile: (s: { fragmentShader: string }) => { s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', THREE.ShaderChunk.map_fragment.replace('texture2D( map, vMapUv )', 'texture2D( map, vMapUv, -0.9 )')).replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += diffuseColor.rgb * 0.05;'); } });
+export const crisp = <T extends THREE.MeshStandardMaterial>(m: T) => Object.assign(m, { customProgramCacheKey: () => 'crisp', onBeforeCompile: (s: { fragmentShader: string }) => { s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', THREE.ShaderChunk.map_fragment.replace('texture2D( map, vMapUv )', 'texture2D( map, vMapUv, -0.9 )')).replace('#include <lights_fragment_begin>', THREE.ShaderChunk.lights_fragment_begin.replace('spotLightShadow.shadowIntensity', 'spotLightShadow.shadowIntensity * 0.4').replace('spotLightShadow.shadowRadius', 'spotLightShadow.shadowRadius * 2.5')) /* the shadow of the television is only a hint on paper that must be read */.replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += diffuseColor.rgb * 0.05;'); } });
 export const paper = (c: HTMLCanvasElement, extra: THREE.MeshStandardMaterialParameters = {}) =>
   new THREE.MeshStandardMaterial({ map: tex(c), color: on('colour') ? '#b2a89e' : '#ffffff' /* paper stays quieter than his face */, roughness: 0.92, ...relief(fibre, 1, 1, 0.6), side: THREE.DoubleSide, ...extra });
 

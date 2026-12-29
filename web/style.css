@@ -22,13 +22,18 @@ html, body { height: 100%; background: #050404; overflow: hidden; overscroll-beh
 #props.moving button:focus-visible { outline-color: transparent; }
 
 /* On screen before any script has run. */
-#load { opacity: .999; /* not quite solid, so that the room behind it is really drawn while its speed is measured */ position: fixed; inset: 0; display: grid; place-content: center; justify-items: center; gap: 14px; padding: 20px; background: #050404; color: var(--say); text-align: center; font: 700 clamp(17px, 1.75vw, 24px)/1.25 "Courier New", monospace; transition: opacity .6s; }
-#load img { width: min(86vw, 640px, 90vh); height: auto; border: 14px solid #54301f; border-radius: 26px; }
-#load p { animation: warm 1.6s ease-in-out infinite alternate; }
+#load { opacity: .999; /* not quite solid, so that the room behind it is really drawn while its speed is measured */ position: fixed; inset: 0 0 var(--strip); display: grid; place-content: center; justify-items: center; gap: 12px; padding: 12px 20px; background: #050404; color: var(--say); text-align: center; font: 700 clamp(17px, 1.75vw, 24px)/1.25 "Courier New", monospace; transition: opacity .6s; }
+#load img { width: min(86vw, 560px, 58vh); height: auto; border: 14px solid #54301f; border-radius: 26px; }
+#load p { max-width: 640px; }
+#load .wait { font-size: 15px; animation: warm 1.6s ease-in-out infinite alternate; }
+#load div { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
+#load button { min-height: 44px; padding: 10px 16px; border: 0; border-top: 5px solid #b3231d; background: #ecdfca; color: #1c1210; /* flat on purpose: a shadow and a tilt held the first picture back by 0.1 s */ font: 700 17px/1.2 "Courier New", monospace; cursor: pointer; touch-action: manipulation; }
+#load button[aria-pressed=true] { background: #8f1d1f; color: #fff3e0; border-top-color: #ffd9a0; }
+#load button:focus-visible { outline: 4px dashed #ffd9a0; outline-offset: 3px; }
 #load a { color: #f3ead2; font-size: 15px; }
 #load.gone { opacity: 0; pointer-events: none; }
 @keyframes warm { to { opacity: .55; } }
-@media (prefers-reduced-motion: reduce) { #load p { animation: none; } }
+@media (prefers-reduced-motion: reduce) { #load .wait { animation: none; } }
 
 /* What Fly answered when the bolt cutters were used. */
 :is(#cut, #ask) { position: fixed; right: 1.5vw; top: 40%; transform: translateY(-50%) rotate(-1.2deg); width: min(30vw, 440px); min-width: 330px; max-height: calc(100% - var(--strip) - 16px); overflow: auto; padding: 16px 22px 18px; background: #f3ead2; color: #17110f; box-shadow: 0 10px 40px #000d; font: 700 15px/1.4 "Courier New", monospace; z-index: 2; }
@@ -70,6 +75,8 @@ body.plain { overflow: auto; height: auto; }
 /* The caption bar. The room is drawn above it, so words can never cover a control. */
 #caption { position: fixed; left: 0; right: 0; bottom: 0; height: var(--strip); min-height: var(--strip); padding: 6px max(14px, 6vw) calc(6px + env(safe-area-inset-bottom)); display: grid; place-content: safe center; overflow: hidden; background: #050404; text-align: center; text-wrap: balance; pointer-events: none; color: var(--say); font: 700 clamp(17px, 1.75vw, 24px)/1.25 "Courier New", monospace; }
 #caption.calm { color: #fff; }
+#caption a { color: inherit; padding: 9px 5px; margin: 0 -5px; pointer-events: auto; touch-action: manipulation; }
+#caption a:focus-visible { outline: 3px solid #ffd9a0; outline-offset: -3px; }
 #mock { position: fixed; top: max(10px, env(safe-area-inset-top)); left: 10px; pointer-events: none; transform: rotate(-1.2deg); background: #e8dac4; color: #17110f; padding: 5px 12px; font: 700 13px/1.35 "Courier New", monospace; box-shadow: 0 2px 6px #000b; clip-path: polygon(0 0, 100% 0, 99.2% 25%, 100% 50%, 99.2% 75%, 100% 100%, 0 100%, .8% 75%, 0 50%, .8% 25%); max-width: calc(100vw - 20px); }
 
 #slip { position: fixed; left: 50%; bottom: 0; min-height: var(--strip); transform: translateX(-50%); display: none; align-items: center; gap: 8px; width: min(100vw, 760px); padding: 8px 16px calc(8px + env(safe-area-inset-bottom)); background: #f3ead2; font: 700 18px "Courier New", monospace; }
@@ -82,7 +89,7 @@ body.plain { overflow: auto; height: auto; }
 #slip input::placeholder { color: transparent; }
 #slip button { font: 900 17px Impact, sans-serif; letter-spacing: 1px; background: #b3231d; color: #fff3d8; border: 0; padding: 10px 18px; transform: rotate(1.5deg); cursor: pointer; }
 #slip button:focus-visible { outline: 3px solid #17110f; outline-offset: 3px; }
-@media (max-width: 700px) { #mock { font-size: 11px; } }
+@media (max-width: 700px) { #mock { font-size: 11px; } #load { padding: 34px 14px 6px; gap: 9px; } #load img { width: min(86vw, max(120px, (100vh - 480px) * 1.33)); } #load a { font-size: 13px; } }
 
 /* Everything on top of the picture belongs to the room: film subtitles, typed tags with a stitched edge, and a sheet of paper in the typewriter. Two typefaces: typed and stamped. (?off=ui shows the old one.) */
 :root:not(.old-ui) #caption { background: linear-gradient(#14090c, #080405 40%); border-top: 1px solid #3a161d; letter-spacing: -.01em; text-shadow: 0 2px 3px #000; padding-inline: max(16px, 9vw); }
