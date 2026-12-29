@@ -133,9 +133,9 @@ start https://ransom-elf-caoge.sprites.app
    node C:\open\ransom-elf-wt\verify-copy.mjs C:\open\ransom-elf C:\open\ransom-elf-public
    cd C:\open\ransom-elf-public; npm ci; npm test
    ```
-2. Create the empty GitHub repo, then push from the public copy only:
+2. Create the empty GitHub repo `tusharshah21/ransom-elf`, then push from the public copy only:
    ```
-   git -C C:\open\ransom-elf-public push https://github.com/YOUR-LOGIN/ransom-elf.git main
+   git -C C:\open\ransom-elf-public push https://github.com/tusharshah21/ransom-elf.git main
    ```
 3. Film with `docs/video/FILMING.md`, and open the site once on a real phone.
 4. Submit before midnight PST on Friday 1 January. That is 13:30 on Saturday 2 January in India.
