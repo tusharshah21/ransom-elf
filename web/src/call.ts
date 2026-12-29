@@ -49,7 +49,7 @@ export async function ask(said: string | Blob, at: Scene, heard: (text: string) 
     } else if (r.status === 429) { if (!text) sorry = 'That one did not get through. Wait a minute, then try again.'; else if (!at.after && ordinary(text)) return plain((await r.json() as { line?: string }).line ?? sorry, at.tapes); }
   } catch { /* below */ } finally { clearTimeout(late); }
   if (!text) return plain(sorry, at.tapes);
-  const { reply, tapes } = respond(text, at.tapes, at.status, at.turn, undefined, at.now, { after: at.after }); if (reply.mood !== 'distress') await new Promise(r => setTimeout(r, 900)); return { ...plain(reply.line + (reply.mood === 'new' ? ' ' + demand(at.promise, at.turn) : ''), tapes), heard: text, mood: reply.mood, tape: reply.tape };
+  const { reply, tapes } = respond(text, at.tapes, at.status, at.turn, undefined, at.now, { after: at.after, promise: at.promise }); if (reply.mood !== 'distress') await new Promise(r => setTimeout(r, 900)); return { ...plain(reply.line + (reply.mood === 'new' ? ' ' + demand(at.promise, at.turn) : ''), tapes), heard: text, mood: reply.mood, tape: reply.tape };
 }
 async function* lines(body: ReadableStream<Uint8Array>): AsyncGenerator<News> { const read = body.pipeThrough(new TextDecoderStream() as ReadableWritablePair<string, Uint8Array>).getReader(); let rest = ''; for (;;) { const { value, done } = await read.read(); if (done) return; rest += value; const all = rest.split('\n'); rest = all.pop()!; for (const l of all) if (l) yield JSON.parse(l) as News; } }
 /** The corner label. It names a part as a mock only while that part really is one. */

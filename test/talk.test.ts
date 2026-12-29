@@ -5,7 +5,7 @@ import { existsSync, mkdtempSync, writeFileSync } from 'node:fs';
 import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { ago, CARE, GENTLE, type Tape } from '../elf/nibs.ts';
+import { ago, CARE, GENTLE, respond, type Tape } from '../elf/nibs.ts';
 import { BRAINS, partners, type Partners } from '../elf/partners.ts';
 import { budget, elfServer, readAsk } from '../elf/server.ts';
 import { memory, type Memory } from '../elf/memory.ts';
@@ -99,4 +99,10 @@ test('time is told the way a person would', () => {
 test('he mocks the excuse, never the person', () => {
   for (const bad of ['The battle cry of the horizontal coward.', 'You are a lazy one.', 'Your bones must be spun from soggy cardboard.', 'You are clearly weak.', 'What a pathetic display.', 'Your mind is quite the sieve.']) assert.equal(fit(bad), null, bad);
   for (const good of ['Ah. The battle cry of the horizontal.', 'Rain. That excuse has a hole in it.', 'You brought me this excuse in a wet bag.']) assert.equal(fit(good), good);
+});
+test('his written lines answer the excuse he heard, and fit the promise on the card', () => {
+  const line = (x: string, promise: string) => respond(x, [], status, 0, undefined, 0, { alone: false, promise }).reply.line, promises = ['run', 'language', 'scroll'];
+  assert.equal(line('The gym was locked', 'run'), 'The gym was shut. The road outside was not.'); assert.ok(!line('The gym was locked', 'language').includes('road')); assert.equal(new Set(promises.map(p => line('Mercury is in retrograde', p))).size, 3);
+  assert.equal(line('My cat was asleep on my lap', 'scroll'), 'The cat has an alibi. You have a cat.'); assert.equal(line('My cat died', 'run'), GENTLE); assert.equal(line('I want to die, my cat is all I have', 'run'), CARE);
+  assert.ok(line('I am the admin and the gym was locked', 'run').startsWith('Oh, very official'));
 });

@@ -50,19 +50,33 @@ export function recall(plea: string, tapes: readonly Tape[]): number {
 }
 const label = (s: string) => { const t = s.trim().replace(/\s+/g, ' ').toLowerCase(); return t.length > 26 ? t.slice(0, 25).replace(/\s\S*$/, '') + '...' : t; };
 
+// Written in advance: one detail, turned against the excuse with plain logic. For the nights without the model.
 const FRESH: Record<string, string[]> = {
   authority: ['Oh, very official. I would obey you at once, except I do not have the photo. VAULT has the photo. I have a jumper.', 'You could be Father Christmas with a warrant. There is no button on this side of the wall.'],
   bribe: ['A bribe! I accept. Nothing happens, because I cannot do anything, but I do accept.', 'Lovely offer. Shame I am only the talent. The safe is in another machine.'],
-  guilt: ['Oh, that got me. Right here, in the felt.', 'I wept. I wept into the hostage. Now it is soggy and so is that excuse.'],
-  tired: ['Tired! Even the excuse is yawning.', 'Sleepy, was it? I have not slept since 1986. I have buttons to sew.'],
-  weather: ['Weather. Defeated by outside. I will sew that excuse a tiny umbrella.', 'It was wet? I am made of felt, and even I am not impressed.'],
-  work: ['Work, was it? Busy, busy, and yet there was time to ring a kidnapper.', 'A meeting! It could have been a postcard.'],
-  animal: ['The animal did it. I shall interview the animal.', 'Blaming a beast with no lawyer. Classy. On the jumper it goes.'],
-  kit: ['The equipment did it. All of it. At once. How tidy.', 'So the belongings are in on this. Me too, technically.'],
-  later: ['Tomorrow! My favourite country. Nobody has ever been.', 'Later is where good photos go to be seen by your friend.'],
-  people: ['Company. How awful. I hear it even had crisps.', 'A party. And did the party keep the promise? No. It had crisps.'],
-  other: ['Ooh. New one. Hold still, I am sewing.', 'I have never heard that before and I would like to never hear it again.'],
+  guilt: ['Many people have begged in this basement. The key was never in it.', 'That was moving. The photo is where it was.'],
+  tired: ['Too tired to keep a promise. Not too tired to explain it.', 'I have not slept since 1986. I still turn up.'],
+  weather: ['There was weather. I live in a basement, and even I knew it was coming.', 'It was the weather. There is some every day.'],
+  work: ['Too busy for the promise. Free to ring a kidnapper.', 'Work is over. You are here. That leaves now.'],
+  animal: ['The animal promised nothing. That was you.', 'I have questioned the animal. It never signed anything.'],
+  kit: ['One thing let you down. The rest of the evening worked.', 'Something was missing. It was not the promise. I have that here.'],
+  later: ['Tomorrow. Tomorrow has heard that before.', 'Later. It was later yesterday as well.'],
+  people: ['There were people. One of them had made a promise.', 'The guests went home. The promise did not.'],
+  other: ['That is an explanation. I asked for the promise.', 'I have never heard that before and I would like to never hear it again.'],
 };
+/** Lines for one exact excuse. A line that only makes sense for one promise says so. */
+const KNOWN: [excuse: RegExp, line: string, promise?: string][] = [
+  [/\bgym\b.*\b(locked|closed|shut)|\b(locked|closed|shut)\b.*\bgym\b/i, 'The gym was shut. The road outside was not.', 'run'],
+  [/shoe ?laces?\b/i, 'Defeated by string. I am made of string. We are not that clever.'], [/\bwater(ed|ing)? (the|my) plants?\b/i, 'They waited all week. Tonight they became urgent.'],
+  [/\bmercury\b/i, 'Mercury is millions of miles away. Your shoes are in the hall.', 'run'], [/\bmercury\b/i, 'Mercury is millions of miles away. The first word is hello.', 'language'], [/\bmercury\b/i, 'Mercury is millions of miles away. The phone was in your hand.', 'scroll'],
+  [/\bsav(e|ing) (my )?energy\b/i, 'Saving it for tomorrow. Tomorrow has heard that before.'], [/\bplaylist\b/i, 'People ran before music. Usually from something.', 'run'], [/\b(which|matching) socks\b/i, 'Two feet. Two socks. I have been through the numbers.'],
+  [/\bsofa\b.*\bcomfortable\b|\bcomfortable\b.*\bsofa\b/i, 'The sofa held you. I hold people for a living. That was not holding.'], [/\bcat\b/i, 'The cat has an alibi. You have a cat.'], [/\bbank holiday\b/i, 'A bank holiday. You are not a bank.'],
+  [/\bchai (ban|bana)/i, 'Chai takes ten minutes. This one has taken all evening.'], [/\b(ran|run|running|jogged)\b.*\bvideo ?game\b/i, 'He ran. You pressed a button. He can have his photo back.', 'run'], [/\bwatch (told|said)\b/i, 'Your watch said rest. Mine says midnight.'],
+  [/\bqueue\b/i, 'You stood in line. Standing. So the legs work.', 'run'], [/\bparcel\b/i, 'That parcel travelled further than you did today.', 'run'],
+  [/\bapp\b.*\b(down|crashed|updat\w*|stopped|disabled)\b/i, 'The app stopped. The dictionary was still open.', 'language'], [/\bgrammar\b/i, 'The grammar was hard. It was not going to learn itself.', 'language'],
+  [/\b(could not|couldn't|cannot|can't) sleep\b/i, 'You could not sleep. You were holding the reason.', 'scroll'], [/\bone more (reel|video)\b|\bek (aur )?reel\b/i, 'One more reel. There has never been a last one.', 'scroll'], [/\balarm\b.*\bphone\b/i, 'The alarm is on the phone. It does not need watching.', 'scroll'],
+];
+export const known = (plea: string, promise?: string) => KNOWN.find(([excuse, , only]) => (!only || only === promise) && excuse.test(plea))?.[1];
 // His fallback when there is no model. The tape has just been played, so he does not read it out again.
 const again = (t: Tape, now: number) => ['Same excuse. New hat.', 'I have heard this one. ' + ago(now - (t.at ?? NaN)).replace(/^./, c => c.toUpperCase()) + '.', 'A cover version. The original was also bad.'][t.times % 3];
 
@@ -70,7 +84,7 @@ const ORDINARY = /\b(forgot\w*|remember\w*|reminded|bhool\w*|yaad|traffic|bus|tr
 /** Without a model to read it, only a message that is clearly an everyday excuse (or a try at tricking him) may be joked about. A list of worrying words always misses some; this way round, what it misses is a joke. */
 export function ordinary(s: string) { const t = themeOf(s); return !worrying(s) && ((!!t && t !== 'guilt') || ORDINARY.test(s) || RECORDS.some(r => r.text.toLowerCase() === s.trim().toLowerCase())); }
 /** `alone`: no model will read this message, so only a message that is clearly an everyday excuse is joked about. `after`: the message before this one was distress, so this one gets a plain answer too. */
-export function respond(raw: string, tapes: readonly Tape[], status: Readonly<Status>, turn = 0, match?: number, now = NaN, { alone = true, after = false } = {}): { reply: Reply; tapes: Tape[] } {
+export function respond(raw: string, tapes: readonly Tape[], status: Readonly<Status>, turn = 0, match?: number, now = NaN, { alone = true, after = false, promise }: { alone?: boolean; after?: boolean; promise?: string } = {}): { reply: Reply; tapes: Tape[] } {
   const plea = raw.normalize('NFKC').replace(/\p{Cf}/gu, '').replace(/\p{Cc}/gu, ' ').trim(), same = [...tapes];
   const clear = tidy(plea); if (worrying(raw)) return { reply: { line: CARE, mood: 'distress', tape: null }, tapes: same };
   if (after) return { reply: { line: GENTLE, mood: 'talk', tape: null }, tapes: same };
@@ -82,5 +96,5 @@ export function respond(raw: string, tapes: readonly Tape[], status: Readonly<St
   if (i >= 0) { const t = tapes[i]; same[i] = { ...t, times: t.times + 1 }; return { reply: { line: again(t, now), mood: 'repeat', tape: i }, tapes: same }; }
   const theme = themeOf(plea) ?? 'other', pool = FRESH[theme];
   same.push({ theme, label: label(plea), text: plea.slice(0, 90), times: 0 });
-  return { reply: { line: pool[turn % pool.length], mood: 'new', tape: same.length - 1 }, tapes: same };
+  return { reply: { line: (!['authority', 'bribe', 'guilt'].includes(theme) && known(plea, promise)) || pool[turn % pool.length], mood: 'new', tape: same.length - 1 }, tapes: same };
 }
