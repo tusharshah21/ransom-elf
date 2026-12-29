@@ -60,6 +60,7 @@ If one fails, a scripted line, word matching or a mumble takes over, and the lab
 - **After QUIT, the unreadable file stays in Box** until the owner deletes it. If VAULT stops answering, [docs/EMERGENCY-QUIT.md](docs/EMERGENCY-QUIT.md) shows how to quit without it.
 - **He is sometimes wrong about repeats.** On 30 new pairs of excuses he got 26 right. He missed one repeat and called three new excuses old.
 - **He can be slow.** In 20 tries on the live page his first real words took a median of 2.1 seconds and at worst 6.1. The backup Gemini model was in use, and in 4 of the 20 it did not answer and he used a scripted line.
+- **The first visitor in a while waits a little.** The site sleeps when nobody is there. Waking it took about 2.5 seconds in our tests, and once almost 9.
 - **The spoken tests used synthetic voices.** No real person's voice and no real phone has been tested yet.
 - **He runs on Google's free tier.** On a busy day he falls back to scripted lines, and the label says so.
 - **He is a joke, not help.** If somebody sounds in real distress he drops the act and gives a fixed, serious answer. The check behind that is a word list and the model. When the model cannot answer, he jokes only about messages that are clearly everyday excuses. No expert has reviewed it.
@@ -81,6 +82,9 @@ Open http://127.0.0.1:5173. On your own computer there are no connectors, so NIB
 | `npm run elf` | ELF's own server (set `PORT` if VAULT is running too) |
 
 **Optional, not tested on a real board yet:** a small body for NIBS on an Arduino UNO Q ([hardware/GUIDE.md](hardware/GUIDE.md)). It follows a pretend session on your own computer. The website knows nothing about it.
+
+## Licence
+[MIT](LICENSE), by Tushar Kumar. The code is at https://github.com/tusharshah21/ransom-elf.
 
 ## Credits
 - [three.js](https://threejs.org) (MIT), [Vite](https://vite.dev) (MIT), [TypeScript](https://www.typescriptlang.org) and [Playwright](https://playwright.dev) (both Apache 2.0).

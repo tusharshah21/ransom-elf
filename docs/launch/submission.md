@@ -12,7 +12,7 @@ NIBS is a felt elf who holds a silly photo hostage until you keep your New Year'
 https://ransom-elf-caoge.sprites.app
 
 ## Code
-TO FILL IN: the address of the public repository.
+https://github.com/tusharshah21/ransom-elf (works once it has been pushed)
 
 ## Video
 TO FILL IN, optional: the final take. A rough cut with stand-in words and voice is in docs/video/rough-cut.mp4; do not submit that one.

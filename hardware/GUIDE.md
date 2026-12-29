@@ -7,7 +7,7 @@ He follows a pretend demo session in one open browser tab. He never sees a real 
 ## Try it now, without a board
 
 ```powershell
-cd C:\open\ransom-elf
+cd ransom-elf
 node hardware/sim.mjs
 ```
 
@@ -29,7 +29,7 @@ No parts at hand? The small red LED on the board copies the outside one. For the
 1. Start the desk session on your computer. It prints the address the board needs. If Windows asks, allow Node.js on private networks only.
 
    ```powershell
-   cd C:\open\ransom-elf
+   cd ransom-elf
    npm run build
    node hardware/desk.mjs
    ```
@@ -79,4 +79,4 @@ The sketch on a board or in a compiler. Frames over the Bridge at up to 25 a sec
 
 ## Credit
 
-The letters, the matrix setup, the red LED helper and the library list come from your own [Nishi Daak](https://github.com/tusharshah21/Nishi-Daak), which ran on this board. That repository has no licence file, so only you can allow others to reuse those parts. The `draw` call follows Arduino's example (MPL-2.0); its idea is used, not its file.
+The letters, the matrix setup, the red LED helper and the library list come from [Nishi Daak](https://github.com/tusharshah21/Nishi-Daak), which ran on this board. They are by the same author, who releases them here under the MIT licence. The `draw` call follows Arduino's example (MPL-2.0); its idea is used, not its file.
