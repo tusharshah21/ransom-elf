@@ -13,9 +13,13 @@ export const pick = <T>(a: readonly T[]) => a[Math.floor(rnd() * a.length)];
 export const clamp = (x: number, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 export const smooth = (a: number, b: number, x: number) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
 
-export function canvas(w: number, h: number, draw: (g: CanvasRenderingContext2D, w: number, h: number) => void) {
+/** Lets the browser draw a frame, once this has been busy for a while. Everything is built in steps, so the loading picture never freezes. */
+let busy = performance.now(); export const breath = () => performance.now() - busy < 40 ? null : new Promise<void>(r => setTimeout(() => { busy = performance.now(); r(); }));
+
+/** `read`: its pixels are read back later, so it stays in ordinary memory. Fetching them from the graphics card stopped the page for a second. */
+export function canvas(w: number, h: number, draw: (g: CanvasRenderingContext2D, w: number, h: number) => void, read = false) {
   const c = document.createElement('canvas'); c.width = w; c.height = h;
-  draw(c.getContext('2d')!, w, h);
+  draw(c.getContext('2d', { willReadFrequently: read })!, w, h);
   return c;
 }
 export function tex(c: HTMLCanvasElement, srgb = true, rx = 0, ry = rx) {
@@ -27,25 +31,30 @@ export function tex(c: HTMLCanvasElement, srgb = true, rx = 0, ry = rx) {
 }
 
 // Matted wool: thousands of short curled fibres. Used as both tint and bump.
-const fibre = canvas(512, 512, (g, w, h) => {
-  g.fillStyle = '#c4c4c4'; g.fillRect(0, 0, w, h);
+const fibre = canvas(512, 512, () => {}, true);
+{
+  const w = 512, h = 512, g = fibre.getContext('2d')!; g.fillStyle = '#c4c4c4'; g.fillRect(0, 0, w, h);
   for (let i = 0; i < 9000; i++) {
+    if (i % 500 === 0) await breath();
     const x = rnd() * w, y = rnd() * h, a = rnd() * 6.3, l = range(6, 26), v = Math.floor(range(120, 255));
     g.strokeStyle = `rgba(${v},${v},${v},${range(0.12, 0.5)})`; g.lineWidth = range(0.6, 1.8);
     for (const ox of [0, -w, w]) { g.beginPath(); g.moveTo(x + ox, y); g.quadraticCurveTo(x + ox + Math.cos(a) * l, y + Math.sin(a) * l, x + ox + Math.cos(a + 1.1) * l, y + Math.sin(a + 1.1) * l); g.stroke(); }
   }
-});
-const NEW = on('materials');
-/** A normal map worked out from a drawn height map. Crisper than a bump map, and one texture read instead of three. */
-function normals(c: HTMLCanvasElement, k: number) {
-  const w = c.width, h = c.height, s = c.getContext('2d')!.getImageData(0, 0, w, h).data;
-  return canvas(w, h, g => { const d = g.createImageData(w, h), o = d.data; for (let y = 0, i = 0; y < h; y++) { const a = (y ? y - 1 : h - 1) * w, b = (y < h - 1 ? y + 1 : 0) * w, r = y * w; for (let x = 0; x < w; x++, i += 4) { const nx = (s[(r + (x ? x - 1 : w - 1)) * 4] - s[(r + (x < w - 1 ? x + 1 : 0)) * 4]) * k / 255, ny = (s[(b + x) * 4] - s[(a + x) * 4]) * k / 255, l = 127.5 / Math.hypot(nx, ny, 1); o[i] = nx * l + 127.5; o[i + 1] = ny * l + 127.5; o[i + 2] = l + 127.5; o[i + 3] = 255; } } g.putImageData(d, 0, 0); });
 }
+const NEW = on('materials');
+/** A normal map worked out from a drawn height map. Crisper than a bump map, and one texture read instead of three. Pauses every 160 rows for whoever wants to let the page breathe. */
+function* normals(c: HTMLCanvasElement, k: number) {
+  const w = c.width, h = c.height, s = c.getContext('2d')!.getImageData(0, 0, w, h).data, d = new ImageData(w, h), o = d.data;
+  for (let y = 0, i = 0; y < h; y++) { if (y % 160 === 159) yield; const a = (y ? y - 1 : h - 1) * w, b = (y < h - 1 ? y + 1 : 0) * w, r = y * w; for (let x = 0; x < w; x++, i += 4) { const nx = (s[(r + (x ? x - 1 : w - 1)) * 4] - s[(r + (x < w - 1 ? x + 1 : 0)) * 4]) * k / 255, ny = (s[(b + x) * 4] - s[(a + x) * 4]) * k / 255, l = 127.5 / Math.sqrt(nx * nx + ny * ny + 1); o[i] = nx * l + 127.5; o[i + 1] = ny * l + 127.5; o[i + 2] = l + 127.5; o[i + 3] = 255; } }
+  return canvas(w, h, g => g.putImageData(d, 0, 0));
+}
+const atOnce = <T>(g: Generator<undefined, T>) => { for (;;) { const r = g.next(); if (r.done) return r.value; } };
+const slowly = async <T>(g: Generator<undefined, T>) => { for (;;) { const r = g.next(); if (r.done) return r.value; await breath(); } };
 /** The raised surface of a material: height map `c`, repeated, at the strength its bump map used to have. */
 const reliefs = new Map<HTMLCanvasElement, THREE.Texture>();
 export function relief(c: HTMLCanvasElement, rx: number, ry: number, bump: number, k = 1.6): THREE.MeshStandardMaterialParameters {
   if (!NEW) return { bumpMap: tex(c, false, rx, ry), bumpScale: bump };
-  if (!reliefs.has(c)) reliefs.set(c, tex(normals(c, k), false, 1)); const t = reliefs.get(c)!.clone(); t.repeat.set(rx, ry); t.needsUpdate = true; return { normalMap: t, normalScale: new THREE.Vector2(bump / 5, bump / 5) };
+  if (!reliefs.has(c)) reliefs.set(c, tex(atOnce(normals(c, k)), false, 1)); const t = reliefs.get(c)!.clone(); t.repeat.set(rx, ry); t.needsUpdate = true; return { normalMap: t, normalScale: new THREE.Vector2(bump / 5, bump / 5) };
 }
 const fibreTex = new Map<number, THREE.Texture>();
 const fibres = (rep: number) => { if (!fibreTex.has(rep)) fibreTex.set(rep, tex(fibre, true, rep)); return fibreTex.get(rep)!; };
@@ -77,48 +86,54 @@ const kraft = canvas(512, 512, (g, w, h) => {
   g.fillStyle = '#b98d5a'; g.fillRect(0, 0, w, h);
   for (let i = 0; i < 2600; i++) { g.fillStyle = `rgba(${rnd() < 0.5 ? '70,44,20' : '240,208,160'},${range(0.04, 0.2)})`; g.fillRect(rnd() * w, rnd() * h, range(2, 18), range(0.7, 1.8)); }
   for (let y = 0; y < h; y += 14) { g.fillStyle = 'rgba(60,35,15,.10)'; g.fillRect(0, y, w, 5); }
-});
+}, true);
 export const cardboard = (tint: THREE.ColorRepresentation = '#ffffff', rep = 1) => new THREE.MeshStandardMaterial({ map: tex(kraft, true, rep), ...relief(kraft, rep, rep, 1.5), roughness: 0.95, color: tint });
 // Worn varnish over walnut: long grain, a few knots, and patches where elbows have taken the shine off.
 const grain = (g: CanvasRenderingContext2D, w: number, h: number, dark: string, light: string, a: number) => { for (let i = 0; i < 420; i++) { const y = rnd() * h, p = rnd() * 6.3, q = range(1, 7), l = rnd() < 0.7; g.strokeStyle = 'rgba(' + (l ? dark : light) + ',' + range(0.05, a) + ')'; g.lineWidth = range(0.6, l ? 4 : 1.6); for (const o of [-h, 0, h]) { g.beginPath(); for (let x = 0; x <= w; x += 16) g.lineTo(x, y + o + Math.sin(x / w * 6.283 + p) * q + Math.sin(x / w * 12.566 + p * 2) * q * 0.4); g.stroke(); } } };
 let woods: [THREE.Texture, THREE.Texture] | null = null;
+const planks = new Map<string, THREE.MeshStandardMaterial>(), edges = new Map<number, THREE.MeshStandardMaterial>();
 export function wood(tint: THREE.ColorRepresentation, rep = 1) {
-  if (!NEW) return cardboard(tint, rep);
+  if (!NEW) return cardboard(tint, rep); const key = tint + ' ' + rep, had = planks.get(key); if (had) return had;
   woods ??= [tex(canvas(512, 512, (g, w, h) => { g.fillStyle = '#cda684'; g.fillRect(0, 0, w, h); grain(g, w, h, '70,38,20', '255,226,190', 0.2); }), true, 1),
     tex(canvas(512, 512, (g, w, h) => { g.fillStyle = 'rgb(255,96,0)'; g.fillRect(0, 0, w, h); g.filter = 'blur(9px)'; for (let i = 0; i < 46; i++) { const v = Math.floor(range(60, 225)); g.fillStyle = 'rgba(255,' + v + ',0,.55)'; g.beginPath(); g.ellipse(range(40, w - 40), range(40, h - 40), range(12, 70), range(6, 26), 0, 0, 7); g.fill(); } g.filter = 'none'; grain(g, w, h, '255,215,0', '255,70,0', 0.3); }), false, 1)];
-  const [map, rough] = woods.map(t => { const c = t.clone(); c.repeat.set(rep, rep); c.needsUpdate = true; return c; }); return new THREE.MeshStandardMaterial({ color: tint, map, roughnessMap: rough, roughness: 1, envMapIntensity: 0.9 });
+  const [map, rough] = woods.map(t => { const c = t.clone(); c.repeat.set(rep, rep); c.needsUpdate = true; return c; }); const m = new THREE.MeshStandardMaterial({ color: tint, map, roughnessMap: rough, roughness: 1, envMapIntensity: 0.9 }); planks.set(key, m); return m;
 }
 /** Dull brass, handled a lot. */
 export const brass = (color: THREE.ColorRepresentation, metalness: number, roughness: number) => new THREE.MeshStandardMaterial(NEW ? { color, metalness: 0.95, roughness: 0.48, ...relief(fibre, 1, 1, 0.5), envMapIntensity: 1.8 } : { color, metalness, roughness });
-export const cardEdge = (rep = 3) => new THREE.MeshStandardMaterial({ map: tex(corrugation, true, rep, 1), roughness: 1 });
+export const cardEdge = (rep = 3) => { let m = edges.get(rep); if (!m) edges.set(rep, m = new THREE.MeshStandardMaterial({ map: tex(corrugation, true, rep, 1), roughness: 1 })); return m; };
 
 // Chunky knitting. paint(col,row) returns the yarn colour of one stitch.
-export function knit(cols: number, rows: number, px: number, paint: (c: number, r: number) => string) {
+function* weave(cols: number, rows: number, px: number, paint: (c: number, r: number) => string): Generator<undefined, { col: HTMLCanvasElement; hgt: HTMLCanvasElement }> {
   const stitch = (g: CanvasRenderingContext2D, x: number, y: number, fill: (side: number) => void) => {
     for (const s of [-1, 1]) {
       g.save(); g.translate(x + px / 2 + s * px * 0.235, y + px * 0.5); g.rotate(-s * 0.5); g.scale(1, 1.75);
       g.beginPath(); g.arc(0, 0, px * 0.31, 0, 7); fill(s); g.restore();
     }
   };
-  const col = canvas(cols * px, rows * px, (g, w, h) => {
-    g.fillStyle = '#0b0807'; g.fillRect(0, 0, w, h);
-    for (let r = -1; r < rows + 1; r++) for (let c = 0; c < cols; c++) {
+  const col = canvas(cols * px, rows * px, () => {}), hgt = canvas(cols * px, rows * px, () => {}, true);
+  {
+    const g = col.getContext('2d')!; g.fillStyle = '#0b0807'; g.fillRect(0, 0, col.width, col.height);
+    for (let r = -1; r < rows + 1; r++) { for (let c = 0; c < cols; c++) {
       const base = new THREE.Color(paint(c, (r + rows) % rows)).offsetHSL(0, 0, range(-0.025, 0.025)), hex = '#' + base.getHexString();
       stitch(g, c * px, r * px, () => {
         g.fillStyle = hex; g.fill();
         g.lineWidth = px * 0.045;
         for (let i = 0; i < 3; i++) { g.strokeStyle = i % 2 ? 'rgba(0,0,0,.28)' : 'rgba(255,255,255,.2)'; g.beginPath(); g.moveTo(-px * 0.2 + i * px * 0.15, -px * 0.25); g.lineTo(-px * 0.12 + i * px * 0.15, px * 0.25); g.stroke(); }
       });
-    }
-  });
-  const hgt = canvas(cols * px, rows * px, (g, w, h) => {
-    g.fillStyle = '#000'; g.fillRect(0, 0, w, h);
-    for (let r = -1; r < rows + 1; r++) for (let c = 0; c < cols; c++) stitch(g, c * px, r * px, () => {
+    } yield; }
+  }
+  {
+    const g = hgt.getContext('2d')!; g.fillStyle = '#000'; g.fillRect(0, 0, hgt.width, hgt.height);
+    for (let r = -1; r < rows + 1; r++) { for (let c = 0; c < cols; c++) stitch(g, c * px, r * px, () => {
       const q = g.createRadialGradient(0, 0, 0, 0, 0, px * 0.31); q.addColorStop(0, '#fff'); q.addColorStop(1, '#333'); g.fillStyle = q; g.fill(); if (NEW) { g.strokeStyle = 'rgba(0,0,0,.3)'; g.lineWidth = px * 0.05; for (let i = -2; i < 4; i++) { g.beginPath(); g.moveTo(-px * 0.3, i * px * 0.1); g.lineTo(px * 0.3, i * px * 0.1 - px * 0.12); g.stroke(); } } // the twist in the yarn
-    });
-  });
+    }); yield; }
+  }
   return { col, hgt };
 }
+/** Knits at once. Only for small pieces while somebody is watching. */
+export const knit = (...a: Parameters<typeof weave>) => atOnce(weave(...a));
+/** Knits row by row, with pauses, while the loading picture is up. */
+export const knitted = async (...a: Parameters<typeof weave>) => { const k = await slowly(weave(...a)); if (NEW) reliefs.set(k.hgt, tex(await slowly(normals(k.hgt, 2.2)), false, 1)); return k; };
 export function knitMat(k: { col: HTMLCanvasElement; hgt: HTMLCanvasElement }, rx = 1, ry = 1, bump = 6) {
   const m = new THREE.MeshPhysicalMaterial({ map: tex(k.col, true, rx, ry), ...relief(k.hgt, rx, ry, bump, 2.2), roughness: 1 });
   if (!LITE) { m.sheen = 0.5; m.sheenRoughness = 0.6; m.sheenColor = new THREE.Color('#8a7a66'); }
@@ -131,6 +146,15 @@ export function bake(g: THREE.Group, mat: THREE.MeshStandardMaterial) {
   g.updateMatrixWorld(true); const inv = g.matrixWorld.clone().invert(), geos: THREE.BufferGeometry[] = [], old: THREE.Mesh[] = [];
   g.traverse(o => { const m = o as THREE.Mesh, c = m.material as THREE.MeshStandardMaterial; if (!m.isMesh || c.transparent) return; const q = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry.clone(); q.applyMatrix4(inv.clone().multiply(m.matrixWorld)); const n = q.attributes.position.count, a = new Float32Array(n * 3); for (let i = 0; i < n; i++) c.color.toArray(a, i * 3); q.setAttribute('color', new THREE.BufferAttribute(a, 3)); geos.push(q); old.push(m); });
   const one = new THREE.Mesh(mergeGeometries(geos), mat); mat.color.set('#ffffff'); mat.vertexColors = true; one.castShadow = one.receiveShadow = true; old.forEach(m => m.removeFromParent()); g.add(one); return one;
+}
+
+/** Joins the pieces lying directly in `g` that share a material and never move by themselves. Looks the same, fewer draw calls. */
+export function glue(g: THREE.Object3D) {
+  const same = new Map<string, THREE.Mesh[]>(); for (const o of g.children) { const m = o as THREE.Mesh; if (m.isMesh && !(m as unknown as THREE.InstancedMesh).isInstancedMesh && !m.children.length && !Array.isArray(m.material) && m.geometry.attributes.uv) { const k = m.material.uuid + m.castShadow + m.receiveShadow; same.set(k, [...(same.get(k) ?? []), m]); } }
+  for (const set of same.values()) if (set.length > 1) {
+    const one = new THREE.Mesh(mergeGeometries(set.map(m => { m.updateMatrix(); const q = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry.clone(); for (const a in q.attributes) if (!/^(position|normal|uv)$/.test(a)) q.deleteAttribute(a); return q.applyMatrix4(m.matrix); })), set[0].material);
+    one.castShadow = set[0].castShadow; one.receiveShadow = set[0].receiveShadow; for (const m of set) m.removeFromParent(); g.add(one);
+  }
 }
 
 export function fuzz(mesh: THREE.Mesh, len = 0.05, dens = 60, layers = LITE ? 5 : 12, tint: THREE.ColorRepresentation = '#ffffff') {

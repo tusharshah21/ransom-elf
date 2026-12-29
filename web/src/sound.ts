@@ -59,6 +59,8 @@ export const fx = {
 // Recorded sound: NIBS's real voice, and a visitor's own old excuse.
 let playing: AudioBufferSourceNode | null = null, mumble: GainNode | null = null;
 export const hush = () => { try { playing?.stop(); } catch { /* it had finished */ } playing = null; mumble?.disconnect(); mumble = null; };
+/** The first recording a page decodes takes a moment. Better behind the loading picture. */
+export const prime = (data: ArrayBuffer | null) => data && ctx ? ctx.decodeAudioData(data).catch(() => {}) : null;
 /** Starts at once. Resolves with how long it lasts and how loud it is every 40 ms, so a mouth can follow it. Null if something newer has begun while it was being decoded. */
 export async function playSound(data: ArrayBuffer, old = false, live = () => true) {
   unlock(); const b = await ctx!.decodeAudioData(data); if (!live()) return null; const src = ctx!.createBufferSource(), ch = b.getChannelData(0), n = Math.floor(b.sampleRate * 0.04), env: number[] = []; let top = 0.02;

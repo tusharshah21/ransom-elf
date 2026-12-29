@@ -22,7 +22,7 @@ html, body { height: 100%; background: #050404; overflow: hidden; overscroll-beh
 #props.moving button:focus-visible { outline-color: transparent; }
 
 /* On screen before any script has run. */
-#load { position: fixed; inset: 0; display: grid; place-content: center; justify-items: center; gap: 14px; padding: 20px; background: #050404; color: var(--say); text-align: center; font: 700 clamp(17px, 1.75vw, 24px)/1.25 "Courier New", monospace; transition: opacity .6s; }
+#load { opacity: .999; /* not quite solid, so that the room behind it is really drawn while its speed is measured */ position: fixed; inset: 0; display: grid; place-content: center; justify-items: center; gap: 14px; padding: 20px; background: #050404; color: var(--say); text-align: center; font: 700 clamp(17px, 1.75vw, 24px)/1.25 "Courier New", monospace; transition: opacity .6s; }
 #load img { width: min(86vw, 640px, 90vh); height: auto; border: 14px solid #54301f; border-radius: 26px; }
 #load p { animation: warm 1.6s ease-in-out infinite alternate; }
 #load a { color: #f3ead2; font-size: 15px; }

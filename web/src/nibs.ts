@@ -1,7 +1,7 @@
 // NIBS: a felt puppet with spring-driven joints and IK limbs, in his own basement scene filmed by CAM 1.
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { CALM, HAND, LITE, canvas, cardboard, clamp, felt, fuzz, group, knit, knitMat, mesh, paper, range, rnd, smooth, tex, tinsel, yarn, bake, brass } from './felt.ts';
+import { CALM, HAND, LITE, canvas, cardboard, clamp, felt, fuzz, glue, group, knit, knitMat, knitted, mesh, paper, range, rnd, smooth, tex, tinsel, yarn, bake, brass, breath } from './felt.ts';
 
 import { fluff } from './bits.ts';
 import { C, on } from './look.ts';
@@ -30,13 +30,14 @@ const SOFT: Partial<Record<Ch, [number, number]>> = {
 export const REPEAT = { lean: 2.2, tape: 4.6, press: 6 };
 export type Act = 'stare' | 'steeple' | 'point' | 'count' | 'cocoa' | 'threat' | 'preen' | 'watch' | 'lens' | 'hostage' | 'knit' | 'listen' | 'new' | 'repeat' | 'verdict' | 'good' | 'distress' | 'sulk' | 'shrug' | 'gloat' | 'talk' | 'warn';
 
-export function makeNibs(hostage: HTMLCanvasElement) {
+export async function makeNibs(hostage: HTMLCanvasElement) {
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(C.black);
   scene.fog = new THREE.Fog(C.fog, 4.5, 10);
   const cam = new THREE.PerspectiveCamera(50, 4 / 3, 0.05, 30);
 
   // ---------- basement ----------
+  await breath();
   const block = canvas(512, 512, (g, w, h) => {
     g.fillStyle = C.mortar; g.fillRect(0, 0, w, h);
     for (let r = 0; r < 8; r++) for (let c = -1; c < 4; c++) {
@@ -46,32 +47,39 @@ export function makeNibs(hostage: HTMLCanvasElement) {
       g.strokeStyle = C.seam; g.setLineDash([9, 7]); g.lineWidth = 2; g.strokeRect(x + 9, r * 64 + 9, 110, 46);
     }
   });
+  await breath();
   const wall = new THREE.MeshStandardMaterial({ map: tex(block, true, 3, 2), bumpMap: tex(block, false, 3, 2), bumpScale: 4, roughness: 1 });
   mesh(scene, new THREE.PlaneGeometry(12, 6), wall, [0, 2.6, -2.4]);
   mesh(scene, new THREE.PlaneGeometry(8, 6), wall, [-4.2, 2.6, 0.6], [0, Math.PI / 2, 0]);
   mesh(scene, new THREE.PlaneGeometry(8, 6), wall, [4.2, 2.6, 0.6], [0, -Math.PI / 2, 0]);
   mesh(scene, new THREE.PlaneGeometry(14, 10), felt(C.floor, 5), [0, 0, 1.5], [-Math.PI / 2, 0, 0]);
+  await breath();
+  glue(scene);
   // boiler pipes lagged with yarn
   const pipes = group(scene); for (const [y, c] of [[3.35, C.pipes[0]], [3.05, C.pipes[1]]] as const) {
     const p = mesh(pipes, new THREE.CylinderGeometry(0.11, 0.11, 9, 14), felt(c, 6), [0, y, -2.15], [0, 0, Math.PI / 2]);
     for (let i = -8; i < 9; i++) mesh(p, new THREE.TorusGeometry(0.115, 0.022, 6, 16), felt(C.lagging, 4), [0, i * 0.5 + range(-0.05, 0.05), 0], [Math.PI / 2, 0, 0]);
   }
   bake(pipes, felt('#ffffff', 5).clone());
+  await breath();
   // crates
   const crate = (x: number, z: number, s: number, r: number, label: string) => {
     const c = mesh(scene, new RoundedBoxGeometry(s, s * 0.8, s, 3, 0.02), cardboard(C.crate), [x, s * 0.4, z], [0, r, 0]);
     mesh(c, new THREE.PlaneGeometry(s * 0.7, s * 0.35), paper(canvas(256, 128, (g, w, h) => { g.fillStyle = '#eadfc4'; g.fillRect(0, 0, w, h); g.fillStyle = '#8e1f1a'; g.font = '700 38px "Courier New", monospace'; g.textAlign = 'center'; label.split('|').forEach((l, i) => g.fillText(l, w / 2, 52 + i * 44)); })), [0, 0, s / 2 + 0.006], [0, 0, range(-0.06, 0.06)]);
   };
   crate(-2.5, -1.4, 1.1, 0.25, 'EXCUSES|A TO M'); crate(2.65, -1.5, 1.2, -0.2, 'EXCUSES|N TO ZZZ'); crate(-3.0, -0.2, 0.8, 0.5, 'GLITTER|(EVIDENCE)');
+  await breath();
   // a very small sad tree
   const tree = group(scene, [2.55, 0.98, -1.35], [0, 0, 0.09]);
   for (let i = 0; i < 3; i++) fuzz(mesh(tree, new THREE.ConeGeometry(0.34 - i * 0.08, 0.42, 16, 4), felt('#2f5d3f', 2), [0, 0.22 + i * 0.24, 0]), 0.06, 34, LITE ? 4 : 8);
   tinsel(tree, new THREE.CatmullRomCurve3(Array.from({ length: 26 }, (_, i) => new V(Math.sin(i * 0.9) * (0.36 - i * 0.012), 0.08 + i * 0.031, Math.cos(i * 0.9) * (0.36 - i * 0.012)))), 260, 0.07, ['#ffd36b', '#ff5a4a'], 0.012);
+  await breath();
   // the hostage, pegged out on a washing line
   const line = group(scene, [-1.42, 1.5, -0.35], [0, 0.22, 0]); yarn(line, [[-1.6, 0.34, 0], [-0.5, 0.05, 0], [0, 0, 0], [0.5, 0.04, 0], [2.2, 0.3, -0.5]], 0.018, '#e6d3a0', 40);
   for (const s of [-1, 1]) mesh(line, new RoundedBoxGeometry(0.05, 0.17, 0.05, 2, 0.012), felt('#d9a05a', 2), [s * 0.26, -0.03, 0.03], [0, 0, s * 0.1]);
   // tinsel along the back wall because he "decorated"
   tinsel(scene, new THREE.CatmullRomCurve3([[-4, 2.9, -2.2], [-2.6, 2.3, -2.2], [-1, 2.85, -2.2], [0.6, 2.25, -2.2], [2.2, 2.8, -2.2], [4, 2.4, -2.2]].map(p => new V(...p as [number, number, number]))), 1100, 0.14, C.backTinsel);
+  await breath();
   // hanging bulb
   const bulb = group(scene, [0.45, 4.95, 1.0]);
   mesh(bulb, new THREE.CylinderGeometry(0.012, 0.012, 1.1, 6), felt(INK), [0, -0.55, 0]);
@@ -85,6 +93,7 @@ export function makeNibs(hostage: HTMLCanvasElement) {
   scene.add(new THREE.HemisphereLight(C.hemi, C.hemiLow, 0.5));
 
   // ---------- puppet ----------
+  await breath();
   const root = group(scene); root.scale.setScalar(0.86);
   const hips = group(root, [0, 0.66, 0]);
   const torso = group(hips);
@@ -94,7 +103,7 @@ export function makeNibs(hostage: HTMLCanvasElement) {
   // The sweater starts ugly. The reindeer has six legs and that is final.
   const DEER = ['..#.#.......#.#..', '..###.......###..', '....#.......#....', '....##.....##....', '.....#######.....', '....#########....', '...##o#####o##...', '....#########....', '.....###R###.....', '......#####......', '...###########...', '..#############..', '..#############..', '..#.#.#.#.#.#.#..', '..#.#.#.#.#.#.#..'];
   const K = 68, KR = 40, K0 = C.knit;
-  const jumper = knit(K, KR, LITE ? 14 : 24, (c, r) => {
+  const jumper = await knitted(K, KR, LITE ? 14 : 24, (c, r) => {
     const f = KR - 1 - r, y = r - 12, x = c - Math.floor(K / 2) + 8;
     if (y >= 0 && y < DEER.length && x >= 0 && x < 17) { const p = DEER[y][x]; if (p === '#') return K0.deer; if (p === 'R') return K0.nose; if (p === 'o') return '#1a1412'; }
     if (f < 4) return f % 2 ? K0.hemA : K0.hemB;
@@ -107,7 +116,7 @@ export function makeNibs(hostage: HTMLCanvasElement) {
   const wool = knitMat(jumper, 1, 1, 7); wool.map!.offset.x = (wool.normalMap ?? wool.bumpMap)!.offset.x = 0.5;
   const pts = Array.from({ length: 30 }, (_, i) => new THREE.Vector2(R(i / 29 * TH), i / 29 * TH));
   mesh(torso, new THREE.LatheGeometry(pts, 56), wool, [0, 0, 0], [0, 0, 0], [1, 1, 0.92]);
-  const rib = knit(10, 4, 24, c => c % 2 ? K0.neckA : K0.neckB), ribM = knitMat(rib, 3, 1);
+  const rib = await knitted(10, 4, 24, c => c % 2 ? K0.neckA : K0.neckB), ribM = knitMat(rib, 3, 1);
   mesh(torso, new THREE.TorusGeometry(0.27, 0.1, 14, 36), ribM, [0, TH - 0.01, 0], [Math.PI / 2, 0, 0]);
   mesh(torso, new THREE.TorusGeometry(0.5, 0.075, 12, 44), ribM, [0, 0.03, 0], [Math.PI / 2, 0, 0], [1, 0.92, 1]);
 
@@ -189,7 +198,7 @@ export function makeNibs(hostage: HTMLCanvasElement) {
     return g;
   });
   // hat: a rolled-up ski mask, eyeholes still showing, bell taped so he can sneak
-  const cap = knit(12, 8, 24, (c, r) => r === 5 ? C.hat[0] : (c + r) % 6 === 0 ? C.hat[1] : C.hat[2]), capM = knitMat(cap, 4, 2);
+  const cap = await knitted(12, 8, 24, (c, r) => r === 5 ? C.hat[0] : (c + r) % 6 === 0 ? C.hat[1] : C.hat[2]), capM = knitMat(cap, 4, 2);
   const hat = group(head, [0, 0.725, -0.12], [-0.36, 0, 0]);
   mesh(hat, new THREE.SphereGeometry(0.475, 36, 16, 0, Math.PI * 2, 0, Math.PI / 2), capM, [0, 0.02, 0], [0, 0, 0], [1.02, 0.8, 0.98]);
   mesh(hat, new THREE.TorusGeometry(0.47, 0.085, 14, 48), capM, [0, 0.03, 0], [Math.PI / 2, 0, 0], [1.02, 0.98, 1]);
@@ -200,8 +209,8 @@ export function makeNibs(hostage: HTMLCanvasElement) {
   mesh(bell, new THREE.TorusGeometry(0.094, 0.03, 4, 20), new THREE.MeshStandardMaterial({ color: '#b9bcb8', roughness: 0.6 }), [0, 0, 0], [0.5, 0.6, 0], [1, 1, 1.4]);
 
   // limbs
-  const slv = knit(10, 10, 24, (_, r) => r === 2 ? K0.sleeveA : r === 5 ? K0.sleeveB : r === 8 ? K0.sleeveC : K0.body), sleeve = knitMat(slv, 2, 1);
-  const sock = knitMat(knit(8, 8, 24, (_, r) => r % 4 < 2 ? '#e8d9b0' : '#b3302b'), 2, 1.5);
+  const slv = await knitted(10, 10, 24, (_, r) => r === 2 ? K0.sleeveA : r === 5 ? K0.sleeveB : r === 8 ? K0.sleeveC : K0.body), sleeve = knitMat(slv, 2, 1);
+  const sock = knitMat(await knitted(8, 8, 24, (_, r) => r % 4 < 2 ? '#e8d9b0' : '#b3302b'), 2, 1.5);
   const down = new V(0, -1, 0), D = new V(), E = new V(), P = new V();
   const limb = (parent: THREE.Object3D, base: V, l1: number, l2: number, r1: number, r2: number, m: THREE.Material, bend: V) => {
     const a = group(parent), b = group(parent);
@@ -262,6 +271,7 @@ export function makeNibs(hostage: HTMLCanvasElement) {
   const setTape = (label: string) => { const g = tapeC.getContext('2d')!; g.fillStyle = '#f1e4bd'; g.fillRect(0, 0, 256, 160); g.fillStyle = '#c8402f'; g.fillRect(0, 0, 256, 16); g.fillStyle = '#1a1313'; g.font = '700 27px ' + HAND; g.textAlign = 'center'; g.fillText(label, 128, 56, 240); g.fillStyle = '#17120f'; g.fillRect(48, 80, 160, 56); g.fillStyle = '#f1e4bd'; for (const x of [84, 172]) { g.beginPath(); g.arc(x, 108, 18, 0, 7); g.fill(); } tapeT.needsUpdate = true; };
 
   // ---------- patches sewn on by excuses ----------
+  await breath();
   // Each one is bigger and ruder than the last. The fifth goes on top of the others.
   const SPOTS: [number, number, number][] = [[-0.5, 0.68, 0.5], [0.52, 0.36, 0.55], [0.6, 0.86, 0.46], [-0.56, 0.24, 0.5], [0.0, 0.54, 0.56], [-1.2, 0.5, 0.5], [1.2, 0.55, 0.5], [0.05, 0.16, 0.42], [-1.1, 0.85, 0.4], [1.1, 0.2, 0.44]];
   const YARNS = ['#ff4fa0', '#ffe14d', '#19c2b0', '#ff5b2e', '#c8e03a', '#9b5cff', '#ff2f3f', '#fff3d8', '#3aa0ff', '#ffb81f'];
@@ -295,6 +305,7 @@ export function makeNibs(hostage: HTMLCanvasElement) {
   }
 
   // ---------- acting ----------
+  await breath();
   const cur: Record<string, number> = { ...REST }, vel: Record<string, number> = {}, tgt: Record<string, number> = { ...REST };
   for (const k in REST) vel[k] = 0;
   let time = 0, act: Act = 'stare', t0 = 0, dur = 6, queue: Act[] = [], mood = 0, blinkAt = 2, blink = 0, walk = 0, wasX = 0, stress = 0, done: (() => void) | null = null;

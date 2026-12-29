@@ -5,7 +5,7 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { CALM, LITE, clamp } from './felt.ts';
+import { CALM, LITE, breath, clamp } from './felt.ts';
 import { PHOTO, PIXELS } from './hostage.ts';
 import { on } from './look.ts';
 import { makeNibs } from './nibs.ts';
@@ -14,11 +14,13 @@ import { makeRoom } from './room.ts';
 const el = document.querySelector<HTMLCanvasElement>('#c')!;
 export const renderer = new THREE.WebGLRenderer({ canvas: el, antialias: LITE, powerPreference: 'high-performance' });
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
+/** Things with the same shader are drawn together. Every change of shader sends all the lights again, and there were 126 changes in a frame. */
+const shaderOf = (m: THREE.Material) => ((renderer.properties.get(m) as { currentProgram?: { id: number } }).currentProgram?.id ?? 0);
+renderer.setOpaqueSort((a, b) => a.groupOrder - b.groupOrder || a.renderOrder - b.renderOrder || shaderOf(a.material) - shaderOf(b.material) || a.material.id - b.material.id || a.z - b.z || a.id - b.id);
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.08;
 for (const [name, set] of [['lite', LITE], ['old-colour', !on('colour')], ['old-ui', !on('ui')]] as const) document.documentElement.classList.toggle(name, set);
 
 const feed = new THREE.WebGLRenderTarget(LITE ? 512 : 800, LITE ? 384 : 600, { type: THREE.HalfFloatType, samples: LITE ? 0 : 2 });
-export const nibs = makeNibs(PIXELS), room = makeRoom(feed.texture, PIXELS, PHOTO);
 /** What shiny things see: a dark warm room with one lamp, a cold window and a row of bulbs. */
 function den() {
   const s = new THREE.Scene(), lit = (r: number, g: number, b: number) => new THREE.MeshBasicMaterial({ color: new THREE.Color(r, g, b), side: THREE.DoubleSide });
@@ -26,8 +28,24 @@ function den() {
   for (const [x, y, z, w, h, m] of [[-6, 5, 6, 5, 3.4, lit(14, 9, 5)], [8, 3, 3, 1.6, 5, lit(5, 7, 12)], [0, 5.9, 0, 5, 5, lit(3.4, 2.2, 1.5)], [0, -5.9, 0, 18, 18, lit(0.16, 0.07, 0.05)], ...Array.from({ length: 7 }, (_, i) => [-7 + i * 2.3, 1.2 + (i % 2) * 0.5, 9, 0.5, 0.5, lit(26, 15, 6)] as const)] as const) { const p = new THREE.Mesh(new THREE.PlaneGeometry(w, h), m); p.position.set(x, y, z); p.lookAt(0, 0, 0); s.add(p); }
   return s;
 }
-const env = new THREE.PMREMGenerator(renderer).fromScene(on('materials') ? den() : new RoomEnvironment(), on('materials') ? 0.02 : 0.04).texture;
-room.scene.environment = nibs.scene.environment = env; nibs.scene.environmentIntensity = on('materials') ? 0.3 : 0.12;
+/** Compiles in the background. Asking for a shader before it is ready is what used to freeze the page for seconds. `to` is what it will be drawn into, because that changes the shader. */
+const ready = async (s: THREE.Object3D, cam: THREE.Camera, to: THREE.WebGLRenderTarget | null) => {
+  const seen = new Set<string>(), jobs: Promise<unknown>[] = []; const each: THREE.Mesh[] = []; s.traverse(o => { const m = o as THREE.Mesh & { isInstancedMesh?: true; isPoints?: true; isSprite?: true }; if (m.isMesh || m.isPoints || m.isSprite) { const k = [m.material].flat().map(x => x.id) + (m.isInstancedMesh ? 'i' : ''); if (!seen.has(k)) { seen.add(k); each.push(m); } } });
+  for (const o of each) { // one object at a time: all at once fills the queue, and then the page waits after all
+    const one = { traverse: (f: (o: THREE.Object3D) => void) => f(o), traverseVisible: () => {} } as unknown as THREE.Object3D, was = renderer.getRenderTarget(); renderer.setRenderTarget(to); jobs.push(renderer.compileAsync(one, cam, s as THREE.Scene)); renderer.setRenderTarget(was); await idle();
+  }
+  await Promise.all(jobs);
+};
+const sheet = (m: THREE.Material[], flat = false) => { const g = new THREE.Group(), q = new THREE.PlaneGeometry(); if (flat) q.deleteAttribute('normal'); for (const x of m) g.add(new THREE.Mesh(q, x)); return g; };
+/** Waits until the graphics card has done what it was given, without stopping the page. */
+const idle = async () => { const gl = renderer.getContext() as WebGL2RenderingContext, f = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0); gl.flush(); if (f) { while (gl.clientWaitSync(f, 0, 0) === gl.TIMEOUT_EXPIRED) await new Promise(r => setTimeout(r, 4)); gl.deleteSync(f); } };
+const pm = new THREE.PMREMGenerator(renderer), mixer = (pm as unknown as { _cubeMapGenerator: { render: (t: unknown, lod: number, m: THREE.Material) => void } })._cubeMapGenerator, blend = new Set<THREE.Material>();
+const surroundings = () => pm.fromScene(on('materials') ? den() : new RoomEnvironment(), on('materials') ? 0.02 : 0.04).texture;
+await breath(); mixer.render = (_t, _l, m) => { blend.add(m); }; surroundings(); delete (mixer as Partial<typeof mixer>).render; await ready(sheet([...blend]), new THREE.PerspectiveCamera(), feed); // a dry run, only to learn which shaders it wants. three is pinned, and scripts/startup.mjs notices if this stops helping
+const env = surroundings(); await breath();
+export const nibs = await makeNibs(PIXELS); nibs.scene.environment = env; nibs.scene.environmentIntensity = on('materials') ? 0.3 : 0.12;
+const nibsReady = ready(nibs.scene, nibs.cam, feed); // while the room is being built
+export const room = await makeRoom(feed.texture, PIXELS, PHOTO); room.scene.environment = env;
 
 export const camera = new THREE.PerspectiveCamera(34, 1, 0.1, 60);
 let composer: EffectComposer | null = null, film: ShaderPass | null = null, bloom: UnrealBloomPass | null = null;
@@ -104,18 +122,25 @@ export function patchUnder(cx: number, cy: number): number | null {
 
 // ---------- frame ----------
 const timer = new THREE.Timer(); timer.connect(document);
-let still = 0, feedAt = 1, level = 0, spent = 0, counted = 0, lastAt = 0, bad = 0; const bornAt = performance.now(); export const perf = { frames: 0, dpr: () => dpr, level: () => level };
-/** One notch cheaper each time the average falls under about 28 frames a second. Aims for a steady 30, never climbs back, so it cannot flicker. */
+let still = 0, feedAt = 1, level = 0, spent = 0, counted = 0, lastAt = 0, bad = 0; const bornAt = performance.now(); export const perf = { frames: 0, /** The opening may start: the picture runs smoothly. */ ready: false, took: [] as number[], dpr: () => dpr, level: () => level }; let tries = 0, sum = 0;
+/** One notch cheaper each time the average falls under about 28 frames a second. Aims for a steady 30, never climbs back, so it cannot flicker. The signs stay readable: resolution goes last, and slowly. */
 function stepDown() {
-  level++;
-  if (level === 1) { room.plainer(); dpr = Math.max(0.75, dpr - 0.25); } // the extras go first
-  if (level === 2) { dpr = 0.75; for (const s of [room.scene, nibs.scene]) s.traverse(o => { const f = o as THREE.InstancedMesh; if (f.isInstancedMesh && (f.material as THREE.Material).customProgramCacheKey() === 'fuzz') f.count = Math.ceil(f.count / 2); }); }
-  if (level === 3) for (const s of [room.scene, nibs.scene]) s.traverse(o => { const l = o as THREE.SpotLight; if (l.isSpotLight) l.shadow.autoUpdate = false; }); // shadows stay where they fell
-  if (level === 4) { dpr = 0.6; feed.setSize(384, 288); }
+  level++; const all = (f: (o: THREE.Object3D) => void) => { for (const s of [room.scene, nibs.scene]) s.traverse(f); };
+  if (level === 1) { room.plainer(); dpr = Math.min(dpr, 1); } // the extras go first
+  if (level === 2) { feed.setSize(640, 480); all(o => { const f = o as THREE.InstancedMesh; if (f.isInstancedMesh && (f.material as THREE.Material).customProgramCacheKey() === 'fuzz') f.count = Math.ceil(f.count / 2); }); }
+  if (level === 3) { dpr = Math.min(dpr, 0.85); all(o => { const l = o as THREE.SpotLight; if (l.isSpotLight) l.shadow.autoUpdate = false; }); } // shadows stay where they fell
+  if (level === 4) { dpr = 0.7; feed.setSize(480, 360); }
   resize();
 }
+/** Everything the first frames need, a little at a time. */
+export async function warm() {
+  resize(); renderer.debug.checkShaderErrors = import.meta.env.DEV; const last = composer?.readBuffer ?? null; await nibsReady; await ready(room.scene, camera, last);
+  if (bloom && film) { const b = bloom as unknown as Record<string, THREE.Material>; await ready(sheet([...bloom.separableBlurMaterials, b.compositeMaterial, b.materialHighPassFilter, b.blendMaterial, b._basic], true), camera, last); await ready(sheet([film.material], true), camera, null); }
+  const maps = new Set<THREE.Texture>(); for (const s of [nibs.scene, room.scene]) s.traverse(o => { for (const m of [(o as THREE.Mesh).material ?? []].flat()) for (const t of Object.values(m)) if (t?.isTexture && !t.isRenderTargetTexture) maps.add(t); });
+  for (const t of maps) { renderer.initTexture(t); await idle(); }
+  renderer.setRenderTarget(feed); renderer.render(nibs.scene, nibs.cam); await idle(); renderer.setRenderTarget(last); renderer.render(room.scene, camera); renderer.setRenderTarget(null); await idle(); composer?.render(0); await idle();
+}
 export function run(tick: (dt: number, now: number) => number) {
-  resize();
   renderer.setAnimationLoop(() => {
     const t0 = performance.now(); if (level >= 2 && t0 - lastAt < 26) return; lastAt = t0; // an even 30 looks better than a wobbling 40
     timer.update(); const raw = timer.getDelta(), dt = clamp(raw, 0, 0.05), now = performance.now() / 1000;
@@ -135,9 +160,11 @@ export function run(tick: (dt: number, now: number) => number) {
     // CAM 1 films at 30 frames a second, like it says on the tin. That is also half the work.
     if (film30) { feedAt = 0; renderer.toneMapping = THREE.NoToneMapping; renderer.setRenderTarget(feed); renderer.render(nibs.scene, nibs.cam); renderer.setRenderTarget(null); renderer.toneMapping = THREE.ACESFilmicToneMapping; }
     if (composer) { film!.uniforms.time.value = CALM ? 0.5 : now % 10; composer.render(raw); } else renderer.render(room.scene, camera);
-    if (perf.frames === 40) { const was = renderer.getRenderTarget(); renderer.setRenderTarget(composer?.readBuffer ?? null); void renderer.compileAsync(room.scene, camera); renderer.setRenderTarget(was); } // the endings are prepared now, so they do not stutter when they come
     // drop resolution when the machine cannot keep up
-    perf.frames++; if (raw < 0.25 && t0 - bornAt > 5000) { spent += raw; counted++; } // the first seconds are shader compiling, not the machine
-    if (spent > 2.5) { if (spent / counted > (level >= 2 ? 0.041 : 0.036)) { if (++bad >= 2 && level < 4) { stepDown(); bad = 0; } } else bad = 0; spent = counted = 0; }
+    perf.frames++;
+    // Behind the loading picture: is this good enough for the opening? If not, one notch cheaper and measure again.
+    if (!perf.ready) { if (perf.frames > 12) { sum += raw; if (++tries === 24) { perf.took.push(Math.round(sum / 24 * 1000)); if (sum / 24 < 0.026 || level >= 3 || performance.now() - bornAt > 12e3) perf.ready = true; else stepDown(); tries = sum = 0; perf.frames = 6; } } return; }
+    if (raw < 0.25) { spent += raw; counted++; }
+    if (spent > 1.2) { if (spent / counted > (level >= 2 ? 0.041 : 0.0315)) { if (++bad >= 2 && level < 4) { stepDown(); bad = 0; } } else bad = 0; spent = counted = 0; }
   });
 }

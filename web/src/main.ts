@@ -7,8 +7,8 @@ import { GONE, PIXELS, STATIC } from './hostage.ts';
 import * as live from './liveVault.ts';
 import * as demo from './mockVault.ts';
 import { REPEAT, type Act } from './nibs.ts';
-import { calm as silence, fx, hush, isMuted, mouthAt, mute, playSound, say, unlock, type Line } from './sound.ts';
-import { camera, dolly, moved, nibs, only, patchUnder, perf, prop, renderer, room, run, shake, tall } from './stage.ts';
+import { calm as silence, fx, hush, isMuted, mouthAt, mute, playSound, prime, say, unlock, type Line } from './sound.ts';
+import { camera, dolly, moved, nibs, only, patchUnder, perf, prop, renderer, room, run, shake, tall, warm } from './stage.ts';
 
 const $ = <T extends HTMLElement>(q: string) => document.querySelector<T>(q)!;
 const cap = $('#caption'), slip = $<HTMLFormElement>('#slip'), plea = $<HTMLInputElement>('#plea');
@@ -268,7 +268,7 @@ const talking = async (text: string, id: number) => { const l = await voiced(tex
 let opening = false;
 async function open() {
   if (LIVE) { room.ring(true); return; } // a real contract may be running, so QUIT is in view from the first frame
-  const id = job; opening = true; while (perf.frames < 8) await wait(0.1); if (!opening) return; // not while the first frames are still being prepared
+  const id = job; opening = true; if (!perf.ready) { dolly(0, 60); room.deal(true); } while (!perf.ready) await wait(0.05); room.deal(false); dolly(2, 60); if (!opening) return; // the loading picture stays until the whole room, the hardest view, runs smoothly with the cards in it
   dolly(2, 1.3); void nibs.play('hostage', 6); caption('NIBS: ' + SAY.photo); void talking(SAY.photo, id);
   await wait(CALM ? 1.5 : 3.6); if (!opening) return; opening = false; dolly(0, 1.9); if (id !== job) return;
   caption('NIBS: ' + SAY.nokey); void talking(SAY.nokey, id); await wait(CALM ? 2 : 3.4); if (id !== job) return;
@@ -309,7 +309,7 @@ async function follow() {
   else if (s.phase === 'FINAL_WARNING') room.setNote('Final warning. 24 hours');
   else if (s.phase !== 'ACTIVE') void ending(s.phase);
 }
-cardsOut(false); begin();
+unlock(); /* opening the sound device takes a moment as well */ const first = phrase(fileOf(SAY.photo)!).then(prime); await warm(); await Promise.race([first, wait(1)]); cardsOut(false); begin();
 if (LIVE) { room.parts.clock.visible = false; clockP.hidden = true; clockP.dataset.off = '1'; void follow(); setInterval(() => { if (!document.hidden) void follow(); }, 60e3); }
 run((dt, now) => {
   clockNow += dt; drawOsd(); if (room.rang() && !isMuted()) fx.ring();

@@ -1,6 +1,6 @@
 // THE FICTIONAL HOSTAGE, drawn here. Nobody real: a grown-up who agreed to be a tree in the village panto, on opening night, at the moment of forgetting the line.
 // There is one drawing. The basement shows it crushed to 18 pixels; only an ending ever shows it in full.
-import { canvas, HAND } from './felt.ts';
+import { breath, canvas, HAND } from './felt.ts';
 
 type G = CanvasRenderingContext2D; const TAU = Math.PI * 2;
 let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647, range = (a: number, b: number) => a + rnd() * (b - a); // its own dice, so it is the same photo every time
@@ -39,7 +39,8 @@ export const PHOTO = canvas(1000, 1000, g => {
   g.save(); g.translate(486, 652); g.rotate(-0.07); line(g, 4, '#eee', -66, -40, -40, -104); line(g, 4, '#eee', 66, -40, 44, -104); g.shadowColor = 'rgba(0,0,0,.5)'; g.shadowBlur = 12; g.shadowOffsetY = 6; g.fillStyle = '#f7f1e2'; g.fillRect(-94, -42, 188, 88); g.shadowColor = 'transparent'; g.fillStyle = '#17110f'; g.font = '700 58px ' + HAND; g.textAlign = 'center'; g.fillText('TREE 2', 0, 22, 170); g.restore();
   // flash, dust and a photographer who was laughing
   const v = g.createRadialGradient(500, 480, 380, 500, 500, 760); v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(10,0,15,.6)'); g.fillStyle = v; g.fillRect(0, 0, 1000, 1000); for (let i = 0; i < 5000; i++) { g.fillStyle = rnd() < 0.5 ? 'rgba(255,255,255,.05)' : 'rgba(0,0,0,.07)'; g.fillRect(rnd() * 1000, rnd() * 1000, 3, 3); }
-});
+}, true); // painted by the processor: 700 blurred leaves kept the graphics card busy for half a second, just when the room needed it
+await breath();
 /** What the basement shows: the same photo at 18 by 18. */
 export const PIXELS = canvas(18, 18, g => { const mid = canvas(90, 90, m => { m.imageSmoothingQuality = 'high'; m.drawImage(PHOTO, 0, 0, 90, 90); }); g.imageSmoothingQuality = 'high'; g.filter = 'saturate(1.25)'; g.drawImage(mid, 0, 0, 18, 18); });
 /** After RELEASED. */
