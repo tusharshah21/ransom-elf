@@ -73,7 +73,7 @@ What it does not do well yet:
 
 - He judged 50 of 60 new test pairs correctly (26 of 30, then 24 of 30 a day later). Five of the ten mistakes were new excuses that he called old.
 - His first real words took a median of 2.1 seconds over 20 tries, and 6.1 at worst.
-- My spoken tests used synthetic voices, so real accents are untested.
+- I have argued with him in my own voice on a laptop, and it worked. The timed tests used synthetic voices, so most real accents are untested, and so are phones.
 - If the free AI quota runs out he uses scripted lines, and the corner label says MOCK.
 
 The public room is a demo: the hostage is made up. Your recording goes to Deepgram to become words and then stays only in your page. The words of an excuse go to Pinecone under a random number and are deleted when you leave, after 24 hours at most. Google words his answers and may use what you said to improve its products, so say nothing private.
