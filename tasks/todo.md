@@ -43,9 +43,9 @@
 - [x] `scripts/tune.mjs` inside ELF; the model now confirms a repeat
 - [x] 40 typed and 20 spoken pleas against the real model (`scripts/final.mjs`)
 - [x] `scripts/talk-play.mjs <address> 20` for the timing
-- [ ] `scripts/final.mjs match` with 30 new pairs on the main Gemini model, once its daily allowance is back
+- [x] 30 new pairs, 15 jokes and 5 spoken exchanges on the real services, 29 December
 - [ ] Finer noise on QUIT; phone layout of the envelope
-- [ ] Before publishing: decide the commit email. If hidden: back up the repo, rewrite only the emails, keep every date
+- [ ] Before publishing: Tushar's GitHub noreply address, then the public copy
 
 ## Open
 - [ ] Steady 30 fps is not shown on the slowed processor (one run in five was 17)
