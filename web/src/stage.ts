@@ -12,8 +12,8 @@ import { makeNibs } from './nibs.ts';
 import { makeRoom } from './room.ts';
 
 const el = document.querySelector<HTMLCanvasElement>('#c')!;
-export const renderer = new THREE.WebGLRenderer({ canvas: el, antialias: LITE, powerPreference: 'high-performance' });
-renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
+await breath(); export const renderer = new THREE.WebGLRenderer({ canvas: el, antialias: LITE, powerPreference: 'high-performance' });
+await breath(); /* opening the graphics card alone takes a fifth of a second */ renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
 /** Things with the same shader are drawn together. Every change of shader sends all the lights again, and there were 126 changes in a frame. */
 const shaderOf = (m: THREE.Material) => ((renderer.properties.get(m) as { currentProgram?: { id: number } }).currentProgram?.id ?? 0);
 renderer.setOpaqueSort((a, b) => a.groupOrder - b.groupOrder || a.renderOrder - b.renderOrder || shaderOf(a.material) - shaderOf(b.material) || a.material.id - b.material.id || a.z - b.z || a.id - b.id);
@@ -41,7 +41,7 @@ const sheet = (m: THREE.Material[], flat = false) => { const g = new THREE.Group
 const idle = async () => { const gl = renderer.getContext() as WebGL2RenderingContext, f = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0); gl.flush(); if (f) { while (gl.clientWaitSync(f, 0, 0) === gl.TIMEOUT_EXPIRED) await new Promise(r => setTimeout(r, 4)); gl.deleteSync(f); } };
 const pm = new THREE.PMREMGenerator(renderer), mixer = (pm as unknown as { _cubeMapGenerator: { render: (t: unknown, lod: number, m: THREE.Material) => void } })._cubeMapGenerator, blend = new Set<THREE.Material>();
 const surroundings = () => pm.fromScene(on('materials') ? den() : new RoomEnvironment(), on('materials') ? 0.02 : 0.04).texture;
-await breath(); mixer.render = (_t, _l, m) => { blend.add(m); }; surroundings(); delete (mixer as Partial<typeof mixer>).render; await ready(sheet([...blend]), new THREE.PerspectiveCamera(), feed); // a dry run, only to learn which shaders it wants. three is pinned, and scripts/startup.mjs notices if this stops helping
+await breath(); mixer.render = (_t, _l, m) => { blend.add(m); }; surroundings(); delete (mixer as Partial<typeof mixer>).render; await breath(); await ready(sheet([...blend]), new THREE.PerspectiveCamera(), feed); // a dry run, only to learn which shaders it wants. three is pinned, and scripts/startup.mjs notices if this stops helping
 const env = surroundings(); await breath();
 export const nibs = await makeNibs(PIXELS); nibs.scene.environment = env; nibs.scene.environmentIntensity = on('materials') ? 0.3 : 0.12;
 const nibsReady = ready(nibs.scene, nibs.cam, feed); // while the room is being built
@@ -79,7 +79,7 @@ function resize() {
   const w = innerWidth, h = vh(), a = w / h; tall = a < 0.85;
   camera.aspect = a; camera.fov = tall ? 38 : 34;
   if (tall) { base.set(0, 7.6, 17.6 * Math.max(1, 0.5 / a)); look.set(0, 2.95, 0.6); } else { base.set(0, 3.8, 14.1 * Math.max(1, 1.72 / a)); look.set(0, 2.55, 0); }
-  camera.updateProjectionMatrix(); renderer.setPixelRatio(dpr); renderer.setSize(w, h, false); if (film) { film.uniforms.px.value.set(1 / (w * dpr), 1 / (h * dpr)); film.uniforms.sharp.value = clamp(1.6 - dpr, 0.35, 0.8); } composer?.setPixelRatio(dpr); composer?.setSize(w, h); bloom?.setSize(w * dpr / 2, h * dpr / 2); room.layout(tall); dirty = true;
+  camera.updateProjectionMatrix(); renderer.setPixelRatio(dpr); renderer.setSize(w, h, false); if (film) { film.uniforms.px.value.set(1 / (w * dpr), 1 / (h * dpr)); film.uniforms.sharp.value = clamp(1.6 - dpr, 0.35, 0.8); } composer?.setPixelRatio(dpr); composer?.setSize(w, h); bloom?.setSize(w * dpr / 2, h * dpr / 2); lastAt = 0; room.layout(tall); dirty = true;
 }
 let dirty = true;
 addEventListener('resize', resize);
@@ -127,7 +127,7 @@ export function patchUnder(cx: number, cy: number): number | null {
 
 // ---------- frame ----------
 const timer = new THREE.Timer(); timer.connect(document);
-let still = 0, feedAt = 1, level = 0, spent = 0, counted = 0, lastAt = 0, bad = 0; const bornAt = performance.now(); export const perf = { frames: 0, /** The opening may start: the picture runs smoothly. */ ready: false, took: [] as number[], dpr: () => dpr, level: () => level }; let tries = 0, sum = 0;
+let cheaper = false, still = 0, feedAt = 1, level = 0, spent = 0, counted = 0, lastAt = 0, bad = 0; const bornAt = performance.now(); export const perf = { frames: 0, /** The opening may start: the picture runs smoothly. */ ready: false, took: [] as number[], dpr: () => dpr, level: () => level }; let tries = 0, sum = 0;
 /** One notch cheaper each time the average falls under about 28 frames a second. Aims for a steady 30, never climbs back, so it cannot flicker. The signs stay readable: resolution goes last, and slowly. */
 function stepDown() {
   level++; const all = (f: (o: THREE.Object3D) => void) => { for (const s of [room.scene, nibs.scene]) s.traverse(f); };
@@ -143,11 +143,12 @@ export async function warm() {
   if (bloom && film) { const b = bloom as unknown as Record<string, THREE.Material>; await ready(sheet([...bloom.separableBlurMaterials, b.compositeMaterial, b.materialHighPassFilter, b.blendMaterial, b._basic], true), camera, last); await ready(sheet([film.material], true), camera, null); }
   const maps = new Set<THREE.Texture>(); for (const s of [nibs.scene, room.scene]) s.traverse(o => { for (const m of [(o as THREE.Mesh).material ?? []].flat()) for (const t of Object.values(m)) if (t?.isTexture && !t.isRenderTargetTexture) maps.add(t); });
   for (const t of maps) { renderer.initTexture(t); await idle(); }
-  renderer.setRenderTarget(feed); renderer.render(nibs.scene, nibs.cam); await idle(); renderer.setRenderTarget(last); renderer.render(room.scene, camera); renderer.setRenderTarget(null); await idle(); composer?.render(0); await idle();
+  renderer.setRenderTarget(feed); renderer.render(nibs.scene, nibs.cam); await idle(); renderer.setRenderTarget(last); if (!tall) room.deal(true); room.update(0.05); /* with the cards and the shadows, so that nothing is left to prepare for the first real frame */ renderer.render(room.scene, camera); renderer.setRenderTarget(null); await idle(); composer?.render(0); await idle();
 }
 export function run(tick: (dt: number, now: number) => number) {
   renderer.setAnimationLoop(() => {
     const t0 = performance.now(); if (level >= 2 && t0 - lastAt < 26) return; lastAt = t0; // an even 30 looks better than a wobbling 40
+    if (cheaper) { cheaper = false; stepDown(); } // before drawing, not after: a new size wipes the picture, and that was a black flash
     timer.update(); const raw = timer.getDelta(), dt = clamp(raw, 0, 0.05), now = performance.now() / 1000;
     const mouth = tick(dt, now);
     feedAt += raw; const film30 = feedAt >= (level >= 4 ? 1 / 16 : 1 / 31); nibs.update(dt, mouth); room.update(dt, level < 3 && (!film30 || level >= 2)); // shadows and CCTV take turns
@@ -168,8 +169,8 @@ export function run(tick: (dt: number, now: number) => number) {
     // drop resolution when the machine cannot keep up
     perf.frames++;
     // Behind the loading picture: is this good enough for the opening? If not, one notch cheaper and measure again.
-    if (!perf.ready) { if (perf.frames > 12) { sum += raw; if (++tries === 24) { perf.took.push(Math.round(sum / 24 * 1000)); if (sum / 24 < 0.026 || level >= 3 || performance.now() - bornAt > 12e3) perf.ready = true; else stepDown(); tries = sum = 0; perf.frames = 6; } } return; }
+    if (!perf.ready) { if (perf.frames > 12) { sum += raw; if (++tries === 24) { perf.took.push(Math.round(sum / 24 * 1000)); if (sum / 24 < 0.026 || level >= 3 || performance.now() - bornAt > 12e3) perf.ready = true; else cheaper = true; tries = sum = 0; perf.frames = 6; } } return; }
     if (raw < 0.25) { spent += raw; counted++; }
-    if (spent > 1.2) { if (spent / counted > (level >= 2 ? 0.041 : 0.0315)) { if (++bad >= 2 && level < 4) { stepDown(); bad = 0; } } else bad = 0; spent = counted = 0; }
+    if (spent > 1.2) { if (spent / counted > (level >= 2 ? 0.041 : 0.0315)) { if (++bad >= 2 && level < 4) { cheaper = true; bad = 0; } } else bad = 0; spent = counted = 0; }
   });
 }

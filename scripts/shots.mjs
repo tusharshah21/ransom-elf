@@ -10,7 +10,7 @@ async function room(opts = {}, query = '') {
   const page = await (await browser.newContext({ viewport: { width: 1600, height: 900 }, ...opts })).newPage();
   await page.addInitScript(() => { const si = setInterval; window.setInterval = (f, ms, ...a) => ms === 100 ? si(() => { if (window.elf?.perf.frames > 2) f(); }, ms) : si(f, ms, ...a); }); // a slow test computer must not be sent to the text version
   page.on('pageerror', e => errors.push(e.message)); page.on('console', m => { if (m.type() === 'error' || m.type() === 'warning') errors.push(m.text()); });
-  await page.goto(URL_ + query); await page.waitForFunction(() => window.elf?.renderer.info.render.frame > 3, null, { timeout: 240000 });
+  await page.goto(URL_ + query); await page.waitForFunction(() => window.elf?.perf.ready, null, { timeout: 240000 });
   // the opening fills the window with his face; one key must end it and bring QUIT into the picture
   await page.waitForTimeout(400); await page.keyboard.press('Shift'); await page.waitForFunction(() => { const q = [...document.querySelectorAll('#props button')].find(x => x.textContent.startsWith('QUIT')).getBoundingClientRect(); return q.left >= 0 && q.bottom <= innerHeight; }, null, { timeout: 15000 }); await page.waitForTimeout(1500); if (query === '?cards') return page; await pick(page); return page;
 }
@@ -39,6 +39,7 @@ try {
 
   for (const [size, o] of [['', {}], ['-phone', { ...devices['Pixel 7'] }]]) { const q = await room(o, '?cards'); await q.waitForTimeout(1200); assert.deepEqual((await q.evaluate(() => [...document.querySelectorAll('#props button:not([hidden])')].map(x => x.textContent))).sort(), ['1. go for a run', '2. learn a language', '3. stop scrolling in bed', 'QUIT: lift the glass']); assert.deepEqual(await cut(q), []); assert.deepEqual(await mishit(q), []); await shot(q, '28-cards' + size); await b(q, /learn a language/).click(); await capHas(q, /did not learn a language/); await q.context().close(); } ok('three cards, nothing else but QUIT, and a click picks one');
   const p = await room(); await p.waitForTimeout(2500); await shot(p, '01-room');
+  assert.deepEqual(await p.evaluate(() => { const all = [...document.querySelectorAll('#props button:not([hidden])')], q = all.find(x => x.classList.contains('stay')).getBoundingClientRect(), over = r => r.width && r.left < q.right && r.right > q.left && r.top < q.bottom && r.bottom > q.top; return all.filter(x => !x.classList.contains('stay') && (over(x.firstElementChild.getBoundingClientRect()) || over(x.getBoundingClientRect()))).map(x => x.textContent); }), []); ok('no label and no outline lies over QUIT');
   assert.equal((await st(p)).phase, 'ACTIVE'); assert.equal((await st(p)).misses, 0); assert.equal(await p.locator('#mock').innerText(), 'DEMO: fictional hostage'); assert.equal(await p.locator('#load').count(), 0); assert.deepEqual(await mishit(p), []); ok('opens on day 1 of 7, no coal, and the label claims no mock before one is used');
 
   const before = await print(p), ph = await box(p, /Hold to plead/); await p.mouse.move(ph.x + ph.width * 0.55, ph.y + ph.height * 0.6); await p.mouse.down(); await p.waitForTimeout(900); await shot(p, '02-phone-held'); assert.match(await cap(p), /line open/); await p.mouse.up();

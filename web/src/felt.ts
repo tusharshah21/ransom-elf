@@ -73,7 +73,7 @@ export function felt(color: THREE.ColorRepresentation, rep = 2, bump = 3) {
 }
 
 /** For paper with words on it: the sharper copy of the texture, and a little light of its own, so it can be read in a dark room. */
-export const crisp = <T extends THREE.MeshStandardMaterial>(m: T) => Object.assign(m, { customProgramCacheKey: () => 'crisp', onBeforeCompile: (s: { fragmentShader: string }) => { s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', THREE.ShaderChunk.map_fragment.replace('texture2D( map, vMapUv )', 'texture2D( map, vMapUv, -0.9 )')).replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += diffuseColor.rgb * 0.07;'); } });
+export const crisp = <T extends THREE.MeshStandardMaterial>(m: T) => Object.assign(m, { customProgramCacheKey: () => 'crisp', onBeforeCompile: (s: { fragmentShader: string }) => { s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', THREE.ShaderChunk.map_fragment.replace('texture2D( map, vMapUv )', 'texture2D( map, vMapUv, -0.9 )')).replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += diffuseColor.rgb * 0.05;'); } });
 export const paper = (c: HTMLCanvasElement, extra: THREE.MeshStandardMaterialParameters = {}) =>
   new THREE.MeshStandardMaterial({ map: tex(c), color: on('colour') ? '#b2a89e' : '#ffffff' /* paper stays quieter than his face */, roughness: 0.92, ...relief(fibre, 1, 1, 0.6), side: THREE.DoubleSide, ...extra });
 
@@ -112,7 +112,7 @@ function* weave(cols: number, rows: number, px: number, paint: (c: number, r: nu
       g.beginPath(); g.arc(0, 0, px * 0.31, 0, 7); fill(s); g.restore();
     }
   };
-  const col = canvas(cols * px, rows * px, () => {}), hgt = canvas(cols * px, rows * px, () => {}, true);
+  const col = canvas(cols * px, rows * px, () => {}, true), hgt = canvas(cols * px, rows * px, () => {}, true);
   {
     const g = col.getContext('2d')!; g.fillStyle = '#0b0807'; g.fillRect(0, 0, col.width, col.height);
     for (let r = -1; r < rows + 1; r++) { for (let c = 0; c < cols; c++) {

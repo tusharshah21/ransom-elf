@@ -280,7 +280,7 @@ const talking = async (text: string, id: number) => { const l = await voiced(tex
 let opening = false;
 async function open() {
   if (LIVE) { room.ring(true); return; } // a real contract may be running, so QUIT is in view from the first frame
-  const id = job; opening = true; if (!perf.ready) { dolly(0, 60); room.deal(true); } while (!perf.ready) await wait(0.05); room.deal(false); dolly(2, 60); if (!opening) return; // the loading picture stays until the whole room, the hardest view, runs smoothly with the cards in it
+  const id = job; opening = true; if (!perf.ready) { dolly(0, 60); room.deal(true); } while (!perf.ready) await wait(0.05); room.deal(false); if (!opening) return offer(); /* a key during the loading picture means: skip the opening */ dolly(2, 60); // the loading picture stays until the whole room, the hardest view, runs smoothly with the cards in it
   dolly(2, 1.3); void nibs.play('hostage', 6); caption('NIBS: ' + SAY.photo); void talking(SAY.photo, id);
   await wait(CALM ? 1.5 : 3.6); if (!opening) return; opening = false; dolly(0, 1.9); if (id !== job) return;
   caption('NIBS: ' + SAY.nokey); void talking(SAY.nokey, id); await wait(CALM ? 2 : 3.4); if (id !== job) return;
@@ -293,7 +293,7 @@ function cardsOut(on: boolean) { choosing = on; room.deal(on); for (const c of c
 function offer() { cardsOut(true); caption('NIBS: ' + SAY.pick + (LITE ? '' : ' Press 1, 2 or 3.')); void talking(SAY.pick, job); }
 function pick(id: PromiseId) { if (!choosing) return; unlock(); cardsOut(false); promise = id; const ears = findEars(); room.setNote(NOTES()[0]); shake(0.3); fx.pop(); void speak(SAY[id as 'run'], 'gloat').then(async done => { const me = job; if (done && (await ears || elf.ears) && !agreed) { if (me === job) askFirst(); } else if (done && me === job) phoneRings(); }); }
 addEventListener('keydown', e => { const i = '123'.indexOf(e.key); if (choosing && i >= 0) pick(CARDS[i]); });
-for (const t of ['pointerdown', 'keydown']) addEventListener(t, () => { if (opening) { opening = false; begun(); dolly(0, 5); offer(); } }, true);
+for (const t of ['pointerdown', 'keydown']) addEventListener(t, () => { if (opening) { opening = false; if (!perf.ready) return; begun(); dolly(0, 5); offer(); } }, true);
 const IDLE: [string, Act][] = [[SAY.idle1, 'watch'], [SAY.idle2, 'point'], [SAY.idle3, 'cocoa'], [SAY.idle4, 'count'], [SAY.idle5, 'steeple']]; let idles = 0;
 nibs.bell(() => fx.bell());
 

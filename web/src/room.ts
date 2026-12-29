@@ -171,7 +171,7 @@ export async function makeRoom(feed: THREE.Texture, hostage: HTMLCanvasElement, 
   glue(board);
   const noteC = canvas(700, 820, () => {}), noteT = tex(noteC);
   const curl = (w: number, h: number, k: number) => { const g = new THREE.PlaneGeometry(w, h, 12, 12), q = g.attributes.position; for (let i = 0; i < q.count; i++) { const x = q.getX(i) / w, y = q.getY(i) / h; q.setZ(i, Math.max(0, -y) ** 2 * k + Math.abs(x) ** 3 * k * 1.6); } g.computeVertexNormals(); return g; };
-  const note = mesh(board, curl(2.35, 2.75, 0.42), crisp(new THREE.MeshStandardMaterial({ map: noteT, color: on('colour') ? '#a89e91' : '#ffffff', roughness: 0.95, side: THREE.DoubleSide })), [-0.72, 0.62, 0.09], [0, 0, 0.045]);
+  const note = mesh(board, curl(2.35, 2.75, 0.42), crisp(new THREE.MeshStandardMaterial({ map: noteT, color: on('colour') ? '#9f9589' : '#ffffff', roughness: 0.95, side: THREE.DoubleSide })), [-0.72, 0.62, 0.09], [0, 0, 0.045]);
   let noteText = '';
   function setNote(text: string) { if (text === noteText) return; noteText = text; const g = noteC.getContext('2d')!; g.fillStyle = C.paper; g.fillRect(0, 0, 700, 820); g.strokeStyle = 'rgba(90,130,170,.35)'; g.lineWidth = 2; for (let y = 60; y < 820; y += 44) { g.beginPath(); g.moveTo(0, y); g.lineTo(700, y); g.stroke(); } g.fillStyle = 'rgba(120,70,20,.18)'; g.beginPath(); g.arc(560, 700, 70, 0, 7); g.arc(560, 700, 60, 0, 7, true); g.fill(); let size = 104; const lines = (z: number) => { let n = 1, l = 0; for (const w of text.split(' ')) { if (l && (l + 1 + w.length) * z * 0.86 > 620) { n++; l = w.length; } else l += (l ? 1 : 0) + w.length; } return n; }; while (lines(size) * size * 1.38 > 690 || Math.max(...text.split(' ').map(w => w.length)) * size * 0.86 > 640) size -= 4; ransom(g, text, 40, 44, 620, size); noteT.needsUpdate = true; note.scale.setScalar(1.12); }
   const drawPol = (g: CanvasRenderingContext2D, hostage: HTMLCanvasElement) => { g.fillStyle = '#f7f1e2'; g.fillRect(0, 0, 300, 350); g.imageSmoothingEnabled = false; g.drawImage(hostage, 20, 20, 260, 260); g.fillStyle = '#26211f'; g.font = '700 27px ' + HAND; g.textAlign = 'center'; g.fillText('the hostage', 150, 325); };
@@ -179,7 +179,7 @@ export async function makeRoom(feed: THREE.Texture, hostage: HTMLCanvasElement, 
   const pin = (x: number, y: number, c: string) => mesh(board, new THREE.SphereGeometry(0.065, 12, 10), new THREE.MeshPhysicalMaterial({ color: c, roughness: 0.3, clearcoat: 1 }), [x, y, 0.2]);
   pin(-0.75, 1.93, '#ff4f4f'); pin(1.22, 1.78, '#ffce3a');   yarn(board, [[-0.75, 1.93, 0.24], [0.2, 1.8, 0.22], [1.22, 1.78, 0.24]], 0.014, '#d01f2d', 14);   // the day card: seven doors, stars, coal
   const dayC = canvas(840, 380, () => {}), dayT = tex(dayC);
-  mesh(board, new THREE.PlaneGeometry(3.4, 1.54), crisp(paper(dayC, { map: dayT, ...(on('colour') ? { color: '#a89e91' } : {}) })), [0.02, -1.32, 0.12], [0, 0, -0.02]);
+  mesh(board, new THREE.PlaneGeometry(3.4, 1.54), crisp(paper(dayC, { map: dayT, ...(on('colour') ? { color: '#9f9589' } : {}) })), [0.02, -1.32, 0.12], [0, 0, -0.02]);
   function setDays(days: string[], today: number, misses: number, limit: number) {
     const g = dayC.getContext('2d')!; g.fillStyle = C.days; g.fillRect(0, 0, 840, 380); g.strokeStyle = C.brass; g.lineWidth = 9; g.setLineDash([20, 12]); g.strokeRect(12, 12, 816, 356); g.setLineDash([]);
     const n = days.length, w = 780 / n;
