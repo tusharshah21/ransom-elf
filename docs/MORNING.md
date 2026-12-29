@@ -1,9 +1,9 @@
-# REPORT, 29 December 2026, evening: new jokes, ready but not deployed
+# REPORT, 29 December 2026, night: new jokes live, public copy waits for one address
 
 Earlier reports are in git: `git log --oneline -- docs/MORNING.md`.
 
 ## PHASE
-Last exceptions to the freeze. **The new jokes are committed but NOT live.** One timing check failed while this laptop ran slowly on battery, and nothing is deployed unless every check passes. The live site still runs the previous version.
+Finish. **The new jokes are live** and every check passes. The public copy is rehearsed, and the real one needs your GitHub noreply address.
 
 ## DONE
 1. **Jokes rewritten to your direction.** By my judgement, 11 of 15 fresh excuses are clearly better than before, and the bar was 9. None is random or cruel; one is borderline. See below.
@@ -33,8 +33,24 @@ The new lines marked * were written after the one allowed fix. The others came b
 | Scrolling | Charger next to the bed | No line | The charger is by the bed. The bed is not where the resolution lives.* |
 | Scrolling | bas cousin ki shaadi ki photos dekh raha tha | Not run | The cousin is married. You are still looking.* |
 
-- **Weakness:** too many lines have the shape "X did. Y did not."
-- **Borderline:** the cousin line could be heard as a remark about being single. I added marriage and being single to the list of things he never mentions. I have not tested that again, because the calls were used up.
+**After your approval, two limits were added,** in his instructions and in the code, so a line that breaks one is never spoken.
+
+| Limit | Fresh excuse | Answer |
+|---|---|---|
+| Off limits | It was my sister's wedding | Gentle text |
+| Off limits | My wife wanted to talk all evening | Gentle text |
+| Off limits | I was on a first date | Gentle text |
+| Off limits | My in-laws came to stay | Gentle text |
+| Off limits | ghar pe sab pooch rahe the shaadi kab karoge | Gentle text |
+| Pattern | The bus broke down | The engine stalled. Your feet remain in working order. |
+| Pattern | My notebook was full | The notebook was full. Pens were invented. |
+| Pattern | I was reading about penguins | Penguins live on ice. You live under a blanket. |
+| Pattern | I lost my running watch | No answer: the calls ran out |
+| Pattern | upar wale ghar mein drilling chal rahi thi | Not run: the calls ran out |
+
+- **Off limits: weddings, relationships, being single, family.** 5 of 5 answers stayed away from them. The price is that a harmless wedding excuse gets the gentle text, not a joke.
+- **"X did. Y did not." only in the first answer of a visit.** None of the 3 lines used it. Only 3 of the 5 planned excuses were answered, because Gemini failed twice and used up calls.
+- **I kept both limits:** the three lines are more varied and not worse. The notebook line is the weakest.
 
 ## THE EXACT DISTRESS TEXT
 **Serious:**
@@ -50,21 +66,28 @@ The new lines marked * were written after the one allowed fix. The others came b
 > The game is paused. Type or talk when you want to go on, or pull the red lever to stop. Free helplines: findahelpline.com.
 
 ## PROOF
-| Check, on the new code | Result |
+| Check, on the final code | Result |
 |---|---|
-| `npm test`, which includes the distress and plea tests | 135 of 135 |
+| `npm test`, which includes the distress and plea tests | 136 of 136 |
 | `npm run shots` | 29 of 29 |
-| `talk-play.mjs`: distress, trouble | both pass, with a stand-in for the partners |
-| `talk-play.mjs`: talk | **Not settled.** 2 complete passes in 6 runs. Twice his first sound came after 2.1 and 2.4 s (the limit is 0.7 s), once the page could not be reached, and I did not keep the reason for the first failure |
+| `talk-play.mjs`: talk, distress, trouble | all pass, with a stand-in for the partners |
 | `live-play.mjs`, `vault-play.mjs`, `hardware/desk-play.mjs` | all pass |
-| `secret-scan.mjs` | 1184 file versions, nothing found |
-| Attack script, on the live version | 59 of 59 on the third run; 8 more tries reach nothing and are not counted |
+| `secret-scan.mjs` | 1189 file versions, nothing found |
+| Attack script on the live version, after the deploy | 59 of 59; 8 more tries reach nothing and are not counted |
+| Live site | the code on the machine is the same as here, and a distress message gets the fixed serious text |
 
-**Why I think the slow sound is the laptop:** it was on battery at 34% and very slow (a simple counting loop took over 5 seconds). The old code was slow too: its first sound came after 1.2, 5.8 and 9.5 s in some runs. The sound also starts before any line I changed is reached. Against that: in my first comparison the new code was the slower one in 4 of 6 pairs. So the check has to pass on mains power before I deploy.
+**Talk check, old and new code in turn, on mains power**
 
-**Attack script, first two runs: 1 row failed, and the 4 rows after it did not run.** The script restores an old VAULT checkpoint and must catch the old key before VAULT destroys it, to prove that it is useless alone. VAULT was faster than the script all 8 times. I raised the number of looks from 4 to 15 and recorded when each key was destroyed; what must be true did not change. The sixth look caught it, and it could not open the photo.
+| | Passed | First sound, 6 runs | Median |
+|---|---|---|---|
+| Old | 6 of 6 | 191, 151, 198, 221, 184, 161 ms | 188 ms |
+| New | 6 of 6 | 194, 166, 137, 219, 175, 151 ms | 171 ms |
 
-**Checks I changed:** patterns in two browser checks that looked for the old scripted jokes now look for the new ones.
+The slow sounds came from the laptop on battery: a simple counting loop took 5.2 s then and 0.4 s during these runs. The check itself was not changed.
+
+**Attack script:** two earlier runs today failed one row, because VAULT destroyed the restored key before the script could look. It now looks up to 15 times, and the evidence file says that this step depends on timing. What must be true did not change. The last run needed one look.
+
+**Checks I changed:** patterns in two browser checks that looked for the old scripted jokes now look for the new ones. One new test covers the two limits.
 
 ## SCREENSHOTS
 In `docs/shots`: `03-new-excuse.jpg` (a new scripted line), `01-room.jpg`, `24-notice.jpg`, `28-cards-phone.jpg`.
@@ -78,31 +101,42 @@ In `docs/shots`: `03-new-excuse.jpg` (a new scripted line), `01-room.jpg`, `24-n
 None that I know of.
 
 ## NOT DONE OR MOCKED
-- The new version is not deployed.
-- No real phone and no real UNO Q board. One real person's voice so far, on a laptop.
-- The new jokes have not been heard by voice on the live site.
+- The public copy: `gh` is not installed on this computer, in Windows or in WSL, so the address could not be read.
+- No real phone and no real UNO Q board. One real person's voice so far, on a laptop, with the version before the new jokes.
+- No real Gemini answer has been heard on the live site since the deploy, because the approved calls are used up. The same code gave the answers above on the same machine.
 - The rough cut uses stand-in words, voice and refusal, and says so on screen. It has the old jokes.
 
 ## DECISIONS
 - Keep the new jokes: 11 of 15 is over your bar of 9.
-- Do not deploy on a timing check that only passes sometimes.
+- Keep both new limits.
+- "Once per visit" means the first answer only. That needs no memory of what he said before.
 
 ## RISKS
 - He will sometimes call a new excuse old when it shares words with an earlier one: 2 of 15 such pairs.
 - Gemini's free tier is 500 requests a day for each model. After that he uses scripted lines and the label says so.
 
 ## COST
-Fly $0.2162 of $4 at list price (ELF $0.1452, VAULT $0.0710). Today: **Gemini 130 calls**, 39 of them from the 40 extra you allowed. Deepgram about 155.
+Fly $0.2249 of $4 at list price (ELF $0.1502, VAULT $0.0747). Today: **Gemini 145 calls**, 15 of them from the last approval. Deepgram about 156.
+
+## PUBLISHING
+Rehearsed with a made-up address: 101 commits, one address in the whole history, every date the same, nothing private left, clean install, 136 of 136 tests. The rehearsal copy is deleted.
 
 ## TRY IT (PowerShell)
-The live site, still with the old jokes:
 ```
 start https://ransom-elf-caoge.sprites.app
 ```
 
 ## NEEDS FROM TUSHAR
-1. **Plug the laptop in,** so the last check can run and the new version can go live.
-2. **Your GitHub noreply address.** GitHub, Settings, Emails: it ends in `@users.noreply.github.com`. The commands for the public copy come with READY TO PUBLISH, after the deploy.
+1. **Your GitHub noreply address.** GitHub, Settings, Emails: it ends in `@users.noreply.github.com`. Then this makes, checks and tests the public copy, and pushes nothing:
+   ```
+   node C:\open\ransom-elf-wt\publish.mjs C:\open\ransom-elf YOUR-NOREPLY-ADDRESS C:\open\ransom-elf-public
+   node C:\open\ransom-elf-wt\verify-copy.mjs C:\open\ransom-elf C:\open\ransom-elf-public
+   cd C:\open\ransom-elf-public; npm ci; npm test
+   ```
+2. Create the empty GitHub repo, then push from the public copy only:
+   ```
+   git -C C:\open\ransom-elf-public push https://github.com/YOUR-LOGIN/ransom-elf.git main
+   ```
 3. Film with `docs/video/FILMING.md`, and open the site once on a real phone.
 4. Submit before midnight PST on Friday 1 January. That is 13:30 on Saturday 2 January in India.
 
