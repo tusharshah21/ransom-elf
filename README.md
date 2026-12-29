@@ -61,7 +61,8 @@ If one fails, a scripted line, word matching or a mumble takes over, and the lab
 - **He is sometimes wrong about repeats.** On the latest 30 new pairs of excuses he got 24 right. He called two new excuses old, missed two repeats, and twice gave a plain answer without judging. On 30 other pairs the day before he got 26 right, with three false accusations and one missed repeat.
 - **He can be slow.** In 20 tries on the live page his first real words took a median of 2.1 seconds and at worst 6.1. The backup Gemini model was in use, and in 4 of the 20 it did not answer and he used a scripted line.
 - **The first visitor in a while waits a little.** The site sleeps when nobody is there. Waking it took about 2.5 seconds in our tests, and once almost 9.
-- **The spoken tests used synthetic voices.** No real person's voice and no real phone has been tested yet.
+- **The full spoken tests used synthetic voices.** No real person has argued with him by voice yet, and no real phone has been tested.
+- **Hindi mixed with English is only partly tested.** Deepgram already listens in its multilingual mode, with English and Hindi as hints. On eight short public recordings of real people it got about 18 words in 100 wrong, and on four English ones 17. We tried other settings: none was better without making English worse or slower, so we changed nothing. Computer voices reading Hinglish were mostly not understood.
 - **He runs on Google's free tier.** On a busy day he falls back to scripted lines, and the label says so.
 - **He is a joke, not help.** If somebody sounds in real distress he drops the act and gives a fixed, serious answer. The check behind that is a word list and the model. When the model cannot answer, he jokes only about messages that are clearly everyday excuses. No expert has reviewed it.
 
