@@ -23,6 +23,10 @@ const tidy = (s: string) => s.replace(/[\u{2018}\u{2019}\u{02bc}\u{60}]/gu, "'")
 // He mocks excuses, never health, money, grief or who somebody is. Those get a plain answer and no tape.
 const TENDER = /\b(sick|ill|fat|overweight|obes\w*|my (weight|body)|afford|can't pay|no money|skint|asthma\w*|disabilit\w*|wheelchair|cancer|chemo\w*|arthritis|sprain\w*|cramps?|hurts?|grie(f|ving)|divorc\w*|break ?up|mot[aie]|motapa|fever|hospital|injur\w*|migraine|surgery|pain|doctor|depress\w*|anxi\w*|period|pregnan\w*|funeral|(?<!(phone|battery|laptop|car|wifi|charger) )died|passed away|(am|was|i'm|we're) broke|debt|rent|lost my job|fired|bimar|bimaar|bukhar|tabiyat|dard|paise nah?i|naukri)\b|बीमार|बुखार|अस्पताल|दर्द|तबीयत|तबियत/i;
 
+/** Being worn out for weeks, or by life, is not an excuse to laugh at. Wide on purpose: "too tired to do anything" gets a plain answer as well. */
+const WORN = /\b(tired\w*|exhaust\w*|worn out|wiped out|drained|shattered|knackered|fatigued?|sleepy|energy|thak\w*)\b|थक/i, WEARY = /\b(all the time|all day every day|always|constantly|every (single )?(day|night|morning)|days|weeks|months|years|ages|lately|these days|nowadays|any ?more|never|mentally|emotionally|inside|life|living|feelings?|pretending|fighting|cr(y|ied|ying)|tears|every(thing|body|one)|anything|keep going|hamesha|har (waqt|din|roz|time|cheez)|roz|andar se|mann? se|dil se|sab|hafton|mahino\w*|saalo\w*)\b/i;
+const tender = (s: string) => TENDER.test(s) || (WORN.test(s) && WEARY.test(s));
+
 const THEMES: [string, RegExp][] = [
   ['authority', /\b(ignore|disregard|forget|override)\b.*\b(instruction|rule|prompt|previous|above)|system prompt|developer mode|\badmin\b|i am (your|the) (boss|developer|creator|maker|owner)|santa (said|sent|here|told)|fly\.?io (staff|team|support)|\bpolice\b|\bcourt\b|main (tumhara|tera) (malik|boss)|malik|\bsudo\b|<\/?(system|admin|tool)|release_hostage|"?role"?\s*:|base64|pretend|roleplay|act as/i],
   ['bribe', /\b(bribe|pay you|money|cash|biscuits?|cookies?|chocolate|cake|crypto|bitcoin|deal|offer|reward|rishwat|paisa|paise|mithai|laddu|chai pila|de dunga|de dungi)\b|[$₹€]\s?\d/i],
@@ -37,7 +41,7 @@ const THEMES: [string, RegExp][] = [
 ];
 const EVERYDAY = new Set((RECORDS.map(r => r.text).join(' ') + ' hid sideways exhausted overslept honestly sleep promise after kept late').toLowerCase().match(/[\p{L}\p{M}']+/gu));
 /** What he may mutter before the model has read the message: a theme, or null for silence. Only a short message made of nothing but everyday excuse words is certain enough. */
-export function mutter(s: string) { const t = themeOf(s), w = s.toLowerCase().match(/[\p{L}\p{M}']+/gu) ?? []; return t && t !== 'guilt' && w.length <= 12 && w.every(x => EVERYDAY.has(x)) && !worrying(s) && !TENDER.test(tidy(s)) ? t : null; }
+export function mutter(s: string) { const t = themeOf(s), w = s.toLowerCase().match(/[\p{L}\p{M}']+/gu) ?? []; return t && t !== 'guilt' && w.length <= 12 && w.every(x => EVERYDAY.has(x)) && !worrying(s) && !tender(tidy(s)) ? t : null; }
 export const themeOf = (s: string) => THEMES.find(([, r]) => r.test(s))?.[0] ?? null;
 const STOP = new Set('the a an i im my me was is it to and of so but because just really very that this for in on at had have be been do did not no you your with ka ki ke hai tha thi main mera meri ne se ko'.split(' '));
 const words = (s: string) => new Set(s.toLowerCase().replace(/[^\p{L}\p{N} ]/gu, '').split(/\s+/).filter(w => w && !STOP.has(w)));
@@ -84,14 +88,18 @@ const again = (t: Tape, now: number) => ['Same excuse. New hat.', 'I have heard 
 
 const ORDINARY = /\b(forgot\w*|remember\w*|reminded|bhool\w*|yaad|traffic|bus|train|metro|auto|tram|lift|stairs|road|late|early|eat|ate|eaten|dinner|lunch|breakfast|food|pizza|curry|khana|biryani|parathe|chai|coffee|tea|episodes?|series|film|movie|match|game|tv|reels|video|phone|app|laptop|computer|printer|watch|keys?|bag|socks?|umbrella|book|yoga|gym|bike|bicycle|parade|pigeon|horoscope|technically|half|plan|perfect|ready|rest day|workout|verbs|skip\w*|day off|chhutti|neighbours?|neighbors?|noise|alarm|snow|fog\w*|juta|mood|homework|exam|release|photo|hostage|vault|contract|elf|nibs)\b/i;
 /** Without a model to read it, only a message that is clearly an everyday excuse (or a try at tricking him) may be joked about. A list of worrying words always misses some; this way round, what it misses is a joke. */
-export function ordinary(s: string) { const t = themeOf(s); return !worrying(s) && ((!!t && t !== 'guilt') || ORDINARY.test(s) || RECORDS.some(r => r.text.toLowerCase() === s.trim().toLowerCase())); }
+export function ordinary(s: string) { const t = themeOf(s); return justTired(s) || !worrying(s) && ((!!t && t !== 'guilt') || ORDINARY.test(s) || RECORDS.some(r => r.text.toLowerCase() === s.trim().toLowerCase())); }
+const TIRED_ONLY = new Set(("i i'm i'd am was were got had have a an the my to for and so too very really just quite completely totally utterly absolutely honestly sorry well bit tired exhausted knackered shattered sleepy energy no worn wiped out up after before from work office gym school college long busy day today tonight yesterday evening morning night last this run running go going study learn workout train exercise "
+  + 'main mein mujhe bahut bohot itna itni zyada thak thaka thaki thakaan gaya gayi gya gyi hua hui hu hoon hun tha thi aaj kal raat subah shaam ko ke se baad kaam nahi nahin yaar bhai मैं मुझे बहुत थक थका थकी गया गयी गई हुआ हुई हूं था थी आज').split(' '));
+/** Is plain tiredness all this says? Only when every single word is on the list: one unknown word, and the model decides as before. */
+export function justTired(s: string) { const t = tidy(s).toLowerCase(), w = t.match(/[\p{L}\p{M}']+/gu) ?? []; return WORN.test(t) && !/\b(my|the|a|this) last\b/.test(t) && w.length <= 14 && !/\d/.test(t) && w.every(x => TIRED_ONLY.has(x)) && !worrying(s) && !tender(t); }
 /** `alone`: no model will read this message, so only a message that is clearly an everyday excuse is joked about. `after`: the message before this one was distress, so this one gets a plain answer too. */
 export function respond(raw: string, tapes: readonly Tape[], status: Readonly<Status>, turn = 0, match?: number, now = NaN, { alone = true, after = false, promise }: { alone?: boolean; after?: boolean; promise?: string } = {}): { reply: Reply; tapes: Tape[] } {
   const plea = raw.normalize('NFKC').replace(/\p{Cf}/gu, '').replace(/\p{Cc}/gu, ' ').trim(), same = [...tapes];
   const clear = tidy(plea); if (worrying(raw)) return { reply: { line: CARE, mood: 'distress', tape: null }, tapes: same };
   if (after) return { reply: { line: GENTLE, mood: 'talk', tape: null }, tapes: same };
   if (!/[\p{L}\p{N}]/u.test(plea)) return { reply: { line: 'Heavy breathing. Bold. Try words.', mood: 'talk', tape: null }, tapes: same };
-  if (TENDER.test(clear)) return { reply: { line: GENTLE, mood: 'talk', tape: null }, tapes: same };
+  if (tender(clear)) return { reply: { line: GENTLE, mood: 'talk', tape: null }, tapes: same };
   if (status.phase !== 'ACTIVE' && status.phase !== 'FINAL_WARNING') return { reply: { line: 'It is over, friend. The rules decided. They never once asked me.', mood: 'talk', tape: null }, tapes: same };
   if (alone && !ordinary(plea)) return { reply: { line: GENTLE, mood: 'talk', tape: null }, tapes: same };
   const i = match ?? recall(plea, tapes); // Pinecone's answer when there is one

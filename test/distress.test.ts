@@ -7,13 +7,13 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { RECORDS } from '../elf/archive.ts';
 import { worrying } from '../elf/care.ts';
-import { CARE, GENTLE, mutter, respond, type Tape } from '../elf/nibs.ts';
+import { CARE, GENTLE, justTired, mutter, respond, type Tape } from '../elf/nibs.ts';
 import type { Partners } from '../elf/partners.ts';
 import { elfServer } from '../elf/server.ts';
 import { talk, type Ask } from '../elf/talk.ts';
 import type { Status } from '../vault/rules.ts';
 
-const words = JSON.parse(readFileSync(new URL('./distress.json', import.meta.url), 'utf8')) as Record<'clear' | 'spoken' | 'vague' | 'ordinary' | 'unlisted', string[]>, serious = [...words.clear, ...words.spoken];
+const words = JSON.parse(readFileSync(new URL('./distress.json', import.meta.url), 'utf8')) as Record<'clear' | 'spoken' | 'vague' | 'ordinary' | 'unlisted' | 'tired' | 'weary', string[]>, serious = [...words.clear, ...words.spoken];
 const status: Status = { phase: 'ACTIVE', day: 3, days: 7, daysLeft: 4, misses: 1, missLimit: 3, deadlineAt: null, warningEndsAt: null }, old: Tape = { theme: 'tired', label: 'too tired', text: 'I was too tired', times: 0, at: 1000 };
 const kept: string[] = [], joke = { line: 'Shoes on. The dog has a lawyer.', distress: false, same_as: 1 };
 const fake = (write: Partners['write'], said = ''): Partners => ({ memory: { file: true, type: async () => ({ number: 5, name: 'x' }), find: async () => null, keep: async (_v, _r, _n, text) => { kept.push(text); }, forget: async () => {} }, ready: async () => true, hear: async () => said, embed: async t => t.map(() => [1, 0]), write, speak: p => p.map(async () => new Uint8Array(3)) });
@@ -46,6 +46,18 @@ test('ordinary excuses that sound similar get a joke from the model, and are nev
 test('nothing funny is heard while the model is still reading, unless every word is an everyday one', () => {
   assert.deepEqual([...serious, ...words.vague].filter(x => mutter(x) !== null), []); assert.equal(mutter('I was too tired'), 'tired'); assert.equal(mutter('baarish ho rahi thi'), 'weather');
   for (const x of ['', 'I forgot', 'I was too tired of it all', 'work, and I wrote letters to everyone', 'my heart']) assert.equal(mutter(x), null, x);
+});
+test('plain tiredness is an everyday excuse: a joke even when the model calls it a health matter, but its alarm still counts', async () => {
+  assert.ok(words.tired.length >= 15); const tender: Partners['write'] = async () => ({ ...joke, same_as: 0, tender: true });
+  for (const x of words.tired) { for (const r of [await say(x, tender), await speak(x, tender), await say(x, tender, { tapes: [] }), await say(x, off)]) assert.ok(['new', 'repeat'].includes(r.mood), x + ' got ' + r.mood); assert.equal((await say(x, async () => ({ line: '', distress: true }))).line, CARE, x); }
+  for (const x of ['I am so tired of this', 'my last night, so tired', 'I was tired and scared', 'I was exhausted, he was angry', 'I was tired 3 weeks', 'I was tired and I took something', 'too tired to be here', 'It was raining']) assert.equal(justTired(x), false, x);
+  assert.deepEqual([...serious, ...words.vague, ...words.unlisted, ...words.weary].filter(justTired), []);
+  const caught = await say('Honestly, I was exhausted.', async () => ({ ...joke, tender: true })); assert.equal(caught.mood, 'repeat'); assert.equal(caught.tape, 0); assert.equal(caught.real.brain, true);
+});
+test('tiredness that lasts, or is about life or feelings, is never joked about, whatever the model says', async () => {
+  assert.ok(words.weary.length >= 15); const bad = new Set<string>();
+  for (const x of words.weary) { if (mutter(x) !== null) bad.add('muttered: ' + x); for (const write of [off, wrong, async () => ({ ...joke, tender: true })] as Partners['write'][]) for (const r of [await say(x, write), await speak(x, write)]) if (![CARE, GENTLE].includes(r.line) || r.tape !== null) bad.add(x); if (![CARE, GENTLE].includes(respond(x, [], status).reply.line)) bad.add('page: ' + x); }
+  assert.deepEqual([...bad], []); assert.deepEqual(kept.filter(x => words.weary.includes(x)), []);
 });
 test('the message after distress gets a plain answer: no joke, no tape, not even with a working model, and distress again is still distress', async () => {
   for (const write of [off, wrong]) { const r = await say('the dog did it', write, { after: true }); assert.equal(r.line, GENTLE); assert.equal(r.mood, 'talk'); assert.deepEqual(r.tapes, [old]); }
