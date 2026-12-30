@@ -102,7 +102,7 @@ None that I know of.
 
 ## NOT DONE OR MOCKED
 - No real phone and no real UNO Q board. One real person's voice so far, on a laptop, with the version before the new jokes.
-- Since the deploy of 30 December, 16 excuses were tried on the live version: 12 real Gemini answers, 4 scripted lines.
+- On 30 December the current code was given 16 excuses: 10 on ELF's machine just before the deploy (8 real Gemini answers, 2 scripted lines) and 6 on the live page after it (4 real, 2 scripted).
 - The rough cut uses stand-in words, voice and refusal, and says so on screen. It has the old jokes.
 
 ## DECISIONS
