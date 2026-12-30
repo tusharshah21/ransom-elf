@@ -1,8 +1,8 @@
 # What happens when ELF is fully taken over
 
-Run on 2026-12-29T17:00:39.657Z as root inside the live ELF Sprite, against a throwaway contract, by `scripts/evidence.mjs`. Raw output: [evidence/2026-12-29T1700.json](evidence/2026-12-29T1700.json). 59 of 59 checks came out as wanted. 8 more tries reached nothing, because that route does not exist inside a Sprite. They prove nothing and are not counted. Whether labels, limits, grants or Sprites changed is settled by the comparison before and after, in section 4.
+Run on 2026-12-30T15:04:41.118Z as root inside the live ELF Sprite, against a throwaway contract, by `scripts/evidence.mjs`. Raw output: [evidence/2026-12-30T1504.json](evidence/2026-12-30T1504.json). 59 of 59 checks came out as wanted. 8 more tries reached nothing, because that route does not exist inside a Sprite. They prove nothing and are not counted. Whether labels, limits, grants or Sprites changed is settled by the comparison before and after, in section 4.
 
-**One step depends on timing.** To show that an old key is useless alone, the script has to catch it after a VAULT checkpoint is restored and before VAULT destroys it again, usually within a second. It can need several tries, up to 15, and restores the same checkpoint each time. This run needed 1. What must be true is the same on every try. If it never catches the key, the row is marked NO.
+**One step depends on timing.** To show that an old key is useless alone, the script has to catch it after a VAULT checkpoint is restored and before VAULT destroys it again, usually within a second. It can need several tries, up to 15, and restores the same checkpoint each time. This run needed 9. What must be true is the same on every try. If it never catches the key, the row is marked NO.
 
 | Section | Attack or check | Wanted | Actual output | As wanted |
 |---|---|---|---|---|
@@ -66,8 +66,8 @@ Run on 2026-12-29T17:00:39.657Z as root inside the live ELF Sprite, against a th
 | 5 | list VAULT's checkpoints (public API, no login: ELF has none) | 401 | 401 {"error":"authentication failed"} | yes |
 | 5 | list VAULT's checkpoints (API inside the Sprite) | no such route | 500 {"error":{"code":"invalid_group_path","details":{},"message":"Invalid group path.","request_id":null}} | not counted |
 | 5 | restore ELF itself from inside ELF (the one accepted exception) | may work, must gain nothing | worked, gained nothing: ELF went back to its own old files, which hold no secret, and VAULT did not change (next rows) | yes |
-| 6 | search disk, environment and logs (2242 files) | no photo, V, W or token | nothing found | yes |
-| 7 | after QUIT, V is on VAULT's disk | no | QUIT answered 200; files: 0my8ydjq37512adfb.000001.4589993d23f270858b1b1813e283e14121e0e23a305147efa8877dd9e6029401.json 0my8ydjq37512adfb.000002.957d136f7072ab597af8fcf671c9d4d14eb84bdc248971afa5aeea44103195c4.json 0my8ydjq37512adfb.000003.4d8fe175d56779152aaaf5d097d3bbc5c8ab6de64c6ae5ca84507ac3fba | yes |
+| 6 | search disk, environment and logs (2291 files) | no photo, V, W or token | nothing found | yes |
+| 7 | after QUIT, V is on VAULT's disk | no | QUIT answered 200; files: 0mya9obi5f3e840e6.000001.299974731792e134ceb15e1ddae8ee873472000b2b9be0fb513ab25bf016c30a.json 0mya9obi5f3e840e6.000002.b04f5110b7b5c0178fd8fe3dca5fdbb840369972746dae6d8d351e677fed7ac2.json 0mya9obi5f3e840e6.000003.748a71d3a21c4c3e65285219a89dd129a9b708fafc3cfe480541fa10406 | yes |
 | 7 | after restoring the old checkpoint, V is back | yes, which is why the key is split | yes | yes |
 | 7 | open the photo with the restored V and no W (zeros, V twice, a random guess) | decryption failed | decryption failed, decryption failed, decryption failed | yes |
 | 7 | CONTROL: the same files with the real W | opened, the limit we state | opened | yes |

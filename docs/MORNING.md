@@ -68,11 +68,11 @@ The new lines marked * were written after the one allowed fix. The others came b
 ## PROOF
 | Check, on the final code | Result |
 |---|---|
-| `npm test`, which includes the distress and plea tests | 136 of 136 |
+| `npm test`, which includes the distress and plea tests | 139 of 139 (30 December) |
 | `npm run shots` | 29 of 29 |
 | `talk-play.mjs`: talk, distress, trouble | all pass, with a stand-in for the partners |
 | `live-play.mjs`, `vault-play.mjs`, `hardware/desk-play.mjs` | all pass |
-| `secret-scan.mjs` | 1189 file versions, nothing found |
+| `secret-scan.mjs` | 1221 file versions, nothing found (30 December) |
 | Attack script on the live version, after the deploy | 59 of 59; 8 more tries reach nothing and are not counted |
 | Live site | the code on the machine is the same as here, and a distress message gets the fixed serious text |
 
@@ -85,7 +85,7 @@ The new lines marked * were written after the one allowed fix. The others came b
 
 The slow sounds came from the laptop on battery: a simple counting loop took 5.2 s then and 0.4 s during these runs. The check itself was not changed.
 
-**Attack script:** two earlier runs today failed one row, because VAULT destroyed the restored key before the script could look. It now looks up to 15 times, and the evidence file says that this step depends on timing. What must be true did not change. The last run needed one look.
+**Attack script:** two earlier runs today failed one row, because VAULT destroyed the restored key before the script could look. It now looks up to 15 times, and the evidence file says that this step depends on timing. What must be true did not change. The run of 30 December needed nine looks.
 
 **Checks I changed:** patterns in two browser checks that looked for the old scripted jokes now look for the new ones. One new test covers the two limits.
 
@@ -102,7 +102,7 @@ None that I know of.
 
 ## NOT DONE OR MOCKED
 - No real phone and no real UNO Q board. One real person's voice so far, on a laptop, with the version before the new jokes.
-- No real Gemini answer has been heard on the live site since the deploy, because the approved calls are used up. The same code gave the answers above on the same machine.
+- Since the deploy of 30 December, 16 excuses were tried on the live version: 12 real Gemini answers, 4 scripted lines.
 - The rough cut uses stand-in words, voice and refusal, and says so on screen. It has the old jokes.
 
 ## DECISIONS
