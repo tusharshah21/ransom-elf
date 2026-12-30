@@ -1,9 +1,9 @@
-# REPORT, 29 December 2026, night: new jokes live, public copy waits for one address
+# REPORT, 30 December 2026: new jokes live, everything frozen
 
 Earlier reports are in git: `git log --oneline -- docs/MORNING.md`.
 
 ## PHASE
-Finish. **The new jokes are live** and every check passes. The public copy is rehearsed, and the real one needs your GitHub noreply address.
+Finish. **The new jokes are live** and every check passes. The freeze now covers the jokes too. The public copy is made from this commit.
 
 ## DONE
 1. **Jokes rewritten to your direction.** By my judgement, 11 of 15 fresh excuses are clearly better than before, and the bar was 9. None is random or cruel; one is borderline. See below.
@@ -101,7 +101,6 @@ In `docs/shots`: `03-new-excuse.jpg` (a new scripted line), `01-room.jpg`, `24-n
 None that I know of.
 
 ## NOT DONE OR MOCKED
-- The public copy: `gh` is not installed on this computer, in Windows or in WSL, so the address could not be read.
 - No real phone and no real UNO Q board. One real person's voice so far, on a laptop, with the version before the new jokes.
 - No real Gemini answer has been heard on the live site since the deploy, because the approved calls are used up. The same code gave the answers above on the same machine.
 - The rough cut uses stand-in words, voice and refusal, and says so on screen. It has the old jokes.
@@ -127,18 +126,12 @@ start https://ransom-elf-caoge.sprites.app
 ```
 
 ## NEEDS FROM TUSHAR
-1. **Your GitHub noreply address.** GitHub, Settings, Emails: it ends in `@users.noreply.github.com`. Then this makes, checks and tests the public copy, and pushes nothing:
-   ```
-   node C:\open\ransom-elf-wt\publish.mjs C:\open\ransom-elf YOUR-NOREPLY-ADDRESS C:\open\ransom-elf-public
-   node C:\open\ransom-elf-wt\verify-copy.mjs C:\open\ransom-elf C:\open\ransom-elf-public
-   cd C:\open\ransom-elf-public; npm ci; npm test
-   ```
-2. Create the empty GitHub repo `tusharshah21/ransom-elf`, then push from the public copy only:
+1. Create the empty GitHub repo `tusharshah21/ransom-elf`, then push from the public copy only:
    ```
    git -C C:\open\ransom-elf-public push https://github.com/tusharshah21/ransom-elf.git main
    ```
-3. Film with `docs/video/FILMING.md`, and open the site once on a real phone.
-4. Submit before midnight PST on Friday 1 January. That is 13:30 on Saturday 2 January in India.
+2. Film with `docs/video/FILMING.md`, and open the site once on a real phone.
+3. Submit before midnight PST on Friday 1 January. That is 13:30 on Saturday 2 January in India.
 
 ## QUESTIONS FOR REVIEWER
 None.
