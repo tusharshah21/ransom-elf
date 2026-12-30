@@ -102,7 +102,8 @@ None that I know of.
 
 ## NOT DONE OR MOCKED
 - No real phone and no real UNO Q board. One real person's voice so far, on a laptop, with the version before the new jokes.
-- On 30 December the current code was given 16 excuses: 10 on ELF's machine just before the deploy (8 real Gemini answers, 2 scripted lines) and 6 on the live page after it (4 real, 2 scripted).
+- On 30 December the code of that afternoon was given 16 excuses: 10 on ELF's machine just before the deploy (8 real Gemini answers, 2 scripted lines) and 6 on the live page after it (4 real, 2 scripted). That evening the wait for Gemini was raised from 3 to 5 seconds, with two calls and about 6 seconds at most for one excuse, and 15 typed excuses on the live page got 15 real answers. First real words: median 3.0 s, worst 5.4 s. Three waits were silent for more than 2 s (longest 3.2), because small sounds play only for plainly everyday excuses.
+- The attack script was run three times on that evening's version. The first run stopped before writing a report, and the other two gave 54 of 55. Each time VAULT destroyed the old key before the script could look, 15 times out of 15. The last full pass, 59 of 59, was at 15:04 UTC the same day, with the same VAULT code.
 - The rough cut uses stand-in words, voice and refusal, and says so on screen. It has the old jokes.
 
 ## DECISIONS

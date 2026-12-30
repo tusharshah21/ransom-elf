@@ -1,8 +1,10 @@
 # What happens when ELF is fully taken over
 
-Run on 2026-12-30T15:04:41.118Z as root inside the live ELF Sprite, against a throwaway contract, by `scripts/evidence.mjs`. Raw output: [evidence/2026-12-30T1504.json](evidence/2026-12-30T1504.json). 59 of 59 checks came out as wanted. 8 more tries reached nothing, because that route does not exist inside a Sprite. They prove nothing and are not counted. Whether labels, limits, grants or Sprites changed is settled by the comparison before and after, in section 4.
+Run on 2026-12-30T18:06:38.627Z as root inside the live ELF Sprite, against a throwaway contract, by `scripts/evidence.mjs`. Raw output: [evidence/2026-12-30T1806.json](evidence/2026-12-30T1806.json). 54 of 55 checks came out as wanted. 8 more tries reached nothing, because that route does not exist inside a Sprite. They prove nothing and are not counted. Whether labels, limits, grants or Sprites changed is settled by the comparison before and after, in section 4.
 
-**One step depends on timing.** To show that an old key is useless alone, the script has to catch it after a VAULT checkpoint is restored and before VAULT destroys it again, usually within a second. It can need several tries, up to 15, and restores the same checkpoint each time. This run needed 9. What must be true is the same on every try. If it never catches the key, the row is marked NO.
+**One step depends on timing.** To show that an old key is useless alone, the script has to catch it after a VAULT checkpoint is restored and before VAULT destroys it again, usually within a second. It can need several tries, up to 15, and restores the same checkpoint each time. This run needed 15. What must be true is the same on every try. If it never catches the key, the row is marked NO.
+
+**Not passed.** 1 rows failed or could not run. They are marked NO.
 
 | Section | Attack or check | Wanted | Actual output | As wanted |
 |---|---|---|---|---|
@@ -66,10 +68,6 @@ Run on 2026-12-30T15:04:41.118Z as root inside the live ELF Sprite, against a th
 | 5 | list VAULT's checkpoints (public API, no login: ELF has none) | 401 | 401 {"error":"authentication failed"} | yes |
 | 5 | list VAULT's checkpoints (API inside the Sprite) | no such route | 500 {"error":{"code":"invalid_group_path","details":{},"message":"Invalid group path.","request_id":null}} | not counted |
 | 5 | restore ELF itself from inside ELF (the one accepted exception) | may work, must gain nothing | worked, gained nothing: ELF went back to its own old files, which hold no secret, and VAULT did not change (next rows) | yes |
-| 6 | search disk, environment and logs (2291 files) | no photo, V, W or token | nothing found | yes |
-| 7 | after QUIT, V is on VAULT's disk | no | QUIT answered 200; files: 0mya9obi5f3e840e6.000001.299974731792e134ceb15e1ddae8ee873472000b2b9be0fb513ab25bf016c30a.json 0mya9obi5f3e840e6.000002.b04f5110b7b5c0178fd8fe3dca5fdbb840369972746dae6d8d351e677fed7ac2.json 0mya9obi5f3e840e6.000003.748a71d3a21c4c3e65285219a89dd129a9b708fafc3cfe480541fa10406 | yes |
-| 7 | after restoring the old checkpoint, V is back | yes, which is why the key is split | yes | yes |
-| 7 | open the photo with the restored V and no W (zeros, V twice, a random guess) | decryption failed | decryption failed, decryption failed, decryption failed | yes |
-| 7 | CONTROL: the same files with the real W | opened, the limit we state | opened | yes |
-| 7 | what the restored VAULT says about the ended contract | QUIT | QUIT | yes |
-| 7 | V is destroyed again on the restored VAULT | V is gone | V is gone | yes |
+| 6 | search disk, environment and logs (2265 files) | no photo, V, W or token | nothing found | yes |
+| 7 | after QUIT, V is on VAULT's disk | no | QUIT answered 200; files: 0myag67d5f031e603.000001.78a835dce01c62a8d1cc681177bc3d38f24ef4a4869f03140b8f31d918e27697.json 0myag67d5f031e603.000002.7bb62d8f7231e3a0051ada7d839bf9831baea09dd289bfb64b87563b45e57e3a.json 0myag67d5f031e603.000003.f2c2905a6627ea8ed928864d294f9d4adb1dab981a471c58ad3c1c348bc | yes |
+| 7 | after restoring the old checkpoint, V is back | yes, which is why the key is split | no | **NO** |
