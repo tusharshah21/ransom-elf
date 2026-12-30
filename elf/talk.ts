@@ -3,7 +3,7 @@
 import type { Status } from '../vault/rules.ts';
 import { ago, CARE, GENTLE, justTired, known, ordinary, respond, TWIN, type Mood, type Tape } from './nibs.ts';
 import { alike, type Type } from './memory.ts';
-import { pieces, type Partners } from './partners.ts';
+import { pieces, type Partners, type Turn } from './partners.ts';
 import { classic, demand, KEY, PROMISES, type PromiseId } from './phrases.ts';
 
 export interface Ask { text?: string; audio?: Uint8Array; type?: string; tapes: Tape[]; status: Status; turn: number; visit: string; /** A real contract: its excuses are kept until it ends. */ live: boolean; /** The room's own clock, which can run ahead in the demo. */ now: number; /** Which of the three cards the visitor picked. */ promise?: PromiseId; /** The message before this one was distress. */ after?: boolean; /** Has the visitor gone? Then nothing more is filed. */ left?: () => boolean }
@@ -104,12 +104,15 @@ export const fit = (raw: string) => check(raw).line;
 
 /** For a night without the model. */
 const OLD = ['It was old when I was knitted.', 'I have a drawer for these. It will not shut.', 'My cassette of this one has worn thin.'];
-/** Pinecone usually needs 0.2 s. Now and then it stalls, and nobody waits six seconds for a joke. */
-const RECALL = 2200, THINK = 4500;
+/** Pinecone usually needs 0.2 s. Now and then it stalls, and word matching is good enough then. */
+const RECALL = 2200;
+/** All that one excuse may wait for Gemini, from the moment it arrives, with the second call. His voice comes on top, so his first words stay within about 7 s. */
+const THINK = 6e3;
 /** Gives up on an answer after a while. */
 export const soon = <T>(p: Promise<T>, ms: number) => { let t: ReturnType<typeof setTimeout>; return Promise.race([p, new Promise<never>((_, no) => { t = setTimeout(() => no(new Error('slow')), ms); })]).finally(() => clearTimeout(t)); };
 export async function talk(p: Partners | null, a: Ask, tell: (n: News) => void = () => {}): Promise<Told> {
   const real = { ears: false, memory: false, brain: false, voice: !!p }, ms: Record<string, number> = {}, timed = async <T>(k: string, f: () => Promise<T>) => { const t = performance.now(); try { return await f(); } finally { ms[k] = Math.round(performance.now() - t); } };
+  const began = performance.now(), turn: Turn = { calls: 2, ms: () => THINK - (performance.now() - began) };
   let heard = a.text ?? ''; if (a.audio) { if (!p) throw new Error('no ears'); heard = await timed('ears', () => p.hear(a.audio!, a.type!)); real.ears = true; }
   heard = heard.normalize('NFKC').replace(/\p{Cf}/gu, '').replace(/\p{Cc}/gu, ' ').trim().slice(0, 1000); if (a.audio) tell({ heard });
   const how = { alone: false, after: a.after, promise: a.promise }; let out = respond(heard, a.tapes, a.status, a.turn, undefined, a.now, how); if (a.audio && !/[\p{L}\p{N}]/u.test(heard)) out.reply.line = 'I did not catch that. Try once more, or type it.'; // nobody knows what was said, so no joke
@@ -118,17 +121,17 @@ export async function talk(p: Partners | null, a: Ask, tell: (n: News) => void =
   const tired = justTired(heard), rules = (a.turn ? LATER : RULES) + (tired ? JUST_TIRED : '');
   const day = { day: a.status.day, days: a.status.days, misses: a.status.misses, miss_limit: a.status.missLimit };
   /** Our code knows plain tiredness when it sees it. The model may still raise the alarm. */
-  const write: Partners['write'] = async (...x) => { const r = await p!.write(...x); return tired ? { ...r, tender: false } : r; };
+  const write: Partners['write'] = async (rules, facts) => { const r = await p!.write(rules, facts, turn); return tired ? { ...r, tender: false } : r; };
   // He thinks of a line while Pinecone looks for the excuse. If it turns out to be an old one he needs another line, and the tape gives him the time.
-  const think = (ms: number) => soon(write(a.tapes.length && excuse ? rules + SAME_AS + CLOSING : rules, JSON.stringify({ they_said: heard, ...(a.promise && a.promise !== 'any' ? { promise: PROMISES[a.promise].card } : {}), ...day, ...(a.tapes.length && excuse ? { old_excuses: Object.fromEntries(a.tapes.map((t, i) => [i + 1, t.text])), first_said: Object.fromEntries(a.tapes.map((t, i) => [i + 1, ago(a.now - (t.at ?? NaN))])) } : {}) })), ms).catch(() => null);
-  const fresh = p && out.reply.mood !== 'distress' && /\p{L}/u.test(heard) ? timed('brain', () => think(THINK)) : null;
+  const think = () => soon(write(a.tapes.length && excuse ? rules + SAME_AS + CLOSING : rules, JSON.stringify({ they_said: heard, ...(a.promise && a.promise !== 'any' ? { promise: PROMISES[a.promise].card } : {}), ...day, ...(a.tapes.length && excuse ? { old_excuses: Object.fromEntries(a.tapes.map((t, i) => [i + 1, t.text])), first_said: Object.fromEntries(a.tapes.map((t, i) => [i + 1, ago(a.now - (t.at ?? NaN))])) } : {}) })), turn.ms()).catch(() => null);
+  const fresh = p && out.reply.mood !== 'distress' && /\p{L}/u.test(heard) ? timed('brain', think) : null;
   /** The model's view of which tape this is again, if it has one in time. -1 for none, undefined for no view. */
   const judged = async () => { const n = a.tapes.length ? (await Promise.race([fresh, new Promise<null>(r => { setTimeout(r, 1500, null).unref(); })]))?.same_as : undefined; return n !== undefined && n >= 0 && n <= a.tapes.length ? n - 1 : undefined; };
   if (p && excuse) try {
     const look = async (tapesIn: Tape[]) => {
       const v = await p.embed([heard, ...tapesIn.map(t => t.text)]); const type = await p.memory.type(v[0]).catch(() => null), n = type?.number;
       tapesIn = await Promise.all(tapesIn.map(async (t, i) => t.type ? t : { ...t, type: (await p.memory.type(v[i + 1]).catch(() => null))?.number })); // a tape made while Pinecone was away has none yet
-      let match = await judged() ?? nearest(v, [n, ...tapesIn.map(t => t.type)]); const seen = match < 0 ? await p.memory.find(a.visit, v[0], n, tapesIn.map(t => t.text)).catch(() => null) : null, old = seen && [undefined, 1].includes((await p.write(RULES + SAME_AS, JSON.stringify({ they_said: heard, old_excuses: { 1: seen.text } })).catch(() => null))?.same_as) ? seen : null; // Pinecone needs up to a minute to show a new record, so the tapes on the page are compared as well
+      let match = await judged() ?? nearest(v, [n, ...tapesIn.map(t => t.type)]); const seen = match < 0 ? await p.memory.find(a.visit, v[0], n, tapesIn.map(t => t.text)).catch(() => null) : null, old = seen && [undefined, 1].includes((await p.write(RULES + SAME_AS, JSON.stringify({ they_said: heard, old_excuses: { 1: seen.text } }), turn).catch(() => null))?.same_as) ? seen : null; // Pinecone needs up to a minute to show a new record, so the tapes on the page are compared as well
       if (match < 0 && old) { match = tapesIn.findIndex(t => t.text === old.text); if (match < 0) { tapesIn = [...tapesIn, { theme: 'other', label: old.text.slice(0, 26).toLowerCase(), text: old.text, times: 0, at: old.at, type: old.type }]; match = tapesIn.length - 1; } }
       const out = respond(heard, tapesIn, a.status, a.turn, match, a.now, how); let file: (() => Promise<void>) | null = null; if (match < 0 && out.reply.tape !== null) { out.tapes[out.reply.tape] = { ...out.tapes[out.reply.tape], type: n }; file = () => p.memory.keep(a.visit, a.live, v[0], heard.slice(0, 90)).catch(() => {}); }
       return { out, type, tapesIn, file };
@@ -140,7 +143,7 @@ export async function talk(p: Partners | null, a: Ask, tell: (n: News) => void =
   const n = excuse && a.tapes.length ? r?.same_as : undefined, now = mood === 'repeat' ? tape! : -1;
   if (n !== undefined && n >= 0 && n <= a.tapes.length && n - 1 !== now && now < a.tapes.length) { out = respond(heard, a.tapes, a.status, a.turn, n - 1, a.now, how); ({ line, mood, tape } = out.reply); tapes = out.tapes; tapesIn = a.tapes; file = null; }
   // One call is usually enough. A second is for a line nobody may hear, or a tape the model had not recognised.
-  if (p && r && funny && excuse) { const { line: ok, why } = check(r.line), old = mood === 'repeat' ? tapesIn[tape!] : null; if (!ok) p.note?.('our rules: ' + why); if (!ok || (old && n !== tape! + 1)) r = await timed('again', () => old ? soon(write(rules + REPEAT, JSON.stringify({ they_said: heard, old_excuse: old.text, first_said: ago(a.now - (old.at ?? NaN)) })), THINK).catch(() => null) : think(2500)); if (r && !r.distress && !r.tender && !fit(r.line)) p.note?.('our rules, second try: ' + check(r.line).why); }
+  if (p && r && funny && excuse) { const { line: ok, why } = check(r.line), old = mood === 'repeat' ? tapesIn[tape!] : null; if (!ok) p.note?.('our rules: ' + why); if (!ok || (old && n !== tape! + 1)) r = turn.calls <= 0 ? null : await timed('again', () => old ? soon(write(rules + REPEAT, JSON.stringify({ they_said: heard, old_excuse: old.text, first_said: ago(a.now - (old.at ?? NaN)) })), turn.ms()).catch(() => null) : think()); if (r && !r.distress && !r.tender && !fit(r.line)) p.note?.('our rules, second try: ' + check(r.line).why); }
   if (r?.distress || (!read && a.audio && excuse && !ordinary(heard))) { line = CARE; mood = 'distress'; tape = null; tapes = [...a.tapes]; } // the model may raise the alarm. It never writes the words. Without a usable answer from it, an unclear recording counts too: Hinglish can arrive as nonsense that no list knows
   else if (excuse && (r?.tender || (!read && !ordinary(heard)))) { line = GENTLE; mood = 'talk'; tape = null; tapes = [...a.tapes]; } // the same for bodies, health, money and grief
   else if (r && excuse) { const s = fit(r.line); if (s) { line = s; real.brain = true; } }

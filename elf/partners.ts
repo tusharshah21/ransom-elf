@@ -1,8 +1,10 @@
 // The outside services NIBS uses, each through Fly's connector gateway, so ELF never holds a key. Any failure throws and the caller falls back.
 import { memory, type Memory } from './memory.ts';
 
-export interface Partners { memory: Memory; /** Are the ears connected? */ ready(): Promise<boolean>; hear(audio: Uint8Array, type: string): Promise<string>; embed(texts: string[]): Promise<number[][]>; write(rules: string, facts: string): Promise<{ line: string; distress: boolean; /** Is it about their body, health, money or grief? */ tender?: boolean; /** Which old excuse this is again, counted from 1. 0 for none. */ same_as?: number }>; /** One promise for each part, in order, all started at once. */ speak(parts: string[], calm: boolean): Promise<Uint8Array>[]; /** For the log: a cause and a time, never a word anybody said. */ note?(what: string, ms?: number): void }
+export interface Partners { memory: Memory; /** Are the ears connected? */ ready(): Promise<boolean>; hear(audio: Uint8Array, type: string): Promise<string>; embed(texts: string[]): Promise<number[][]>; write(rules: string, facts: string, turn?: Turn): Promise<{ line: string; distress: boolean; /** Is it about their body, health, money or grief? */ tender?: boolean; /** Which old excuse this is again, counted from 1. 0 for none. */ same_as?: number }>; /** One promise for each part, in order, all started at once. */ speak(parts: string[], calm: boolean): Promise<Uint8Array>[]; /** For the log: a cause and a time, never a word anybody said. */ note?(what: string, ms?: number): void }
 export type Service = 'deepgram' | 'pinecone' | 'gemini';
+/** What one excuse may still cost at Gemini: calls, and milliseconds until nobody would wait any longer. */
+export interface Turn { calls: number; ms(): number }
 
 // ponytail: my pick until Tushar chooses from the auditions.
 export const VOICE = 'aura-2-draco-en', CALM_VOICE = 'aura-2-athena-en';
@@ -10,6 +12,8 @@ export const VOICE = 'aura-2-draco-en', CALM_VOICE = 'aura-2-athena-en';
 export const BRAINS = ['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite'];
 /** How long the first model has before the second is asked as well. */
 const PATIENCE = 1800;
+/** How long one call may take. */
+const PATIENT = 5e3;
 const SCHEMA = { type: 'object', properties: { same_as: { type: 'integer', description: 'The number of the old excuse that gives the same reason. 0 if none, or if there are no old excuses.' }, line: { type: 'string' }, distress: { type: 'boolean' }, tender: { type: 'boolean' } }, required: ['same_as', 'line', 'distress', 'tender'] };
 
 /** Fly's connector holds speech back until all of it is made, so a long line is asked for in sentences, side by side. */
@@ -45,11 +49,12 @@ export function partners(gateway: string, allow: (s: Service) => void, ask: type
     ready: async () => (await bases().catch(() => new Map())).has('deepgram'),
     async hear(audio, type) { const r = await (await call('deepgram', '/v1/listen?model=nova-3&language=multi&language_hint=en&language_hint=hi&smart_format=true&mip_opt_out=true', new Uint8Array(audio), type)).json() as { results?: { channels?: { alternatives?: { transcript?: unknown }[] }[] } }, t = r.results?.channels?.[0]?.alternatives?.[0]?.transcript; if (typeof t !== 'string') throw new Error('deepgram: no transcript'); return t; },
     async embed(texts) { const r = await (await call('pinecone', '/embed', JSON.stringify({ model: 'multilingual-e5-large', parameters: { input_type: 'query', truncate: 'END' }, inputs: texts.map(text => ({ text })) }), undefined, { 'x-pinecone-api-version': '2025-10' }, 3e3)).json() as { data?: { values?: number[] }[] }, v = r.data?.map(d => d.values); if (v?.length !== texts.length || v.some(x => !Array.isArray(x) || !x.length || x.length !== v[0]!.length || !x.every(Number.isFinite))) throw new Error('pinecone: no vectors'); return v as number[][]; },
-    async write(rules, facts) {
+    async write(rules, facts, turn = { calls: 2, ms: () => PATIENT }) {
       const body = JSON.stringify({ systemInstruction: { parts: [{ text: rules }] }, contents: [{ role: 'user', parts: [{ text: facts }] }], generationConfig: { maxOutputTokens: 300, temperature: 1.1, responseMimeType: 'application/json', responseJsonSchema: SCHEMA, thinkingConfig: { thinkingLevel: 'minimal' } } });
       const go = async (model: string) => {
+        if (turn.calls-- <= 0) throw new Error('no calls left for this excuse');
         const t = now(), log = (cause: string) => { note('gemini ' + model + ': ' + cause, now() - t); };
-        try { const r = answer(await (await call('gemini', '/v1beta/models/' + model + ':generateContent', body, undefined, undefined, 3e3)).json()); log('ok'); return r; }
+        try { const r = answer(await (await call('gemini', '/v1beta/models/' + model + ':generateContent', body, undefined, undefined, Math.max(1, Math.round(Math.min(PATIENT, turn.ms()))))).json()); log('ok'); return r; }
         catch (e) { const m = String((e as Error).message), code = /^gemini (\d+)/.exec(m)?.[1]; log(code === '429' ? 'rate limited' : code === '503' || code === '529' ? 'overloaded' : code ? 'refused with ' + code : (e as Error).name === 'TimeoutError' ? 'too slow' : /spent/.test(m) ? 'our daily budget is spent' : /^bad form/.test(m) || e instanceof SyntaxError ? 'badly formed' : 'no connection'); throw e; }
       };
       let done = false; const first = go(BRAINS[0]).finally(() => { done = true; }), slow = new Promise<void>(r => { setTimeout(r, PATIENCE); first.catch(() => r()); }), failed = () => first.then(() => false, () => true);

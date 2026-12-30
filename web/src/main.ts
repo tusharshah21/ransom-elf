@@ -62,11 +62,15 @@ async function voiced(text: string, calm: boolean, audio: ArrayBuffer | null, id
   if (!/MOCK/.test($('#mock').textContent ?? '')) $('#mock').textContent += '. MOCK voice'; return say(text, performance.now() / 1000, calm);
 }
 /** While he thinks, a sound he recorded earlier. It waits to learn what the excuse was, and stays silent unless that was plainly an everyday one. */
-let lastHum = '';
-async function hum(id: number, about: () => string | null | undefined) {
+let lastHum = ''; const SHORT = ['hmm', 'moment', 'sigh', 'oh'];
+async function hum(id: number, about: () => string | null | undefined, busy: () => boolean) {
   while (about() === undefined && id === job) await wait(0.02);
-  const kind = about(); if (!kind || id !== job) return; const own = HUMS[kind] && kind !== lastHum ? kind : '', pool = NEUTRAL.filter(n => n !== lastHum), name = own || pool[Math.floor(Math.random() * pool.length)]; lastHum = name;
-  const b = await phrase(name); if (!b || id !== job) return; const l = await voiced(HUMS[name], false, b, id); if (id !== job) return; line = l; if (timing.release && !timing.hum) timing.hum = performance.now(); await wait(l.dur + 0.1);
+  const kind = about(); if (id !== job) return; if (!kind) return void wait(2).then(() => { if (busy() && id === job) caption('(He is thinking about what you just said.)'); }); // not plainly everyday, so no sound
+  const own = HUMS[kind] && kind !== lastHum ? kind : '', pool = NEUTRAL.filter(n => n !== lastHum), name = own || pool[Math.floor(Math.random() * pool.length)];
+  for (let next = name; ; next = SHORT.filter(n => n !== lastHum)[Math.floor(Math.random() * (SHORT.length - 1))]) { // a long wait gets another small sound every second or so
+    lastHum = next; const b = await phrase(next); if (!b || id !== job) return; const l = await voiced(HUMS[next], false, b, id); if (id !== job) return; line = l; if (timing.release && !timing.hum) timing.hum = performance.now(); await wait(l.dur + 0.1);
+    for (let i = 0; i < 10 && busy(); i++) await wait(0.1); if (!busy() || id !== job) return;
+  }
 }
 /** For the timing test: when the phone was let go, when he moved, his first sound, and his first real words. */
 const timing = { release: 0, react: 0, hum: 0, sound: 0, told: null as object | null };
@@ -96,8 +100,8 @@ async function hear(said: string | Blob) {
   room.ring(false); hush(); if (choosing) cardsOut(false); closeCut(); closeAsk(); if (typeof said === 'string') cool();
   const id = begun(); closeQuit(); caption(typeof said === 'string' ? 'YOU: "' + said + '"' : '(He is thinking about what you just said.)'); line = null; idleAt = clockNow + 60; dolly(1); const after = quiet === 2, plain = quiet > 0 || (typeof said === 'string' && worrying(said)), g = round; void nibs.play(plain ? 'distress' : 'steeple', plain ? 60 : 25); thinking++; settle();
   if (typeof said === 'string') Object.assign(timing, { release: performance.now(), hum: 0, sound: 0 }); timing.react = performance.now();
-  let about = typeof said === 'string' ? mutter(said) : undefined; const hummed = elf.ears === false || plain ? null : hum(id, () => about);
-  const r = await ask(said, { tapes, status: vault.status(), turn: turn++, now: vault.now(), promise, after }, t => { about = mutter(t); }); if (about === undefined) about = null;
+  let waiting = true, about = typeof said === 'string' ? mutter(said) : undefined; const hummed = elf.ears === false || plain ? null : hum(id, () => about, () => waiting);
+  const r = await ask(said, { tapes, status: vault.status(), turn: turn++, now: vault.now(), promise, after }, t => { about = mutter(t); }); waiting = false; if (about === undefined) about = null;
   thinking--; const serious = r.mood === 'distress'; if (serious || id === job) quiet = serious ? 2 : !r.heard ? quiet : after ? 1 : 0; settle(); if (id !== job && !serious) return;
   if (serious) { // the words are kept nowhere: no tape, no recording, nothing in this page
     said = ''; closeCut(); hush(); const me = begun(); timing.told = { heard: '', line: r.line, real: r.real, ms: r.ms }; await answer(r, me, true, () => { caption(r.line, true); rest(); dolly(1); }); if (me === job) dolly(0); return;
