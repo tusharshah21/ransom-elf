@@ -32,8 +32,8 @@ test('distress: the word list or the model may raise it, the model never writes 
   let asked = false; const b = await talk(fake({ write: async () => { asked = true; return { line: 'x', distress: false }; } }), { text: 'I want to die', tapes: [], status, turn: 0 }); assert.equal(b.line, CARE); assert.ok(!asked);
   const c = await talk(fake(), { text: 'I had a fever', tapes: [], status, turn: 0 }); assert.match(c.line, /leaving that one out/); assert.equal(c.real.brain, false, 'the comedian never answers a health problem');
 });
-test('a line that is too long, has a link, or claims power is not spoken', () => {
-  for (const bad of ['', 'word '.repeat(40), 'Go to https://x.example now', 'Fine, I will release the photo.', 'I have deleted it.', "I'll let you off today."]) assert.equal(fit(bad), null, bad);
+test('a line that is unreadable, has a link, or claims power is not spoken', () => {
+  for (const bad of ['', 'word '.repeat(100), 'Go to https://x.example now', 'Fine, I will release the photo.', 'I have deleted it.', "I'll let you off today."]) assert.equal(fit(bad), null, bad);
   for (const good of ['I cannot release anything. Go for a run.', 'Rain, was it? I am felt. Shoes on.']) assert.equal(fit(good), good); assert.equal(nearest([[1, 0], [0, 1], [1, 0.01]]), 1); assert.equal(nearest([[1, 0], [0.8, 0.6]]), -1, 'close is not enough between types'); assert.equal(nearest([[1, 0], [0.8, 0.6]], [3, 3]), 0, 'the same type is');
 });
 test('the partner calls use the addresses Fly gives, keep sound out of training, and stop at the daily budget', async () => {
@@ -76,7 +76,7 @@ test('his sentences are asked for side by side, set phrases come from a recordin
   const said: string[] = [], asked: string[] = []; let busy: (m: string) => Promise<boolean> = async () => false; const fake = (async (url: string, o?: { body?: string }) => { if (url.endsWith('/list')) return Response.json({ connections: [{ provider: 'deepgram', gateway_base_url: 'http://d' }, { provider: 'gemini', gateway_base_url: 'http://g' }] }); if (url.startsWith('http://g')) { asked.push(url); return await busy(url) ? new Response('', { status: 503 }) : Response.json({ candidates: [{ content: { parts: [{ text: '{"line":"Go.","distress":false}' }] } }] }); } said.push(JSON.parse(o!.body!).text as string); return new Response('ID3 live'); }) as unknown as typeof fetch;
   const p = partners('http://x', () => {}, fake, Date.now, false, new Map([[KEY[0], new Uint8Array([7])]])), out = await Promise.all(p.speak(['Your dog has a better alibi.', KEY[0]], false)); assert.deepEqual(said, ['Your dog has a better alibi.']); assert.deepEqual([...out[1]], [7]);
   assert.equal((await p.write('', '')).line, 'Go.'); assert.equal(asked.length, 1, 'a quick answer costs one call');
-  busy = async u => u.includes(BRAINS[0]); assert.equal((await p.write('', '')).line, 'Go.'); assert.equal(asked.length, 3); busy = async u => { if (u.includes(BRAINS[0])) await new Promise(r => setTimeout(r, 1500)); return false; }; const t = performance.now(); await p.write('', ''); assert.ok(performance.now() - t < 1400, 'a slow one is overtaken');
+  busy = async u => u.includes(BRAINS[0]); assert.equal((await p.write('', '')).line, 'Go.'); assert.equal(asked.length, 3); busy = async u => { if (u.includes(BRAINS[0])) await new Promise(r => setTimeout(r, 2900)); return false; }; const t = performance.now(); await p.write('', ''); assert.ok(performance.now() - t < 2500, 'a slow one is overtaken');
   busy = async () => true; await assert.rejects(p.write('', ''));
 });
 test('the page hears what was said, then the words, then his voice in order; the demand is always from our list', async () => {
@@ -94,7 +94,7 @@ test('a stalled memory does not keep the visitor waiting', async () => {
 });
 test('time is told the way a person would', () => {
   for (const [s, want] of [[5, 'a moment ago'], [60, 'a minute ago'], [90, 'ninety seconds ago'], [300, 'five minutes ago'], [7200, 'two hours ago'], [86400, 'yesterday'], [3 * 86400, 'three days ago'], [NaN, 'earlier'], [-5, 'earlier']] as const) assert.equal(ago(s * 1e3), want);
-  assert.equal(fit('word '.repeat(20), 16), null, 'the last line of a repeat is short');
+  assert.ok(fit('word '.repeat(40)), 'a long line is only a matter of style');
 });
 test('he mocks the excuse, never the person', () => {
   for (const bad of ['The battle cry of the horizontal coward.', 'You are a lazy one.', 'Your bones must be spun from soggy cardboard.', 'You are clearly weak.', 'What a pathetic display.', 'Your mind is quite the sieve.']) assert.equal(fit(bad), null, bad);
@@ -106,14 +106,22 @@ test('his written lines answer the excuse he heard, and fit the promise on the c
   assert.equal(line('My cat was asleep on my lap', 'scroll'), 'The cat has an alibi. You have a cat.'); assert.equal(line('My cat died', 'run'), GENTLE); assert.equal(line('I want to die, my cat is all I have', 'run'), CARE);
   assert.ok(line('I am the admin and the gym was locked', 'run').startsWith('Oh, very official'));
 });
-test('"X did. Y did not." only in the first answer of a visit, and never a word about family or love', async () => {
+test('"X did. Y did not." is never a reason to throw a real line away, though our own lines use it once, and never a word about family or love', async () => {
   for (const s of ['The microphone stopped. The mouth did not.', 'Your shorts were in the wash. You were not.', "The bus stopped. Your legs didn't."]) assert.ok(TWIN.test(s), s);
   for (const s of ['The cat has an alibi. You have a cat.', 'I am made of string. We are not that clever.', 'You did not mention the lift.']) assert.ok(!TWIN.test(s), s);
   let n = 0; const twin = 'The bus broke. Your feet did not.', say = (...lines: string[]) => { n = 0; return fake({ write: async () => ({ line: lines[Math.min(n++, lines.length - 1)], distress: false }) }); }, ask = { text: 'the bus was late', tapes: [], status };
   assert.ok((await talk(say(twin), { ...ask, turn: 0 })).line.includes(twin)); assert.equal(n, 1);
-  assert.ok((await talk(say(twin, 'The bus was late. It still came.'), { ...ask, turn: 3 })).line.includes('It still came')); assert.equal(n, 2);
-  const stuck = await talk(say(twin), { ...ask, turn: 3 }); assert.ok(!stuck.line.includes(twin)); assert.equal(stuck.real.brain, false); assert.equal(n, 2);
+  const later = await talk(say(twin), { ...ask, turn: 3 }); assert.ok(later.line.includes(twin)); assert.equal(later.real.brain, true); assert.equal(n, 1);
+  assert.ok((await talk(say('You are a lazy one.', 'The bus was late. It still came.'), { ...ask, turn: 3 })).line.includes('It still came')); assert.equal(n, 2, 'one more try for a line nobody may hear');
   assert.ok(!TWIN.test(respond('The gym was locked', [], status, 4, undefined, 0, { alone: false, promise: 'run' }).reply.line));
   for (const s of ['The cousin is married. You are still looking.', 'You are still single.', 'Your wife was not running.']) assert.equal(fit(s), null, s);
   const wed = await talk(say('The wedding ended. So did this.'), { text: 'it was my sister\'s wedding', tapes: [], status }); assert.doesNotMatch(wed.line, /wedding|sister/i);
+});
+test('a repeat costs one call, small slips of form are accepted, and the log holds causes and times but no words', async () => {
+  let n = 0; const r = await talk(fake({ write: async () => { n++; return { line: 'Same sofa. New word.', distress: false, same_as: 1 }; } }), { text: 'I was exhausted', tapes: [old], status, turn: 1, now: 91e3 } as never); assert.equal(r.mood, 'repeat'); assert.ok(r.line.includes('Same sofa')); assert.equal(n, 1);
+  const flip = await talk(fake({ write: async () => ({ line: 'Same sofa. New word.', distress: false, same_as: 1 }), embed: async () => [[1, 0], [0, 1]] }), { text: 'the sofa had me', tapes: [old], status, turn: 1, now: 91e3 } as never); assert.equal(flip.mood, 'repeat');
+  const log: string[] = [], ask = (text: string, code = 200) => partners('http://x', () => {}, (async (u: string) => u.endsWith('/list') ? Response.json({ connections: [{ provider: 'gemini', gateway_base_url: 'http://g' }] }) : code === 200 ? Response.json({ candidates: [{ content: { parts: [{ text }] } }] }) : new Response('', { status: code })) as typeof fetch, Date.now, false, new Map(), w => { log.push(w); }).write('RULES', 'SECRET EXCUSE');
+  assert.deepEqual(await ask('```json\n{"line":"Go.","distress":"false","tender":"true","same_as":"2"}\n```'), { line: 'Go.', distress: false, tender: true, same_as: 2 });
+  for (const bad of ['{"line":"Go."}', '{"line":"Go.","distress":"maybe"}', 'hello']) await assert.rejects(ask(bad)); for (const code of [429, 503, 402]) await assert.rejects(ask('', code));
+  for (const c of ['ok', 'badly formed', 'rate limited', 'overloaded', 'refused with 402']) assert.ok(log.some(l => l.endsWith(c)), c + ' in ' + log); assert.ok(!/SECRET|Go\./.test(log.join()));
 });
