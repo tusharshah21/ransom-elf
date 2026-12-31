@@ -8,6 +8,8 @@ const O = ['-o', org], local = join(homedir(), '.fly', 'bin', process.platform =
 export function run(args, quiet = false) { if (!quiet) console.log('> fly ' + args.join(' ').replace(/(gateway\/box\/)[\w-]+/g, '$1[private number]')); const r = spawnSync(bin, args, { encoding: 'utf8', maxBuffer: 1e8 }); return { code: r.status, out: r.stdout ?? '', err: r.stderr || (r.error ? String(r.error) : '') }; }
 export const fly = (group, verb, ...rest) => { const r = run(['sprites', ...group.split(' '), ...(verb ? [verb] : []), ...O, ...rest]); if (r.code !== 0) throw new Error((r.err || r.out).trim().slice(0, 600)); return r.out; };
 export const inside = (sprite, flags, ...c) => fly('exec', '', '-s', sprite, '--no-port-forward', '--no-stdin', ...flags, '--', ...c);
+/** A Fly command that others can overlap. Gives back its exit code and what it printed. */
+export const later = (...args) => new Promise(done => { let out = ''; const k = spawn(bin, ['sprites', ...args], { stdio: ['ignore', 'pipe', 'pipe'], timeout: 60e3 }); for (const s of [k.stdout, k.stderr]) s.on('data', d => { out += d; }); k.on('error', e => done({ code: -1, out: String(e) })); k.on('close', code => done({ code, out })); });
 /** What Fly itself says about a Sprite: labels, limit, idle policy and the address of every service. */
 export const facts = name => JSON.parse(fly('api', '', '/v1/sprites/' + name));
 export const change = (name, body) => fly('api', '', '/v1/sprites/' + name, '-X', 'PUT', '-H', 'content-type: application/json', '-d', JSON.stringify(body));
