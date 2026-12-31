@@ -12,10 +12,10 @@ NIBS is a felt elf who holds a silly photo hostage until you keep your New Year'
 https://ransom-elf-caoge.sprites.app
 
 ## Code
-https://github.com/tusharshah21/ransom-elf (works once it has been pushed)
+https://github.com/tusharshah21/ransom-elf
 
 ## Video
-TO FILL IN, optional: the final take. A rough cut with stand-in words and voice is in docs/video/rough-cut.mp4; do not submit that one.
+TO FILL IN, optional: the link to the final film, THE NIBS TAPES, once it is uploaded. The rough cut in docs/video/rough-cut.mp4 has stand-in words and voice; do not submit that one.
 
 ## Connectors
 - **Box** (VAULT only): keeps the encrypted photo and the record of every event. The elf is refused.
@@ -30,6 +30,6 @@ TO FILL IN, optional: the final take. A rough cut with stand-in words and voice 
 
 **The lock:** ELF and VAULT are two Sprites. ELF can read eight status facts and a small blur, and nothing else. Real contracts run on VAULT, whose owner page is private, so you cannot start one there. So far it has held only test contracts.
 
-**The proof:** 59 checks on the live Sprites, 49 of them as root inside ELF, all as wanted. One attack did work: ELF can restore its own disk. It gained nothing. The full table is in docs/EVIDENCE.md, and the limits we know about are in the README.
+**The proof:** on 31 December 2026 we ran 59 checks on the live Sprites, 49 of them as root inside ELF, and all 59 came out as wanted. One attack did work: ELF can restore its own disk. It gained nothing. The full table is in docs/EVIDENCE.md, and the limits we know about are in the README.
 
 **The jumper:** every new excuse is sewn onto it as a patch. He gets uglier as you fail.

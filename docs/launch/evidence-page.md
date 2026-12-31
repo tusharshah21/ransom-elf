@@ -20,7 +20,7 @@ It is the same request every time, and nothing you type is sent with it. On the 
 
 ## We also let a burglar in
 
-On 28 December 2026 we pretended that somebody had taken over the elf's computer completely. We made a test contract and ran 59 checks. 49 of them ran from inside the elf's computer, with full control of it. They tried to call VAULT's private pages, copy VAULT, switch it off, and find a photo or a key on the elf's disk. The other 10 checked that our tests were fair, that nothing had changed afterwards, and what an old backup of VAULT could do. All 59 came out the way we wanted. Eight more tries, such as giving the elf VAULT's label, went to addresses that do not exist inside his computer. They prove nothing, so we do not count them.
+On 31 December 2026 we pretended that somebody had taken over the elf's computer completely. We made a test contract and ran 59 checks. 49 of them ran from inside the elf's computer, with full control of it. They tried to call VAULT's private pages, copy VAULT, switch it off, and find a photo or a key on the elf's disk. The other 10 checked that our tests were fair, that nothing had changed afterwards, and what an old backup of VAULT could do. All 59 came out the way we wanted. Eight more tries, such as giving the elf VAULT's label, went to addresses that do not exist inside his computer. They prove nothing, so we do not count them.
 
 **One thing did work.** The burglar could turn the elf's own computer back to an earlier copy of itself. It gained nothing: there is no photo and no key in the old copy either, and VAULT did not change.
 

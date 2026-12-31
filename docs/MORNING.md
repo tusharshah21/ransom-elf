@@ -68,12 +68,12 @@ The new lines marked * were written after the one allowed fix. The others came b
 ## PROOF
 | Check, on the final code | Result |
 |---|---|
-| `npm test`, which includes the distress and plea tests | 139 of 139 (30 December) |
+| `npm test`, which includes the distress and plea tests | 140 of 140 (31 December) |
 | `npm run shots` | 29 of 29 |
 | `talk-play.mjs`: talk, distress, trouble | all pass, with a stand-in for the partners |
 | `live-play.mjs`, `vault-play.mjs`, `hardware/desk-play.mjs` | all pass |
 | `secret-scan.mjs` | 1221 file versions, nothing found (30 December) |
-| Attack script on the live version, after the deploy | 59 of 59; 8 more tries reach nothing and are not counted |
+| Attack script on the live version | 59 of 59 (31 December, 02:30 UTC); 8 more tries reach nothing and are not counted |
 | Live site | the code on the machine is the same as here, and a distress message gets the fixed serious text |
 
 **Talk check, old and new code in turn, on mains power**
@@ -103,7 +103,8 @@ None that I know of.
 ## NOT DONE OR MOCKED
 - No real phone and no real UNO Q board. One real person's voice so far, on a laptop, with the version before the new jokes.
 - On 30 December the code of that afternoon was given 16 excuses: 10 on ELF's machine just before the deploy (8 real Gemini answers, 2 scripted lines) and 6 on the live page after it (4 real, 2 scripted). That evening the wait for Gemini was raised from 3 to 5 seconds, with two calls and about 6 seconds at most for one excuse, and 15 typed excuses on the live page got 15 real answers. First real words: median 3.0 s, worst 5.4 s. Three waits were silent for more than 2 s (longest 3.2), because small sounds play only for plainly everyday excuses.
-- The attack script was run three times on that evening's version. The first run stopped before writing a report, and the other two gave 54 of 55. Each time VAULT destroyed the old key before the script could look, 15 times out of 15. The last full pass, 59 of 59, was at 15:04 UTC the same day, with the same VAULT code.
+- The attack script was run three times on that evening's version. The first run stopped before writing a report, and the other two gave 54 of 55. Each time VAULT destroyed the old key before the script could look, 15 times out of 15. The last full pass before that, 59 of 59, was at 15:04 UTC the same day, with the same VAULT code.
+- On 31 December the test was changed to start looking while the restore is still finishing. VAULT and what must be true did not change. Three runs: 54 of 55 (the new early looks had a wrong command, so none ran), one stopped by a Fly timeout before writing a report, then 59 of 59 at 02:30 UTC. That last run is the one in docs/EVIDENCE.md and in every public text.
 - The rough cut uses stand-in words, voice and refusal, and says so on screen. It has the old jokes.
 
 ## DECISIONS
